@@ -21,7 +21,8 @@ A Windows desktop training simulator and searchable reference manual built for p
 - **PosSetup & Utilities:** Pos-Setup tender options (compulsory cash, [Price modify] option, target groups), Scanner Definition Table, FileMaint (Paradox), FixSIL, KeyRdr.
 - **Staging Lab:** BOH / lane configuration check and the general staging checklist. The password in the trainer is a made-up training value (`Training123`); the real one comes from your supervisor.
 - **Guide & Reference:** beginner key map, demo logins, and the searchable reference built from the *Programmer's Guide*, *Demo Guide* and *General Staging Procedure Checklist*.
-- **12 Guided Missions:** auto-graded hands-on tasks. Checks require the real steps (for example, Mission 7 only passes after a sale made while offline is collected).
+- **Course (lesson player):** Module 0 (orientation) and Module 1 (register basics, 7 lessons) are playable. Each lesson has a short "why", guided practice with steps that tick themselves, a Hint ladder, **Show me** (a pointer does the step on the live register), "Try it yourself" with no steps shown, and a debrief. Keys not taught yet are dimmed with a note saying which module covers them. Lesson 1.6 opens L-BOSS read-only to find your own sale in the Journal. Your place is saved, so **Continue** on Home or the top bar picks up where you left off. Later modules show their practice challenges until their lessons are written.
+- **12 Practice challenges** (on the Course page): auto-graded hands-on tasks. Checks require the real steps (for example, challenge 7 only passes after a sale made while offline is collected).
 - **Trainer tools** (sidebar, dashed): network up/down, demo licence, close L-BOSS, inject an import error. They are not part of LogiVision; each names the real cause it stands for.
 - **Settings:** your name, province, theme, **Reset store** (keeps progress) and **Reset everything**.
 
@@ -34,8 +35,8 @@ Not simulated yet: cashier X/Z reports (end of day is planned for Phase 3, see `
 ```
 src/
   index.html        Page skeleton. Lines like  <!-- @include views/topbar.html -->  pull in the files below.
-  styles/           CSS, one file per area (base colours/theme, app shell, L-POS, classic Win32 look, L-BOSS, tour, guide, drawer/modals, 12-ui: trainer aids, focus rings, compact register)
-  views/            HTML markup: sidebar, top bar, one file per view (view-0-home … view-6-missions), missions drawer, modal, tour popover
+  styles/           CSS, one file per area (base colours/theme, app shell, L-POS, classic Win32 look, L-BOSS, tour, guide, drawer/modals, 12-ui: trainer aids, focus rings, compact register, 13-lesson: lesson rail, dimmed keys, course map)
+  views/            HTML markup: sidebar, top bar, one file per view (view-0-home … view-6-learn), lesson rail, modal, tour popover
   scripts/          JavaScript, loaded in numbered order:
     01-core-state.js       saved state + migration, tax profiles, desktop-host save/load bridge, modal/prompt helpers, toasts
     02-navigation.js       switching views, Trainer tools, Settings, resets
@@ -44,9 +45,12 @@ src/
     05-tools.js            PosSetup & utilities tab
     06-staging.js          Staging Lab checklist
     07-guide.js            Complete Guide content + search
-    08-missions.js         the 12 missions and their auto-grading checks
+    08-missions.js         the 12 practice challenges and their auto-grading checks
     09-tour.js             3-stop orientation and the optional full tour
-    10-startup.js          Welcome screen on first run; runs once the page has loaded
+    10-events.js           event log: emit()/onEvent(), state watcher for the register, focus-mode key dimming
+    11-lesson-data.js      the course: modules, lessons, steps and their checks (add lessons here)
+    12-lessons.js          lesson player: rail, hints, Show me, quizzes, read-only L-BOSS, course map, Home continue
+    13-startup.js          Welcome screen on first run; runs once the page has loaded
 ```
 
 | File | What it is |
@@ -60,6 +64,8 @@ src/
 Notes:
 - All scripts end up in **one** `<script>` block in that order, so they share variables and functions just like before the split. Keep plain scripts (no `import`/`export`).
 - Include markers must be alone on their line; the marker's indentation is added to every line of the included file.
+- **Writing a lesson:** add it to `11-lesson-data.js`. Each step has `text`, a `target` (`key:Label` or a CSS selector) and `on: e => …`, which checks an event from `emit()` (`key`, `line_added`, `tender`, `sale_complete`, `signin`, `lboss_screen`, …). Run `eventLog` in the browser console to see the events a real attempt produces.
+- **Store data stays local:** real item dumps go in `dump/`, which is git-ignored. Never commit them or build them into the exe.
 
 ## Building
 

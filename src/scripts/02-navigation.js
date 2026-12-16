@@ -6,7 +6,7 @@ const VIEW_META = {
   tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
   staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
   guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
-  missions: ['12 Practicum Missions', 'Guided hands-on tasks verified automatically against the live simulator']
+  learn: ['Course', 'Modules, lessons and practice challenges']
 };
 
 document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
@@ -14,7 +14,10 @@ document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('cl
   document.getElementById('sidebar').classList.remove('open');
 }));
 
+let currentView = 'home';
 function switchView(v) {
+  if (v === 'missions') v = 'learn';
+  currentView = v;
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
   document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + v));
   const meta = VIEW_META[v] || ['LogiVision Studio', ''];
@@ -24,17 +27,13 @@ function switchView(v) {
   if (v === 'tools') renderToolTab();
   if (v === 'staging') renderStagingChecklist();
   if (v === 'guide') renderGuide();
-  if (v === 'missions') evaluateMissions();
+  if (v === 'learn') { evaluateMissions(); renderCourseMap(); }
+  if (typeof emit === 'function') emit('view', { name: v });
 }
 window.switchView = switchView;
 
-function toggleMissionsDrawer(forceOpen) {
-  const dr = document.getElementById('missions-drawer');
-  const bd = document.getElementById('drawer-backdrop');
-  const open = typeof forceOpen === 'boolean' ? forceOpen : !dr.classList.contains('open');
-  dr.classList.toggle('open', open);
-  bd.classList.toggle('hidden', !open);
-}
+// The missions drawer became the Course page (practice challenges are listed there).
+function toggleMissionsDrawer(forceOpen) { if (forceOpen !== false) switchView('learn'); }
 window.toggleMissionsDrawer = toggleMissionsDrawer;
 
 window.setPosBottomTab = function(tab) {
@@ -71,7 +70,7 @@ window.openTrainerTools = function() {
     ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
     ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
     ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
-    ${row('Test fault', 'a bad import file in the back office Inbox', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Inject import error</button>`)}`);
+    ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
 };
 window.toggleNetwork = function() {
   state.networkDown = !state.networkDown;
@@ -111,7 +110,7 @@ window.saveSettings = function() {
   closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
 };
 function resetStoreData() {
-  const keep = { learner: state.learner, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
+  const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
   state = createInitialState(); Object.assign(state, keep);
   pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
   saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();

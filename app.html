@@ -1123,6 +1123,111 @@
       .lpos-grid { padding: 3px; gap: 3px; }
       .pos-btn { min-height: 29px; padding: 3px 3px; font-size: 11px; line-height: 1.1; }
     }
+
+    /* ================== PHASE 1: LESSON PLAYER, FOCUS MODE, COURSE MAP ================== */
+    /* While a lesson runs, the rail takes the sidebar's place (plan §3.1). */
+    .lesson-rail { display: none; }
+    body.lesson-active .sidebar { display: none; }
+    body.lesson-active .app-shell { grid-template-columns: 320px 1fr; }
+    body.lesson-active .lesson-rail {
+      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+      background: var(--sidebar); border-right: 1px solid var(--border);
+    }
+    .rail-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--border); }
+    .rail-back { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 12.5px; padding: 2px 0; cursor: pointer; }
+    .rail-module { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
+    .rail-title { font-size: 15px; margin: 2px 0 6px; color: var(--text); line-height: 1.3; }
+    .rail-dots { display: flex; align-items: center; gap: 5px; }
+    .rail-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); }
+    .rail-dot.progress { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); border-color: var(--accent); }
+    .rail-dot.done, .rail-dot.star { background: var(--ok); border-color: var(--ok); }
+    .rail-dot.current { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .rail-count { font-size: 11px; color: var(--muted); margin-left: 6px; }
+    .rail-body { flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-2); }
+    .rail-phase { align-self: flex-start; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 10px; }
+    .rail-phase.solo { color: var(--warn); background: var(--warn-soft); }
+    .rail-phase.done { color: var(--ok); background: var(--ok-soft); }
+    .rail-why { margin: 0; line-height: 1.45; }
+    .rail-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .rail-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .rail-steps li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; padding: 6px 8px; border-radius: 8px; color: var(--muted); }
+    .rail-steps li.current { background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); }
+    .rail-steps li.done { color: var(--text-2); }
+    .rail-steps.solo li { padding: 2px 0; }
+    .rail-tick { flex: 0 0 14px; font-weight: 800; color: var(--accent); }
+    .rail-steps li.done .rail-tick { color: var(--ok); }
+    .rail-steps kbd, .rail-read kbd, .rail-feedback kbd {
+      font-family: inherit; font-size: 11.5px; font-weight: 700; background: var(--surface-3); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--text);
+    }
+    .rail-goal { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text); line-height: 1.45; }
+    .rail-feedback { background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 8px 10px; line-height: 1.45; color: var(--text); }
+    .rail-feedback.empty { display: none; }
+    .rail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rail-screens { display: flex; gap: 6px; flex-wrap: wrap; }
+    .rail-read { line-height: 1.5; color: var(--text); }
+    .rail-read ul { padding-left: 18px; margin: 6px 0; }
+    .rail-read p { margin: 0 0 8px; }
+    .rail-q { margin: 0; font-weight: 700; color: var(--text); line-height: 1.4; }
+    .rail-options { display: flex; flex-direction: column; gap: 6px; }
+    .quiz-opt { text-align: left; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
+    .quiz-opt:hover:not([disabled]) { border-color: var(--accent); }
+    .quiz-opt.right { border-color: var(--ok); background: var(--ok-soft); }
+    .quiz-opt.wrong { border-color: var(--err); background: var(--err-soft); }
+    .quiz-opt[disabled] { cursor: default; }
+    .rail-list { margin: 0; padding-left: 18px; line-height: 1.45; }
+    .draft-tag { font-size: 9.5px; font-weight: 800; text-transform: uppercase; border: 1px dashed var(--muted); color: var(--muted); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+
+    /* Below 1100 px the rail becomes a bottom sheet. */
+    @media (max-width: 1100px) {
+      body.lesson-active .app-shell { grid-template-columns: 1fr; }
+      body.lesson-active .lesson-rail { position: fixed; left: 0; right: 0; bottom: 0; height: 42vh; z-index: 60; border-right: none; border-top: 2px solid var(--accent); box-shadow: var(--shadow-md); }
+      body.lesson-active .content-scroll { padding-bottom: 44vh; }
+    }
+
+    /* Focus mode: keys outside the lesson are dimmed and hatched, never removed (plan §4.1). */
+    .pos-btn.key-dimmed {
+      opacity: 0.38; filter: grayscale(0.7); cursor: not-allowed;
+      background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.12) 0 4px, transparent 4px 8px) !important;
+    }
+    .pos-btn.has-cap { flex-direction: column; justify-content: center; gap: 0; }
+    .pos-btn .key-cap { display: block; font-size: 9px; font-weight: 600; line-height: 1.05; opacity: 0.85; margin-top: 1px; text-transform: none; letter-spacing: 0; }
+    .lesson-spot { animation: lesson-pulse 1.4s ease-in-out infinite; position: relative; z-index: 2; }
+    @keyframes lesson-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); } 50% { box-shadow: 0 0 0 7px rgba(250, 204, 21, 0); } }
+
+    /* Show me: a ghost pointer performs the step on the live simulator. */
+    .ghost-cursor {
+      position: fixed; z-index: 120; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+      background: rgba(250, 204, 21, 0.55); border: 2px solid #facc15; pointer-events: none;
+      transition: left 0.55s ease, top 0.55s ease, transform 0.15s ease;
+    }
+    .ghost-cursor.ghost-press { transform: scale(0.7); background: rgba(250, 204, 21, 0.9); }
+
+    /* ---------- Course map ---------- */
+    .course-grid { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
+    @media (max-width: 1100px) { .course-grid { grid-template-columns: 1fr; } }
+    .course-core { display: flex; flex-direction: column; gap: 12px; }
+    .course-side { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0; }
+    .module-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .module-card.soon { border-style: dashed; background: var(--surface-2); }
+    .module-card.side { border-left: 3px solid var(--warn); }
+    .module-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .module-num { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+    .module-title { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .module-blurb { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .lesson-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
+    .lesson-list li { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: var(--text); }
+    .lesson-list li:hover { background: var(--surface-2); }
+    .lesson-pill { font-size: 15px; text-align: center; color: var(--muted); }
+    .lesson-pill.progress { color: var(--accent); }
+    .lesson-pill.done { color: var(--ok); }
+    .lesson-pill.star { color: #eab308; }
+    .lesson-min { font-size: 11.5px; color: var(--muted); }
+    .mission-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .mission-chip { font-size: 12px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text-2); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+    .mission-chip.done { border-color: var(--ok); color: var(--ok); }
+    .course-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .course-divider::before, .course-divider::after { content: ""; flex: 1; border-top: 1px dashed var(--border-strong); }
+    .stretch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
   </style>
 </head>
 <body>
@@ -1145,16 +1250,17 @@
             <span>Home</span>
           </span>
         </button>
-        <button class="nav-item" data-view="guide">
+        <button class="nav-item" data-view="learn">
           <span class="nav-item-left">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span>Guide &amp; Reference</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+            <span>Course</span>
           </span>
+          <span class="nav-badge" id="nav-mission-badge">0/12</span>
         </button>
       </div>
 
       <div class="nav-group" id="nav-simulators">
-        <div class="nav-group-label">Simulators</div>
+        <div class="nav-group-label">Practice: the store</div>
         <button class="nav-item" data-view="lpos">
           <span class="nav-item-left">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
@@ -1176,19 +1282,18 @@
       </div>
 
       <div class="nav-group">
-        <div class="nav-group-label">Practice</div>
+        <div class="nav-group-label">Side quest &amp; reference</div>
         <button class="nav-item" data-view="staging">
           <span class="nav-item-left">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             <span>Staging Lab</span>
           </span>
         </button>
-        <button class="nav-item" data-view="missions">
+        <button class="nav-item" data-view="guide">
           <span class="nav-item-left">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
-            <span>Missions</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Guide &amp; Reference</span>
           </span>
-          <span class="nav-badge" id="nav-mission-badge">0/12</span>
         </button>
       </div>
 
@@ -1209,6 +1314,9 @@
       </div>
     </aside>
 
+    <!-- LESSON RAIL: shown in place of the sidebar while a lesson runs -->
+    <aside id="lesson-rail" class="lesson-rail" aria-label="Lesson steps"></aside>
+
     <!-- MAIN CONTENT AREA -->
     <div class="main-column">
       <header class="topbar">
@@ -1224,7 +1332,7 @@
             <span class="dot dot-ok" id="comms-dot" aria-hidden="true"></span>
             <span id="comms-txt">Live Sync: Out 0 • In 0</span>
           </button>
-          <button class="next-mission-pill" id="active-mission-pill" onclick="toggleMissionsDrawer(true)" title="Open the missions list">
+          <button class="next-mission-pill" id="active-mission-pill" onclick="continueLearning()" title="Continue your next lesson">
             <span class="dot dot-warn" aria-hidden="true"></span>
             <span id="next-mission-txt">Next: Mission 1</span>
           </button>
@@ -1508,17 +1616,19 @@
             </div>
           </section>
 
-          <!-- VIEW 6: DEDICATED PRACTICUM MISSIONS VIEW -->
-          <section id="view-missions" class="view-section hidden">
-            <div class="card">
+          <!-- VIEW 6: LEARN (course map + practice challenges) -->
+          <section id="view-learn" class="view-section hidden">
+            <div id="course-map"></div>
+
+            <div class="card" style="margin-top:16px;">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title" style="font-size:16px;">12 Hands-On Practicum Missions</h2>
-                  <p class="card-desc">Every mission auto-grades as you work inside L-POS, L-BOSS, PosSetup, Scanner, and Staging Lab.</p>
+                  <h2 class="card-title">Practice challenges</h2>
+                  <p class="card-desc">Open-ended tasks that check themselves as you work in the store. Use them any time.</p>
                 </div>
                 <span class="badge badge-blue" id="missions-view-badge">0 / 12 Done</span>
               </div>
-              <div id="missions-full-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:12px;"></div>
+              <div id="missions-full-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px;"></div>
             </div>
           </section>
 
@@ -1526,19 +1636,6 @@
       </main>
     </div>
   </div>
-
-  <!-- SLIDE-OVER MISSIONS DRAWER -->
-  <div id="drawer-backdrop" class="drawer-backdrop hidden" onclick="toggleMissionsDrawer(false)"></div>
-  <aside id="missions-drawer" class="missions-drawer">
-    <div class="drawer-head">
-      <div>
-        <div style="font-weight:700; font-size:15px;">Hands-On Missions</div>
-        <div style="font-size:12px; color:var(--muted);" id="mission-progress-txt">0 / 12 Done</div>
-      </div>
-      <button class="lv-btn lv-btn-sm" onclick="toggleMissionsDrawer(false)">Close</button>
-    </div>
-    <div class="drawer-body" id="missions-list"></div>
-  </aside>
 
   <!-- MODAL -->
   <div id="sim-modal" class="modal-backdrop hidden">
@@ -1568,6 +1665,8 @@
       </div>
     </div>
   </div>
+
+ <div id="ghost-cursor" class="ghost-cursor hidden" aria-hidden="true"></div>
 
   <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
 
@@ -1635,7 +1734,7 @@
 
     function createInitialState() {
       return {
-        schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, flags: {}, heldSales: [], holdSeq: 1,
+        schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, learning: { current: null, results: {} }, flags: {}, heldSales: [], holdSeq: 1,
         demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
         pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
         securityRules: { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } },
@@ -1705,6 +1804,7 @@
       if (!s.taxProvince) s.taxProvince = 'MB';
       if (!s.flags || typeof s.flags !== 'object') s.flags = {};
       if (s.learner === undefined) s.learner = null;
+      if (!s.learning || !s.learning.results) s.learning = { current: null, results: {} };
       if (!Array.isArray(s.heldSales)) s.heldSales = [];
       if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
       return s;
@@ -1808,7 +1908,7 @@
       tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
       staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
       guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
-      missions: ['12 Practicum Missions', 'Guided hands-on tasks verified automatically against the live simulator']
+      learn: ['Course', 'Modules, lessons and practice challenges']
     };
 
     document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
@@ -1816,7 +1916,10 @@
       document.getElementById('sidebar').classList.remove('open');
     }));
 
+    let currentView = 'home';
     function switchView(v) {
+      if (v === 'missions') v = 'learn';
+      currentView = v;
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
       document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + v));
       const meta = VIEW_META[v] || ['LogiVision Studio', ''];
@@ -1826,17 +1929,13 @@
       if (v === 'tools') renderToolTab();
       if (v === 'staging') renderStagingChecklist();
       if (v === 'guide') renderGuide();
-      if (v === 'missions') evaluateMissions();
+      if (v === 'learn') { evaluateMissions(); renderCourseMap(); }
+      if (typeof emit === 'function') emit('view', { name: v });
     }
     window.switchView = switchView;
 
-    function toggleMissionsDrawer(forceOpen) {
-      const dr = document.getElementById('missions-drawer');
-      const bd = document.getElementById('drawer-backdrop');
-      const open = typeof forceOpen === 'boolean' ? forceOpen : !dr.classList.contains('open');
-      dr.classList.toggle('open', open);
-      bd.classList.toggle('hidden', !open);
-    }
+    // The missions drawer became the Course page (practice challenges are listed there).
+    function toggleMissionsDrawer(forceOpen) { if (forceOpen !== false) switchView('learn'); }
     window.toggleMissionsDrawer = toggleMissionsDrawer;
 
     window.setPosBottomTab = function(tab) {
@@ -1873,7 +1972,7 @@
         ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
         ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
         ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
-        ${row('Test fault', 'a bad import file in the back office Inbox', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Inject import error</button>`)}`);
+        ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
     };
     window.toggleNetwork = function() {
       state.networkDown = !state.networkDown;
@@ -1913,7 +2012,7 @@
       closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
     };
     function resetStoreData() {
-      const keep = { learner: state.learner, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
+      const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
       state = createInitialState(); Object.assign(state, keep);
       pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
       saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
@@ -2056,9 +2155,10 @@
       else { bot.classList.add('hidden'); visibleKeys(LPOS_TENDER).forEach(b => top.appendChild(createPosBtn(b))); }
     }
     function createPosBtn(b) {
-      const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.textContent = b.l;
+      const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.dataset.key = b.l; el.textContent = b.l;
       el.addEventListener('mousedown', e => e.preventDefault()); // mouse clicks keep focus on the page so typing + Enter still rings
-      el.addEventListener('click', b.act); return el;
+      el.addEventListener('click', () => { if (keyBlockedByFocus(b.l)) return; emit('key', { label: b.l }); b.act(); });
+      decorateKeyForLesson(el, b.l); return el;
     }
     function requireCashier() {
       if (pos.lockedBy) { posAlert('Keyboard Locked', `Locked by Operator ${pos.lockedBy}. Enter ${pos.lockedBy} and press [Cshr ID #].`); return false; }
@@ -2104,7 +2204,7 @@
       if (pos.buffer.trim() !== '') { const code = pos.buffer.trim(); pos.buffer = ''; const item = findPlu(code); if (item) showPriceCheckItem(item); else posAlert('Price Check', `PLU "${code}" not found.`); return; }
       pos.mode = pos.mode === 'price_check_once' ? 'price_check_lock' : (pos.mode === 'price_check_lock' ? null : 'price_check_once'); renderLposAll();
     }
-    function showPriceCheckItem(item) { const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${taxCaption(item.tax1, item.tax2)}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
+    function showPriceCheckItem(item) { emit('price_check', { plu: item.plu }); const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${taxCaption(item.tax1, item.tax2)}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
     let audioCtx = null;
     function playScanBeep(ok) {
       if (!state.scannerBeep) return;
@@ -2346,7 +2446,7 @@
       renderLposAll();
     }
     function errorCorrect() { if (!requireCashier()) return; const target = pos.receipt.find(r => r.lineId === pos.selectedLineId && !r.voided) || [...pos.receipt].reverse().find(r => !r.voided); if (!target) { posAlert('Error Correc', 'No active line.'); return; } target.voided = true; renderLposAll(); }
-    function cancelEntireSale() { if (!requireCashier()) return; pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
+    function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
     function moveSelectedLine(delta) { if (!pos.receipt.length) return; let idx = pos.receipt.findIndex(r => r.lineId === pos.selectedLineId); if (idx === -1) idx = pos.receipt.length - 1; idx = Math.max(0, Math.min(pos.receipt.length - 1, idx + delta)); pos.selectedLineId = pos.receipt[idx].lineId; renderLposAll(); }
     function pressSubtotal() { if (!requireCashier() || !pos.receipt.some(r => !r.voided)) return; pos.screen = 'tender'; renderPosButtons(); renderLposAll(); }
     function pressHoldRecall() {
@@ -2456,6 +2556,7 @@
       pos.buffer = '';
       if (state.drawerTotals[method] !== undefined) state.drawerTotals[method] = +(state.drawerTotals[method] + Math.min(amt, tots.balanceDue)).toFixed(2);
       pos.receipt.push({ lineId: pos.nextLineId++, type: 'tender', desc: `TENDER: ${method.toUpperCase()}`, qty: 1, unitPrice: amt, total: amt, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
+      emit('tender', { method, amount: amt });
       const after = calcTotals(); if (after.balanceDue <= 0.005) finalizeSale(after, method); else renderLposAll();
     }
     function runPollingCycle(isManual) {
@@ -2511,6 +2612,8 @@
           setTimeout(() => runPollingCycle(false), 350);
         }
       }
+      const live = pos.receipt.filter(r => !r.voided);
+      emit('sale_complete', { inv, total: tots.total, paid: tots.paid, change, training: pos.trainingMode, methods: live.filter(r => r.type === 'tender').map(r => r.desc.replace('TENDER: ', '')), plus: live.filter(r => r.type === 'item').map(r => r.plu), lines: live.filter(r => r.type === 'item' || r.type === 'dept').length });
       posAlert(change > 0 ? `Sale Complete — Change: ${fmtMoney(change)}` : 'Sale Complete', `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${rcptStr}</pre>`);
       pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.managerOverride = null; pos.screen = 'main';
       renderPosButtons(); saveState(); renderLposAll();
@@ -2570,6 +2673,7 @@
       document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
       document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
       refreshGlobalChrome(); evaluateMissions();
+      observePos();
     }
     window.selectReceiptLine = function(id) { pos.selectedLineId = id; const line = pos.receipt.find(r => r.lineId === id); if (line) updateItemDetailCard(line); renderLposAll(); };
 
@@ -2612,7 +2716,7 @@
           wedgeBuf += e.key;
           wedgeLastTs = now;
         }
-        if (/^[0-9.]$/.test(e.key)) pressDigit(e.key);
+        if (/^[0-9.]$/.test(e.key)) { emit('key', { label: e.key, via: 'keyboard' }); pressDigit(e.key); }
         return;
       }
       if (e.key === 'Enter') {
@@ -2624,26 +2728,27 @@
         } else {
           wedgeBuf = '';
           if (pos.buffer.length >= 6) processBarcodeScan(pos.buffer);
-          else pressPLU(false);
+          else { emit('key', { label: 'PLU', via: 'keyboard' }); pressPLU(false); }
         }
       }
-      else if (e.key === 'Escape') { wedgeBuf = ''; pressClear(); }
-      else if (e.key === '`') { e.preventDefault(); pressSubtotal(); }
-      else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); pressCashierId(); }
-      else if (e.key === 'F1') { e.preventDefault(); tenderPayment('Cash'); }
-      else if (e.key === 'F2') { e.preventDefault(); pressHoldRecall(); }
-      else if (e.key === 'F8' && e.ctrlKey) { e.preventDefault(); cancelEntireSale(); }
-      else if (e.key === 'F8') { e.preventDefault(); errorCorrect(); }
-      else if (e.key === 'F10') { e.preventDefault(); pressAtFor(); }
-      else if (e.key === 'F11') { e.preventDefault(); reprintReceipt(); }
+      else if (e.key === 'Escape') { wedgeBuf = ''; emit('key', { label: 'Clear', via: 'keyboard' }); pressClear(); }
+      else if (e.key === '`') { e.preventDefault(); emit('key', { label: 'Sub Total', via: 'keyboard' }); pressSubtotal(); }
+      else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cshr ID #', via: 'keyboard' }); pressCashierId(); }
+      else if (e.key === 'F1') { e.preventDefault(); emit('key', { label: 'Cash', via: 'keyboard' }); tenderPayment('Cash'); }
+      else if (e.key === 'F2') { e.preventDefault(); emit('key', { label: 'Hold & Recall', via: 'keyboard' }); pressHoldRecall(); }
+      else if (e.key === 'F8' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cancel Sale', via: 'keyboard' }); cancelEntireSale(); }
+      else if (e.key === 'F8') { e.preventDefault(); emit('key', { label: 'Error Correc', via: 'keyboard' }); errorCorrect(); }
+      else if (e.key === 'F10') { e.preventDefault(); emit('key', { label: '@/for', via: 'keyboard' }); pressAtFor(); }
+      else if (e.key === 'F11') { e.preventDefault(); emit('key', { label: 'Rcpt Copy', via: 'keyboard' }); reprintReceipt(); }
     });
 
     // ================== L-BOSS BACK OFFICE ==================
     let currentLbossSub = 'maint', currentMaintTab = 'plu', currentViewLogTab = 'S', loViewIdx = 0, vipFrozen = false, vipStopped = false;
-    function lbossSub(sub) { if (!state.lbossOpen) { posAlert('L-BOSS Closed', 'Re-Launch L-BOSS first.'); return; } currentLbossSub = sub; renderLbossSub(); }
+    function lbossSub(sub) { if (!state.lbossOpen) { posAlert('L-BOSS Closed', 'Re-Launch L-BOSS first.'); return; } currentLbossSub = sub; renderLbossSub(); emit('lboss_screen', { sub }); }
     window.lbossSub = lbossSub;
     window.toggleLbossOpen = function() { state.lbossOpen = !state.lbossOpen; saveState(); renderLbossSub(); };
-    window.injectFault = function() { state.urgentMsgs.push('Error importing MYPLU.csv: Unreferenced sub-department 99'); state.unprocessed.push({ name: 'MYPLU.csv', reason: 'Unreferenced sub-department 99' }); saveState(); renderLbossSub(); showToast('Injected simulated fault into View Log'); };
+    // PG p.108/p.121: an import with errors raises an Urgent message and the file moves to Unprocessed (Reprocess after fixing).
+    window.injectFault = function() { state.urgentMsgs.push('Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.'); state.unprocessed.push({ name: 'PRICES.csv', reason: 'Line 4: price field is not a number' }); saveState(); renderLbossSub(); showToast('Trainer: a bad import file is now in Unprocessed'); };
     window.lbossAction = function(act) { if (act === 'login') openModal('L-BOSS Login / Security Level', `<div style="margin-bottom:10px;">Current: <strong>Level ${state.lbossLevel} - ${state.lbossUser}</strong></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${[[0,'No User (Locked)'],[2,'Cashier'],[3,'Clerk'],[4,'Assistant Mgr'],[5,'Manager'],[6,'Owner'],[7,'Programmer']].map(([l,n])=>`<button class="lv-btn" style="justify-content:flex-start;" onclick="setLbossLogin(${l},'${n}')">Level ${l}: ${n}</button>`).join('')}</div>`); };
     window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; markFlag('securityLoginSwitched'); closeModal(); saveState(); renderLbossSub(); };
     function hasSec(opt, col) { return state.lbossLevel >= ((state.securityRules[opt] || {})[col] || 0); }
@@ -2744,6 +2849,7 @@
       else { renderLbossSub(); loadPluEdit(plu); showToast(`Created PLU ${plu} — staged for Satellite Push`); }
     };
     window.loadPluEdit = function(pluId) {
+      emit('plu_opened', { plu: String(pluId) });
       const p = state.lbossDb.plus.find(x => x.plu === pluId); if (!p) return;
       const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); }
       const margin = p.price > 0 ? (((p.price - p.cost) / p.price) * 100).toFixed(2) : '0.00';
@@ -3118,7 +3224,7 @@
     ];
 
     window.jumpToMissionTarget = function(viewName, subName) {
-      toggleMissionsDrawer(false);
+      if (typeof L !== 'undefined' && L) exitLessonMode(true);
       switchView(viewName);
       if (viewName === 'lboss' && subName) lbossSub(subName);
       if (viewName === 'tools' && subName) toolTab(subName);
@@ -3146,31 +3252,13 @@
         if (state.missionsDone[m.id]) done++;
         else if (!nextM) nextM = m;
       });
-      const pct = Math.round((done / MISSIONS.length) * 100) + '%';
       const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-      setText('nav-mission-badge', `${done}/${MISSIONS.length}`);
-      setText('mission-progress-txt', `${done} / ${MISSIONS.length} Completed`);
+      const req = ALL_LESSONS.filter(l => !l.optional), lessonsDone = req.filter(l => lessonDone(l.id)).length;
+      setText('nav-mission-badge', `${lessonsDone}/${req.length}`);
       setText('missions-view-badge', `${done} / ${MISSIONS.length} Done`);
-      setText('home-mission-progress', `${done} / ${MISSIONS.length} missions`);
-      setText('next-mission-txt', nextM ? `Next: ${nextM.title}` : 'All 12 Missions Complete!');
-      const bar = document.getElementById('home-progress-bar'); if (bar) bar.style.width = pct;
-      renderHomeContinue(nextM, done);
-
-      const html = MISSIONS.map(renderMissionCard).join('');
-      document.getElementById('missions-list').innerHTML = html;
-      document.getElementById('missions-full-grid').innerHTML = html;
-    }
-
-    // Home "Continue" card: one clear next step (missions until the lesson player arrives in Phase 1).
-    function renderHomeContinue(nextM, done) {
-      const box = document.getElementById('home-continue'); if (!box) return;
-      const who = state.learner && state.learner.name ? `, ${escHtml(state.learner.name)}` : '';
-      if (!nextM) { box.innerHTML = `<div class="continue-kicker">All ${MISSIONS.length} missions done${who}</div><h2 class="continue-title">Great work. Keep practising in the store.</h2><div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="switchView('lpos')">Open the register</button></div>`; return; }
-      const [gv, gs] = nextM.go;
-      box.innerHTML = `<div class="continue-kicker">${done === 0 ? `Start here${who}` : `Welcome back${who}`} · Mission ${MISSIONS.indexOf(nextM) + 1} of ${MISSIONS.length}</div>
-        <h2 class="continue-title">${escHtml(nextM.title.replace(/^\d+\.\s*/, ''))}</h2>
-        <p class="continue-desc">${nextM.desc}</p>
-        <div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="jumpToMissionTarget('${gv}', ${gs ? `'${gs}'` : 'null'})">Continue →</button><button class="lv-btn" onclick="switchView('missions')">See all missions</button></div>`;
+      renderHomeContinue();
+      const grid = document.getElementById('missions-full-grid'); if (grid) grid.innerHTML = MISSIONS.map(renderMissionCard).join('');
+      if (currentView === 'learn' && !document.getElementById('view-learn').classList.contains('hidden')) renderCourseMap();
     }
 
     // ================== BEGINNER INTERACTIVE SOFTWARE TOUR ==================
@@ -3257,7 +3345,7 @@
       state.tourDone = true;
       saveState();
       if (completed) showToast(tourSteps === TOUR_STEPS ? 'Tour complete.' : 'You are ready. Press Continue to start.');
-      if (tourSteps !== TOUR_STEPS) switchView('home');
+      if (tourSteps !== TOUR_STEPS) { onOrientationDone(); switchView('home'); }
     };
     function renderTourStep() {
       clearTourSpotlight();
@@ -3282,6 +3370,697 @@
         }
       }, 60);
     }
+
+    // ================== EVENT LOG ==================
+    // Everything the learner does in the store becomes an event ({type, t, view, ...}).
+    // Lessons tick their steps from these events; nothing here changes the simulator.
+    const eventLog = [];
+    const eventListeners = [];
+    function emit(type, data) {
+      const e = Object.assign({ type, t: Date.now(), view: typeof currentView === 'string' ? currentView : '' }, data || {});
+      eventLog.push(e); if (eventLog.length > 300) eventLog.shift();
+      eventListeners.forEach(fn => { try { fn(e); } catch (err) { console.error(err); } });
+      return e;
+    }
+    function onEvent(fn) { eventListeners.push(fn); }
+
+    // The register redraws after every change, so comparing before/after snapshots there
+    // gives one place to notice sign on/off, locks, new or voided lines and pending quantities.
+    let posSnap = null;
+    function snapPos() {
+      return { cashier: pos.cashier ? pos.cashier.id : null, locked: pos.lockedBy, screen: pos.screen, qty: pos.pendingQty, forQty: pos.pendingFor, mode: pos.mode, buffer: pos.buffer,
+        lines: pos.receipt.map(r => ({ id: r.lineId, voided: !!r.voided })) };
+    }
+    function observePos() {
+      const s = snapPos(), p = posSnap; posSnap = s;
+      if (p) {
+        if (s.cashier && !p.cashier) emit('signin', { id: s.cashier });
+        if (!s.cashier && p.cashier) emit('signout', { id: p.cashier });
+        if (s.locked && !p.locked) emit('lock');
+        if (!s.locked && p.locked) emit('unlock');
+        if (s.screen !== p.screen) emit('screen', { screen: s.screen });
+        if (s.qty !== null && s.qty !== p.qty) emit('qty_set', { qty: s.qty });
+        if (s.forQty !== null && s.forQty !== p.forQty) emit('for_set', { forQty: s.forQty });
+        if (s.mode !== p.mode) emit('mode', { mode: s.mode, prev: p.mode });
+        const before = new Map(p.lines.map(l => [l.id, l]));
+        pos.receipt.forEach(r => {
+          const old = before.get(r.lineId);
+          if (!old && r.type !== 'tender') emit('line_added', { line: r, plu: r.plu || null, kind: r.type, source: r.type === 'item' ? (pos.lastSource || 'plu') : r.type });
+          if (old && r.voided && !old.voided) emit('line_voided', { line: r, plu: r.plu || null });
+        });
+      }
+      if (typeof lessonCheckState === 'function') lessonCheckState();
+    }
+
+    // ---------- Focus mode hooks used by the register (the lesson engine fills these in) ----------
+    let focusKeys = null;          // Set of key labels active in the current lesson, or null (everything active)
+    let focusCaptions = false;     // Guided register: plain captions under the authentic key labels
+    const KEY_CAPTIONS = {
+      'Cshr ID #': 'sign on / off', 'Clear': 'empty the entry', 'PLU': 'ring by number', '@/for': 'quantity', 'Error Correc': 'void a line',
+      'Sub Total': 'go to payment', 'Tender Menu': 'payment keys', 'Dept Menu': 'back to items', 'Price Check': 'look up a price', 'Lock Keybd': 'lock the lane',
+      'Produce': 'department', 'Grocery': 'department', 'Item List': 'find an item', 'Up': 'select line', 'Down': 'select line',
+      'Cash': 'pay cash', '$5': 'cash: $5 bill', '$10': 'cash: $10 bill', '$20': 'cash: $20 bill', '$50': 'cash: $50 bill', 'MC Visa': 'card: no change',
+      'Debit': 'debit card', 'Cancel Sale': 'void whole sale'
+    };
+    // Which module teaches a key (app-flow plan §4.3). Used for the "covered in Module n" tooltip.
+    const KEY_MODULE = (() => {
+      const m = {};
+      const set = (n, keys) => keys.forEach(k => { if (!m[k]) m[k] = n; });
+      set(1, ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery','Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu']);
+      set(2, ['Hold & Recall','Refund','Managr ID#','No Sale','Rcpt Copy','Accnt #','Find Accnt','Item Dsc%','Store Cpn','Vendor Cpn','Bottle Return','Meat','Confectionary','Cigarette Tobacco','Grocery Taxable','Fresh Baked','Lotto Ticket','Lottery P/O','Flip Chart','S-Dpt List','Page Up','Page Down','Price Modify','Pickup','Loan','Media Swap','P/O','Disc Senior','Check','House Charge','R/A','Gift Certif','Check Cash','Training','Passw Chng']);
+      set(3, ['Tax 1 Shift','Tax 2 Shift','Scale','Tax Exmpt','Rcpt On-Off','Print Invoice']);
+      set(4, ['Option Menu','Prev Trans','Next Trans','Trans Revers']);
+      return m;
+    })();
+    function keyIsDimmed(label) { return !!(focusKeys && !focusKeys.has(label)); }
+    function keyBlockedByFocus(label) {
+      if (!keyIsDimmed(label)) return false;
+      const n = KEY_MODULE[label];
+      showToast(`Trainer: [${label}] is covered ${n ? 'in Module ' + n : 'later in the course'}. It is switched off in this lesson.`);
+      emit('key_blocked', { label });
+      return true;
+    }
+    function decorateKeyForLesson(el, label) {
+      if (keyIsDimmed(label)) {
+        el.classList.add('key-dimmed'); el.setAttribute('aria-disabled', 'true');
+        const n = KEY_MODULE[label]; el.title = `Trainer: covered ${n ? 'in Module ' + n : 'later in the course'}`;
+      } else if (focusCaptions && KEY_CAPTIONS[label]) {
+        const cap = document.createElement('span'); cap.className = 'key-cap'; cap.textContent = KEY_CAPTIONS[label]; el.appendChild(cap); el.classList.add('has-cap');
+      }
+    }
+
+    // Scans arrive through processBarcodeScan; remember the source so a lesson can tell a scan from a keyed PLU.
+    (function wrapScan() {
+      const orig = window.processBarcodeScan;
+      window.processBarcodeScan = function(code) { pos.lastSource = 'scan'; emit('scan', { code }); try { return orig.apply(this, arguments); } finally { pos.lastSource = null; } };
+    })();
+
+    // ================== COURSE CONTENT: MODULES AND LESSONS ==================
+    // Lesson shape (see 12-lessons.js):
+    //   { id, title, minutes, kind: 'sim' | 'read' | 'tour', optional, views: ['lpos', 'lboss'], keys: [...], lbossReadOnly,
+    //     why, setup(), steps: [step], solo: { goal, setup(), steps: [step] }, debrief: { did: [], matters, mistake } }
+    // Step shape:
+    //   { text, target: 'key:Label' | CSS selector, on: e => bool (event) | done: () => bool (store state),
+    //     allow: [extra key labels that are not mistakes], hint, tick, show: ['key:Label' | selector, ...] }
+    // "Common mistake" lines are drafts until the supervisor replaces them with real support experience (plan §3.4).
+
+    const M1_KEYS = ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery',
+      'Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu'];
+    const isKey = (e, label) => e.type === 'key' && e.label === label;
+    const lineOf = (e, test) => e.type === 'line_added' && test(e.line, e);
+
+    const COURSE = [
+      {
+        id: 'M0', num: 0, title: 'Orientation', blurb: 'What a POS support tech does, how the trainer works, and how store data moves.',
+        lessons: [
+          {
+            id: '0.1', title: 'What a POS support tech does', minutes: 4, kind: 'read',
+            why: 'You will support stores that run LogiVision. Knowing who uses each part helps you ask the right questions.',
+            pages: [
+              `<p>A store running LogiVision has two kinds of computer:</p><ul><li><strong>Lanes</strong> (registers) run <strong>L-POS</strong>. Cashiers sell with it.</li><li>The <strong>back office</strong> PC runs <strong>L-BOSS</strong>. Managers change items and prices, and read reports there.</li></ul><p><strong>PosSetup</strong> is the settings program for the lanes: keys, tenders, scanner rules.</p>`,
+              `<p>As a practicum student you will mostly help with three kinds of work:</p><ul><li><strong>Products:</strong> adding items, changing prices, making sure the lanes get the change.</li><li><strong>Connectivity:</strong> a lane that cannot reach the back office.</li><li><strong>Software:</strong> a program that is closed, stuck or showing an error.</li></ul><p>This course starts at the register, because every support call starts with "what did the cashier see?".</p>`
+            ],
+            quiz: [
+              { q: 'A manager wants to change the price of milk. Which program do they use?', options: [
+                { t: 'L-POS on a lane', why: 'Lanes sell. Prices are changed in the back office.' },
+                { t: 'L-BOSS in the back office', ok: true, why: 'Right. L-BOSS holds the item file; the change is then sent to the lanes.' },
+                { t: 'PosSetup', why: 'PosSetup sets up keys, tenders and devices, not item prices.' } ] },
+              { q: 'Which of these is a connectivity problem?', options: [
+                { t: 'Lane 2 cannot reach the back office', ok: true, why: 'Right. The lane and the office cannot talk over the network.' },
+                { t: 'A cashier forgot their number', why: 'That is a user question, not a network one.' },
+                { t: 'The price of an item is wrong', why: 'That is a product (item file) problem.' } ] }
+            ],
+            debrief: { did: ['Named the two kinds of store computer: lanes (L-POS) and back office (L-BOSS).', 'Named the three kinds of support work: products, connectivity, software.'],
+              matters: 'Asking "lane or back office?" first saves time on every call.', mistake: 'Looking for a price problem on the lane when the item file in L-BOSS is wrong.' }
+          },
+          {
+            id: '0.2', title: 'Find your way around the trainer', minutes: 2, kind: 'tour',
+            why: 'Three things to know: where your next step is, where the store is, and where to get help.',
+            debrief: { did: ['Saw the Continue card, the store screens and Trainer tools / Settings.'], matters: 'You can always come back with Home → Continue.', mistake: 'Using Trainer tools by accident: they create problems on purpose.' }
+          },
+          {
+            id: '0.3', title: 'Store data in plain words', minutes: 5, kind: 'read', views: ['home'],
+            why: 'Most support calls are about data that has not moved yet. This is the picture to keep in your head.',
+            pages: [
+              `<p>Each lane keeps <strong>its own copy</strong> of the items, prices and cashiers. That is why a lane keeps selling when the back office is down.</p><p>Look at the card on the right: <em>How the store fits together</em>.</p>`,
+              `<p><strong>Changes go out.</strong> When a manager changes a price in L-BOSS, the lane does not see it until the change is <strong>sent</strong> (Satellite or Deploy all changes). The file waits in the lane's <code>Inbox</code>.</p><p><strong>Sales come back.</strong> Each finished sale is written to the lane's <code>Outbox</code>. L-BOSS collects it (polling) and it appears in the Journal and reports.</p>`
+            ],
+            quiz: [
+              { q: 'The back office PC is turned off. Can Lane 1 still sell?', options: [
+                { t: 'Yes, it sells from its own copy of the items', ok: true, why: 'Right. Sales wait in the lane Outbox until the office collects them.' },
+                { t: 'No, every sale needs the back office', why: 'Lanes keep their own copy, so they keep selling.' } ] },
+              { q: 'A price was changed in L-BOSS but the lane still rings the old price. Most likely?', options: [
+                { t: 'The change was not sent to the lane', ok: true, why: 'Right. Changes only reach the lane when they are sent (Satellite / Deploy all changes).' },
+                { t: 'The lane is broken', why: 'Check the simple thing first: was the change sent?' },
+                { t: 'The cashier typed the wrong price', why: 'The lane uses its item file. The question is whether the new price reached it.' } ] },
+              { q: 'Where does a finished sale wait before L-BOSS collects it?', options: [
+                { t: "In the lane's Outbox", ok: true, why: 'Right. Polling moves it from the Outbox to L-BOSS.' },
+                { t: "In the lane's Inbox", why: 'The Inbox is for changes coming in from the office.' },
+                { t: 'Nowhere, it goes straight to the office', why: 'It is written to the Outbox first, so nothing is lost when the network is down.' } ] }
+            ],
+            debrief: { did: ['Explained why lanes keep selling when the office is down.', 'Explained Inbox (changes in) and Outbox (sales out).'],
+              matters: '"Changed but not sent" and "sold but not collected" are behind many real tickets.', mistake: 'Restarting or unplugging a lane before its sales have reached the office.' }
+          }
+        ]
+      },
+      {
+        id: 'M1', num: 1, title: 'Register basics', blurb: 'Sign on, ring items, quantities, fixing mistakes and taking payment on L-POS.',
+        lessons: [
+          {
+            id: '1.1', title: 'Sign on, lock and sign off', minutes: 6, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+            why: 'Every sale is recorded under the cashier who signed on. Lanes left signed on are a common store complaint.',
+            setup: () => presetStore({ signedIn: false }),
+            steps: [
+              { text: 'Type your cashier number: <kbd>6</kbd>.', target: 'key:6', done: () => pos.buffer === '6' || !!pos.cashier, hint: 'Use the grey number keys at the bottom right, or your keyboard.', tick: 'The number shows in the entry line. L-POS works "number first, then key".' },
+              { text: 'Press <kbd>Cshr ID #</kbd> to sign on.', target: 'key:Cshr ID #', on: e => e.type === 'signin', hint: '[Cshr ID #] is in the bottom key block, top row.', tick: 'Signed on. The top bar now shows the cashier.' },
+              { text: 'You need to step away. Press <kbd>Lock Keybd</kbd>.', target: 'key:Lock Keybd', on: e => e.type === 'lock', hint: '[Lock Keybd] is a red key in the top block.', tick: 'Locked. Nobody can ring on your number now.' },
+              { text: 'Back again: type <kbd>6</kbd>, then press <kbd>Cshr ID #</kbd> to unlock.', target: 'key:Cshr ID #', on: e => e.type === 'unlock', show: ['key:6', 'key:Cshr ID #'], hint: 'Only the cashier who locked the lane can unlock it.', tick: 'Unlocked.' },
+              { text: 'End of shift: with nothing typed, press <kbd>Cshr ID #</kbd> to sign off.', target: 'key:Cshr ID #', on: e => e.type === 'signout', hint: 'Press [Clear] first if a number is showing, then [Cshr ID #].', tick: 'Signed off.' }
+            ],
+            solo: { goal: 'Sign on as cashier 6, lock the lane, unlock it, then sign off.', setup: () => presetStore({ signedIn: false }),
+              steps: [ { text: 'Sign on as cashier 6', on: e => e.type === 'signin' }, { text: 'Lock the lane', on: e => e.type === 'lock' }, { text: 'Unlock it', on: e => e.type === 'unlock' }, { text: 'Sign off', on: e => e.type === 'signout' } ] },
+            debrief: { did: ['Signed on with a cashier number.', 'Locked and unlocked the lane.', 'Signed off.'], matters: 'Sales, drawer counts and reports are all tied to the cashier number.', mistake: 'Walking away from a lane without locking it.' }
+          },
+          {
+            id: '1.2', title: 'Scan, key a PLU, or use a department', minutes: 8, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+            why: 'There are three ways to ring an item. Knowing which one the cashier used is the first question when a price looks wrong.',
+            setup: () => presetStore({ signedIn: true }),
+            steps: [
+              { text: 'Scan an item: click <strong>Oreo</strong> on the product shelf above the register (it acts like the scanner).', target: '.scan-chip', on: e => lineOf(e, l => l.plu === '1') && e.source === 'scan', hint: 'The product shelf is the row of buttons above the register.', tick: 'Scanned. The scanner sends the barcode; L-POS finds the item.' },
+              { text: 'No barcode? Key the PLU: type <kbd>10</kbd>, then press <kbd>PLU</kbd>.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10') && e.source !== 'scan', show: ['key:1', 'key:0', 'key:PLU'], hint: 'Number first, then the [PLU] key (green, bottom right).', tick: 'Rung by PLU number.' },
+              { text: 'Ring by department: type <kbd>2.50</kbd>, then press <kbd>Produce</kbd>.', target: 'key:Produce', on: e => e.type === 'line_added' && e.kind === 'dept' && /PRODUCE/.test(e.line.desc), allow: ['Produce'], show: ['key:2', 'key:.', 'key:5', 'key:0', 'key:Produce'], hint: 'Type the price, then the department key. Department keys need an amount first.', tick: 'A department sale has a price but no item number.' },
+              { text: 'A customer asks a price. Type <kbd>3</kbd>, then press <kbd>Price Check</kbd>.', target: 'key:Price Check', on: e => e.type === 'price_check' && e.plu === '3', show: ['key:3', 'key:Price Check'], hint: '[Price Check] is blue, bottom right. It shows the price without selling.', tick: 'The price shows in the item box. Nothing was added to the sale.' }
+            ],
+            solo: { goal: 'Scan the Film, key PLU 20, ring $1.25 in Grocery, and price-check PLU 11.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: 'Scan the Film (10)', on: e => lineOf(e, l => l.plu === '10') && e.source === 'scan' }, { text: 'Key PLU 20', on: e => lineOf(e, l => l.plu === '20') && e.source !== 'scan' },
+                { text: '$1.25 in Grocery', on: e => e.type === 'line_added' && e.kind === 'dept' && /GROCERY/.test(e.line.desc) && Math.abs(e.line.total - 1.25) < 0.001 }, { text: 'Price-check PLU 11', on: e => e.type === 'price_check' && e.plu === '11' } ] },
+            debrief: { did: ['Rang an item by scanning, by PLU number and by department.', 'Checked a price without selling.'], matters: 'Scanned and keyed items use the item file; department sales do not. That changes where you look when a price is wrong.', mistake: 'Pressing the key before typing the number. L-POS is number first, then key.' }
+          },
+          {
+            id: '1.3', title: 'Quantities and split pricing', minutes: 8, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+            why: 'Customers buy more than one. "3 for $1.00" deals are common, and cashiers often ask how to ring only part of one.',
+            setup: () => presetStore({ signedIn: true }),
+            steps: [
+              { text: 'Three packs of Oreos: type <kbd>3</kbd>, then press <kbd>@/for</kbd>.', target: 'key:@/for', on: e => e.type === 'qty_set' && e.qty === 3, show: ['key:3', 'key:@/for'], hint: '[@/for] is grey, next to [Clear].', tick: 'Quantity 3 is waiting for the item.' },
+              { text: 'Now type <kbd>1</kbd> and press <kbd>PLU</kbd>.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '1' && l.qty === 3), show: ['key:1', 'key:PLU'], hint: 'The quantity applies to the next item you ring.', tick: 'One line, quantity 3.' },
+              { text: 'Bananas are 3 for $1.00, but the customer takes 2. Type <kbd>2</kbd>, press <kbd>@/for</kbd>.', target: 'key:@/for', on: e => e.type === 'qty_set' && e.qty === 2, show: ['key:2', 'key:@/for'], tick: 'Quantity 2.' },
+              { text: 'Type <kbd>3</kbd> and press <kbd>@/for</kbd> again: the deal is "for 3".', target: 'key:@/for', on: e => e.type === 'for_set' && e.forQty === 3, show: ['key:3', 'key:@/for'], tick: '"2 at 3 for…" is set.' },
+              { text: 'Type the deal price <kbd>1.00</kbd>, then press <kbd>Produce</kbd>.', target: 'key:Produce', on: e => e.type === 'line_added' && e.kind === 'dept' && /2 @ 3/.test(e.line.desc), show: ['key:1', 'key:.', 'key:0', 'key:0', 'key:Produce'], hint: 'L-POS works out 2 ÷ 3 × $1.00 = $0.67.', tick: '2 of a 3-for-$1.00 deal rings $0.67.' }
+            ],
+            solo: { goal: 'Ring 4 × PLU 5 on one line. Then ring 2 items from a "5 for $3.00" deal in Grocery.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: '4 × PLU 5 on one line', on: e => lineOf(e, l => l.plu === '5' && l.qty === 4) }, { text: '2 of "5 for $3.00" in Grocery', on: e => e.type === 'line_added' && e.kind === 'dept' && /2 @ 5/.test(e.line.desc) && Math.abs(e.line.total - 1.2) < 0.001 } ] },
+            debrief: { did: ['Rang a quantity on one line.', 'Rang part of a multi-buy deal (split pricing).'], matters: 'Split pricing explains many "the price is wrong" questions: the lane is dividing the deal price.', mistake: 'Ringing the same item three times instead of using a quantity.' }
+          },
+          {
+            id: '1.4', title: 'Fixing mistakes', minutes: 7, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+            why: 'Three keys fix three different mistakes. Mixing them up is the most common beginner error.',
+            setup: () => presetStore({ signedIn: true, items: ['1', '10'] }),
+            steps: [
+              { text: 'You typed the wrong number. Type <kbd>99</kbd>…', target: 'key:9', done: () => pos.buffer === '99', show: ['key:9', 'key:9'], tick: '99 is in the entry line.' },
+              { text: '…and press <kbd>Clear</kbd>. Clear only empties what you typed.', target: 'key:Clear', on: e => isKey(e, 'Clear'), hint: '[Clear] is red, bottom block, top left.', tick: 'The entry is empty. The sale is untouched.' },
+              { text: 'The film was rung by mistake. It is the selected (highlighted) line. Press <kbd>Error Correc</kbd> to void it.', target: 'key:Error Correc', on: e => e.type === 'line_voided' && e.plu === '10', allow: ['Up', 'Down'], hint: 'Use [Up]/[Down] to select a line, then [Error Correc].', tick: 'The line is voided (struck through). The rest of the sale stays.' },
+              { text: 'The customer leaves without paying. Press <kbd>Sub Total</kbd> to open the tender keys…', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender', tick: 'The tender keys are showing.' },
+              { text: '…and press <kbd>Cancel Sale</kbd> to void the whole sale.', target: 'key:Cancel Sale', on: e => e.type === 'sale_cancelled', tick: 'The whole sale is cancelled.' }
+            ],
+            solo: { goal: 'Ring PLU 1, 2 and 3. Void PLU 2 only, then cancel the whole sale.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: 'Ring PLU 1, 2 and 3', done: () => ['1', '2', '3'].every(p => pos.receipt.some(r => r.plu === p)) }, { text: 'Void PLU 2', on: e => e.type === 'line_voided' && e.plu === '2' }, { text: 'Cancel the sale', on: e => e.type === 'sale_cancelled' } ] },
+            debrief: { did: ['[Clear] emptied the entry.', '[Error Correc] voided one line.', '[Cancel Sale] voided the whole sale.'], matters: 'Voids show in the journal under the cashier. Managers ask about them.', mistake: 'Using [Cancel Sale] when only one item was wrong.' }
+          },
+          {
+            id: '1.5', title: 'Sub Total and payment', minutes: 10, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+            why: 'Taking payment correctly decides what ends up in the drawer and in the reports.',
+            setup: () => presetStore({ signedIn: true, items: ['3', '1'] }),
+            steps: [
+              { text: 'Two items are rung. Press <kbd>Sub Total</kbd> to see what is owed and open the payment keys.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender', tick: 'The tender keys are showing. Look at Total and Balance.' },
+              { text: 'The customer hands you a $10 bill. Press <kbd>$10</kbd>.', target: 'key:$10', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), hint: 'The $5/$10/$20/$50 keys tender that exact bill in cash.', tick: 'Sale complete. The receipt shows the change to give.' },
+              { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. It carries GST and RST.' },
+              { text: 'Press <kbd>Sub Total</kbd>.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender' },
+              { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it, then press <kbd>Cash</kbd>.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
+              { text: 'The rest goes on a card: press <kbd>MC Visa</kbd> with nothing typed. It pays the exact balance. Cards never give change.', target: 'key:MC Visa', on: e => e.type === 'sale_complete' && e.methods.includes('MC/VISA'), hint: 'Typing more than the balance on a card is refused: "No Change".', tick: 'Split tender done: cash + card.' }
+            ],
+            solo: { goal: 'Sale 1: PLU 20 and PLU 11, paid with a $20 bill. Sale 2: PLU 4, $2 in cash and the rest on debit.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: 'PLU 20 + 11 paid with $20', on: e => e.type === 'sale_complete' && e.plus.includes('20') && e.plus.includes('11') && e.methods.includes('CASH') },
+                { text: 'PLU 4: $2 cash + debit', on: e => e.type === 'sale_complete' && e.plus.includes('4') && e.methods.includes('CASH') && e.methods.includes('DEBIT') } ] },
+            debrief: { did: ['Took cash with change.', 'Took a split payment: cash, then card for the exact balance.'], matters: 'Drawer counts at the end of the day come from these tenders.', mistake: 'Giving cash change on a card payment.' }
+          },
+          {
+            id: '1.6', title: 'Find your sale in the L-BOSS Journal', minutes: 6, kind: 'sim', views: ['lpos', 'lboss'], keys: M1_KEYS, lbossReadOnly: true,
+            why: 'Every sale you ring travels to the back office. Seeing it there is the first step of most troubleshooting.',
+            setup: () => presetStore({ signedIn: true, view: 'lpos' }),
+            steps: [
+              { text: 'On L-POS, ring PLU 15 (type <kbd>15</kbd>, press <kbd>PLU</kbd>).', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '15'), show: ['key:1', 'key:5', 'key:PLU'] },
+              { text: 'Press <kbd>Sub Total</kbd>, then <kbd>Cash</kbd> to pay the exact amount.', target: 'key:Sub Total', on: e => e.type === 'sale_complete', allow: ['Cash'], show: ['key:Sub Total', 'key:Cash'], tick: 'Sale written to the lane Outbox. L-BOSS collects it within a second.' },
+              { text: 'Close the receipt and switch to <strong>L-BOSS</strong> with the screen button in this panel.', target: '#lesson-screen-lboss', on: e => e.type === 'view' && e.name === 'lboss', tick: 'This is the back office. In this lesson you can look but not change.' },
+              { text: 'Click <strong>View Journal (EJ)</strong> in the L-BOSS menu.', target: '[data-lboss="ej"]', on: e => e.type === 'lboss_screen' && e.sub === 'ej', tick: 'The Journal lists every collected sale, newest first.' },
+              { text: 'Find your sale at the top. Check its invoice number and total match the receipt you saw. Then click <strong>I found it</strong>.', target: '#lesson-confirm', on: e => e.type === 'lesson_confirm', confirm: 'I found it' }
+            ],
+            solo: { goal: 'Ring PLU 2 and PLU 5, pay cash, then find that sale in the L-BOSS Journal.', setup: () => presetStore({ signedIn: true, view: 'lpos' }),
+              steps: [ { text: 'Sell PLU 2 + PLU 5', on: e => e.type === 'sale_complete' && e.plus.includes('2') && e.plus.includes('5') }, { text: 'Open the Journal in L-BOSS', on: e => e.type === 'lboss_screen' && e.sub === 'ej' } ] },
+            debrief: { did: ['Followed one sale from the lane to the back office Journal.'], matters: 'If a sale is not in the Journal, it is still on the lane (Outbox). You will use this in troubleshooting.', mistake: 'Assuming a sale is lost when it simply has not been collected yet.' }
+          },
+          {
+            id: '1.7', title: 'Keyboard shortcuts (optional)', minutes: 6, kind: 'sim', keyboardOnly: true, optional: true, views: ['lpos'], keys: M1_KEYS,
+            why: 'Many real lanes have a keyboard as well as a touch screen (PG §16.1).',
+            setup: () => presetStore({ signedIn: false }),
+            steps: [
+              { text: 'On your keyboard: type <kbd>6</kbd>, then <kbd>Ctrl</kbd>+<kbd>F1</kbd> (Cashier).', on: e => e.type === 'signin', hint: 'Click an empty part of the page first so the keys reach the register.', tick: 'Signed on from the keyboard.' },
+              { text: 'Type <kbd>10</kbd> and press <kbd>Enter</kbd> (Enter = PLU).', on: e => lineOf(e, l => l.plu === '10') && e.source !== 'scan' },
+              { text: 'Type <kbd>2</kbd>, press <kbd>F10</kbd> (multiply), type <kbd>1</kbd>, press <kbd>Enter</kbd>.', on: e => lineOf(e, l => l.plu === '1' && l.qty === 2) },
+              { text: 'Press <kbd>F8</kbd> to void the last item.', on: e => e.type === 'line_voided' && e.plu === '1' },
+              { text: 'Press <kbd>F1</kbd> to pay the balance in cash.', on: e => e.type === 'sale_complete' && e.methods.includes('CASH') }
+            ],
+            solo: { goal: 'Using only the keyboard: ring 3 × PLU 5, void it, ring PLU 4 and pay cash.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: '3 × PLU 5', on: e => lineOf(e, l => l.plu === '5' && l.qty === 3) }, { text: 'Void it (F8)', on: e => e.type === 'line_voided' && e.plu === '5' }, { text: 'PLU 4 paid cash (F1)', on: e => e.type === 'sale_complete' && e.plus.includes('4') } ] },
+            debrief: { did: ['Signed on, rang, multiplied, voided and paid from the keyboard.'], matters: 'Keyboard and touch do the same things; cashiers mix them.', mistake: 'Typing while a dialog is open: close it first.' }
+          }
+        ]
+      },
+      // Later modules: lessons arrive in Phases 2–4. Until then the course map links the matching practice challenges.
+      { id: 'M2', num: 2, title: 'Exceptions and the drawer', blurb: 'Hold & Recall, refunds, Training mode, pickups and loans.', soon: 'Phase 2', missions: ['m2', 'm11'] },
+      { id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items in L-BOSS and send them to the lanes.', soon: 'Phase 3', missions: ['m3', 'm9', 'm10'] },
+      { id: 'M4', num: 4, title: 'End of day', blurb: 'Cashier reports, pick-up and media declaration, L-BOSS reports.', soon: 'Phase 3', missions: [] },
+      { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },
+      { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },
+      { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
+      { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }
+    ];
+    // Staging is a side quest: available any time after Module 0 (plan §3.5).
+    const SIDE_QUESTS = [ { id: 'S8', title: 'Staging Lab', blurb: 'Set up a back office and a lane: names, shares, ping, checklist.', view: 'staging', missions: ['m8'] } ];
+
+    // ================== LESSON PLAYER ==================
+    // Why → Show me → Guided practice (Focus mode, auto-ticking steps, hints) → Try it yourself → Debrief (plan §2.3, §3).
+    const ALL_LESSONS = [];
+    COURSE.forEach(m => (m.lessons || []).forEach(l => { l.module = m; ALL_LESSONS.push(l); }));
+    function lessonById(id) { return ALL_LESSONS.find(l => l.id === id); }
+    function lessonResult(id) { return state.learning.results[id] || {}; }
+    function lessonDone(id) { return !!lessonResult(id).done; }
+    // ○ not started, ◐ in progress, ● done with help, ★ done without help (plan §3.5)
+    function lessonMark(id) {
+      const r = lessonResult(id);
+      if (r.done) return r.help ? { sym: '●', cls: 'done', label: 'Done with help' } : { sym: '★', cls: 'star', label: 'Done' };
+      if (r.started) return { sym: '◐', cls: 'progress', label: 'In progress' };
+      return { sym: '○', cls: 'new', label: 'Not started' };
+    }
+    function nextLesson() { return ALL_LESSONS.find(l => !l.optional && !lessonDone(l.id)) || null; }
+    function setResult(id, patch) { state.learning.results[id] = Object.assign({}, lessonResult(id), patch); }
+
+    // ---------- Scenario presets: every lesson starts from a known store (plan §2.4) ----------
+    function presetStore(opts) {
+      opts = opts || {};
+      closeModal();
+      Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,
+        pendingQty: null, pendingFor: null, shifts: { tax1: false, tax2: false, fs: false }, taxExempt: false, customer: null, drawerMode: null, mode: null, modeData: {} });
+      state.networkDown = false; state.demoMode = false; state.lbossOpen = true; state.pollingStopped = false; state.autoPoll = true;
+      if (opts.signedIn) pos.cashier = state.posDb.ops.find(o => o.id === '6');
+      (opts.items || []).forEach(p => { const it = findPlu(p); if (it) addItemToReceipt(it, 1, null, false); });
+      saveState(); renderPosButtons(); renderLposAll(); updateItemDetailCard(pos.receipt.length ? pos.receipt[pos.receipt.length - 1] : null);
+    }
+
+    // ---------- Session ----------
+    let L = null;           // the running lesson: { lesson, phase, steps, idx, wrong, hintLevel, help, feedback, page, quiz }
+    let spotKey = null;     // register key label to outline (re-applied whenever keys redraw)
+    let idleTimer = null, checking = false;
+
+    function startLesson(id, phase) {
+      const lesson = lessonById(id); if (!lesson) return;
+      if (L) exitLessonMode(true);
+      setResult(id, { started: true });
+      state.learning.current = { id, phase: phase || 'guided' };
+      if (lesson.kind === 'tour') { saveState(); startGuidedTour(0); return; }
+      L = { lesson, phase: lesson.kind === 'read' ? 'read' : (phase === 'solo' ? 'solo' : 'guided'), idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
+      document.body.classList.add('lesson-active');
+      focusKeys = lesson.keys ? new Set(lesson.keys) : null;
+      if (L.phase === 'solo') beginSolo(); else beginGuided();
+      saveState();
+    }
+    window.startLesson = startLesson;
+
+    function beginGuided() {
+      const lesson = L.lesson;
+      L.phase = lesson.kind === 'read' ? 'read' : 'guided'; L.steps = lesson.steps || []; L.idx = 0; L.wrong = 0; L.hintLevel = 0;
+      L.feedback = '';
+      focusCaptions = L.phase === 'guided';
+      if (lesson.setup) lesson.setup();
+      switchView((lesson.views || [lesson.kind === 'read' ? 'home' : 'lpos'])[0]);
+      renderPosButtons();
+      afterStepChange();
+    }
+    function beginSolo() {
+      const lesson = L.lesson;
+      L.phase = 'solo'; L.steps = lesson.solo.steps; L.idx = 0; L.wrong = 0; L.hintLevel = 0; L.feedback = '';
+      state.learning.current = { id: lesson.id, phase: 'solo' };
+      focusCaptions = false;
+      (lesson.solo.setup || lesson.setup || (() => {}))();
+      switchView((lesson.views || ['lpos'])[0]);
+      renderPosButtons();
+      afterStepChange(); saveState();
+    }
+    window.restartLessonPhase = () => { if (!L) return; L.phase === 'solo' ? beginSolo() : beginGuided(); };
+
+    function exitLessonMode(silent) {
+      clearLessonSpotlight(); clearTimeout(idleTimer);
+      L = null; focusKeys = null; focusCaptions = false; spotKey = null;
+      document.body.classList.remove('lesson-active');
+      setReadOnlyBanner(false);
+      renderPosButtons();
+      if (!silent) { switchView('learn'); }
+    }
+    window.leaveLesson = () => { exitLessonMode(false); saveState(); };
+
+    function currentStep() { return L && L.steps ? L.steps[L.idx] : null; }
+
+    function afterStepChange() {
+      clearLessonSpotlight();
+      const st = currentStep();
+      spotKey = null;
+      if (st && (L.phase === 'guided' || L.hintLevel >= 1) && st.target) {
+        if (st.target.startsWith('key:')) spotKey = st.target.slice(4);
+      }
+      renderPosButtons();
+      setReadOnlyBanner(!!(L && L.lesson.lbossReadOnly));
+      renderRail();
+      applyLessonSpotlight(true);
+      armIdle();
+    }
+
+    function advanceStep() {
+      const st = currentStep(); if (!st) return;
+      L.feedback = L.phase === 'guided' ? (st.tick ? `✓ ${st.tick}` : '✓ Done.') : `✓ ${st.text}`;
+      L.idx++; L.wrong = 0; L.hintLevel = 0;
+      if (L.idx >= L.steps.length) { phaseDone(); return; }
+      afterStepChange();
+    }
+
+    function phaseDone() {
+      clearLessonSpotlight(); clearTimeout(idleTimer); spotKey = null;
+      const id = L.lesson.id;
+      if (L.phase === 'guided') {
+        setResult(id, { guided: true });
+        L.phase = 'between';
+        state.learning.current = { id, phase: 'solo' };
+      } else {
+        const prevHelp = !!lessonResult(id).help;
+        setResult(id, { solo: true, done: true, doneAt: new Date().toISOString().slice(0, 10), help: prevHelp || L.help, attempts: (lessonResult(id).attempts || 0) + 1 });
+        L.phase = 'debrief';
+        state.learning.current = null;
+      }
+      focusCaptions = false; renderPosButtons();
+      saveState(); renderRail();
+      emit('lesson_phase_done', { id, phase: L.phase });
+    }
+
+    // ---------- Event handling: steps tick from events or from store state ----------
+    const DIGIT_KEYS = new Set(['0','1','2','3','4','5','6','7','8','9','.','00','Clear']);
+    function stepAllows(st, label) {
+      if (DIGIT_KEYS.has(label)) return true;
+      if (st.target && st.target === 'key:' + label) return true;
+      if (st.allow && st.allow.includes(label)) return true;
+      if (st.show && st.show.includes('key:' + label)) return true;
+      return false;
+    }
+    onEvent(e => {
+      if (!L || !['guided', 'solo'].includes(L.phase)) return;
+      if (e.type === 'lesson_phase_done') return;
+      armIdle();
+      const st = currentStep(); if (!st) return;
+      if (st.on && st.on(e)) { advanceStep(); return; }
+      if (L.phase === 'guided' && e.type === 'key' && !stepAllows(st, e.label)) {
+        L.wrong++;
+        const cap = KEY_CAPTIONS[e.label];
+        L.feedback = `That was [${escHtml(e.label)}]${cap ? ` (${cap})` : ''}. Now: ${st.text}`;
+        if (L.wrong >= 3 && L.hintLevel < 1) showHint(true); else renderRail();
+      }
+    });
+    // Called after every register redraw (observePos) and after store changes.
+    function lessonCheckState() {
+      if (checking || !L || !['guided', 'solo'].includes(L.phase)) return;
+      checking = true;
+      try {
+        const st = currentStep();
+        if (st && st.done && st.done()) advanceStep();
+        else applyLessonSpotlight(false);
+      } finally { checking = false; }
+    }
+    function armIdle() {
+      clearTimeout(idleTimer);
+      if (!L || !['guided', 'solo'].includes(L.phase)) return;
+      const idx = L.idx;
+      idleTimer = setTimeout(() => {
+        if (!L || L.idx !== idx || L.hintLevel > 0) return;
+        const st = currentStep(); if (!st) return;
+        L.feedback = `Need a hand? ${L.phase === 'guided' ? (st.hint || 'Look for the key with the yellow outline.') : 'Press Hint to see the next part of the goal.'}`;
+        renderRail();
+      }, 45000);
+    }
+
+    // ---------- Hint ladder: 0 nudge (idle), 1 hint (button or 3 wrong), 2 Show me ----------
+    function showHint(auto) {
+      if (!L) return;
+      const st = currentStep(); if (!st) return;
+      L.hintLevel = Math.max(L.hintLevel, 1);
+      setResult(L.lesson.id, { hints: (lessonResult(L.lesson.id).hints || 0) + 1 });
+      if (L.phase === 'solo') {
+        const g = L.lesson.steps && L.lesson.steps.length ? '' : '';
+        L.feedback = `💡 Next part of the goal: <strong>${st.text}</strong>.${g}`;
+      } else {
+        L.feedback = `💡 ${auto ? 'A hint after three tries: ' : ''}${st.hint || st.text}`;
+        if (st.target && st.target.startsWith('key:')) spotKey = st.target.slice(4);
+        renderPosButtons();
+      }
+      renderRail(); applyLessonSpotlight(true);
+    }
+    window.lessonHint = () => showHint(false);
+
+    function resolveTarget(sel) {
+      if (!sel) return null;
+      if (sel.startsWith('key:')) { const k = sel.slice(4); return [...document.querySelectorAll('.pos-btn')].find(b => b.dataset.key === k) || null; }
+      return document.querySelector(sel);
+    }
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    let showing = false;
+    window.lessonShowMe = async function() {
+      if (!L || L.phase !== 'guided' || showing) return;
+      const st = currentStep(); if (!st) return;
+      const seq = L.lesson.keyboardOnly ? [] : (st.show || (st.target ? [st.target] : []));
+      if (!seq.length) { L.help = true; L.hintLevel = 1; showHint(false); return; }
+      if (!document.getElementById('sim-modal').classList.contains('hidden')) closeModal();
+      showing = true; L.help = true; L.hintLevel = 2;
+      L.feedback = '👀 Watch the pointer. The lesson is marked "with help"; you can earn the star by redoing it later.'; renderRail();
+      const ghost = document.getElementById('ghost-cursor');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        for (const sel of seq) {
+          if (!L) break;
+          const el = resolveTarget(sel); if (!el) continue;
+          el.scrollIntoView({ block: 'nearest' });
+          const r = el.getBoundingClientRect();
+          ghost.classList.remove('hidden');
+          ghost.style.left = (r.left + r.width / 2) + 'px'; ghost.style.top = (r.top + r.height / 2) + 'px';
+          await sleep(reduce ? 150 : 650);
+          ghost.classList.add('ghost-press'); el.click(); await sleep(250); ghost.classList.remove('ghost-press');
+          await sleep(reduce ? 100 : 300);
+        }
+      } finally { ghost.classList.add('hidden'); showing = false; }
+    };
+    window.lessonConfirm = () => emit('lesson_confirm');
+    window.lessonScreen = v => { switchView(v); if (L) { renderRail(); applyLessonSpotlight(true); } };
+
+    // ---------- Spotlight ----------
+    function clearLessonSpotlight() { document.querySelectorAll('.lesson-spot').forEach(el => el.classList.remove('lesson-spot', 'tour-spotlight')); }
+    function applyLessonSpotlight(scroll) {
+      if (!L) return;
+      const st = currentStep();
+      const want = st && st.target && (L.phase === 'guided' || L.hintLevel >= 1) ? resolveTarget(st.target) : null;
+      document.querySelectorAll('.lesson-spot').forEach(el => { if (el !== want) el.classList.remove('lesson-spot', 'tour-spotlight'); });
+      if (want && !want.classList.contains('lesson-spot')) { want.classList.add('lesson-spot', 'tour-spotlight'); if (scroll) want.scrollIntoView({ block: 'nearest' }); }
+    }
+
+    // ---------- Read lessons: pages, then a short check with feedback on every option ----------
+    window.readPage = d => { if (!L) return; const n = L.lesson.pages.length; L.page = Math.max(0, L.page + d); if (L.page >= n) { L.phase = 'quiz'; L.quiz = 0; L.answered = null; } renderRail(); };
+    window.answerQuiz = i => {
+      if (!L) return;
+      const q = L.lesson.quiz[L.quiz]; const opt = q.options[i];
+      L.answered = i; if (!opt.ok) L.quizMiss++;
+      renderRail();
+    };
+    window.nextQuiz = () => {
+      if (!L) return;
+      L.quiz++; L.answered = null;
+      if (L.quiz >= L.lesson.quiz.length) {
+        setResult(L.lesson.id, { done: true, quizMisses: L.quizMiss, help: L.quizMiss > 0, doneAt: new Date().toISOString().slice(0, 10) });
+        state.learning.current = null; L.phase = 'debrief'; saveState();
+      }
+      renderRail();
+    };
+    // The orientation tour is lesson 0.2.
+    function onOrientationDone() {
+      setResult('0.2', { started: true, done: true, doneAt: new Date().toISOString().slice(0, 10) });
+      if (state.learning.current && state.learning.current.id === '0.2') state.learning.current = null;
+      saveState(); evaluateMissions();
+    }
+
+    // ---------- L-BOSS look-don't-change mode (plan §4.3, review Q3) ----------
+    const LBOSS_EDIT_ACTIONS = ['openNewPluForm','saveNewPluRecord','postPluChange','deploySingleSatellite','addClientRecord','addOperatorRecord','addPriceBatch','applyBatchBestPrice',
+      'stageImportCsv','toggleImportArchiveBit','runInboxImport','executeSqlFile','deployAllChanges','reprocessUnproc','setSecRule','postInventoryEntry','saveFormObj','editFormObj',
+      'toggleTermGroup','linkTlzr','communicateNow','vipFreezeToggle','setLbossLogin','toggleLbossOpen','runSqlTest'];
+    LBOSS_EDIT_ACTIONS.forEach(name => {
+      const orig = window[name]; if (typeof orig !== 'function') return;
+      window[name] = function() {
+        if (L && L.lesson.lbossReadOnly && currentView === 'lboss') {
+          posAlert('Trainer: look, don\'t change', 'In this lesson L-BOSS is read-only. Changing items and settings is covered in <strong>Module 3</strong>.');
+          emit('readonly_blocked', { action: name }); return;
+        }
+        emit('lboss_action', { action: name });
+        return orig.apply(this, arguments);
+      };
+    });
+    function setReadOnlyBanner(on) {
+      let b = document.getElementById('lboss-readonly-banner');
+      if (!b) {
+        const view = document.getElementById('view-lboss'); if (!view) return;
+        b = document.createElement('div'); b.id = 'lboss-readonly-banner'; b.className = 'trainer-note';
+        b.innerHTML = '<span class="trainer-tag">Trainer</span><span>Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.</span>';
+        view.insertBefore(b, view.children[1] || null);
+      }
+      b.classList.toggle('hidden', !on);
+    }
+
+    // ---------- Rail ----------
+    function stripTags(h) { return String(h).replace(/<[^>]+>/g, ''); }
+    function renderRail() {
+      const rail = document.getElementById('lesson-rail'); if (!rail) return;
+      if (!L) { rail.innerHTML = ''; return; }
+      const { lesson } = L, mod = lesson.module, mLessons = mod.lessons;
+      const pos_ = mLessons.indexOf(lesson);
+      const dots = mLessons.map(l => `<span class="rail-dot ${lessonMark(l.id).cls}${l === lesson ? ' current' : ''}" title="${escHtml(l.id + ' ' + l.title)}"></span>`).join('');
+      let body = '';
+      const screens = (lesson.views || []).length > 1 ? `<div class="rail-screens" role="group" aria-label="Screens">${lesson.views.map(v => `<button class="lv-btn lv-btn-sm ${currentView === v ? 'lv-btn-primary' : ''}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')">${v === 'lpos' ? 'L-POS register' : v === 'lboss' ? 'L-BOSS back office' : escHtml(v)}</button>`).join('')}</div>` : '';
+      const fb = L.feedback ? `<div class="rail-feedback" role="status" aria-live="polite">${L.feedback}</div>` : `<div class="rail-feedback empty" role="status" aria-live="polite"></div>`;
+
+      if (L.phase === 'guided' || L.phase === 'solo') {
+        const guided = L.phase === 'guided';
+        const list = guided
+          ? `<ol class="rail-steps">${L.steps.map((s, i) => `<li class="${i < L.idx ? 'done' : i === L.idx ? 'current' : ''}">${i < L.idx ? '<span class="rail-tick" aria-label="done">✓</span>' : i === L.idx ? '<span class="rail-tick" aria-label="current">▶</span>' : '<span class="rail-tick"></span>'}<span>${s.text}${i === L.idx && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`).join('')}</ol>`
+          : `<div class="rail-goal"><div class="rail-label">Your goal</div>${escHtml(lesson.solo.goal)}</div>
+             <div class="rail-label" style="margin-top:10px;">${L.idx} of ${L.steps.length} done</div>
+             <ul class="rail-steps solo">${L.steps.slice(0, L.idx).map(s => `<li class="done"><span class="rail-tick">✓</span><span>${escHtml(s.text)}</span></li>`).join('')}</ul>`;
+        body = `<div class="rail-phase ${guided ? '' : 'solo'}">${guided ? 'Guided practice' : 'Try it yourself'}</div>
+          ${guided ? `<p class="rail-why">${escHtml(lesson.why)}</p>` : ''}
+          ${screens}${list}${fb}
+          <div class="rail-actions">
+            <button class="lv-btn lv-btn-sm" onclick="lessonHint()">Hint</button>
+            ${guided ? `<button class="lv-btn lv-btn-sm" onclick="lessonShowMe()">Show me</button>` : ''}
+            <button class="lv-btn lv-btn-sm" onclick="restartLessonPhase()" title="Start this part again from a fresh store">Restart</button>
+          </div>`;
+      } else if (L.phase === 'between') {
+        body = `<div class="rail-phase">Guided practice done ✓</div>
+          <p class="rail-why">Now do the same job with no steps and no highlights. Hints are still there if you need them.</p>
+          <div class="rail-goal"><div class="rail-label">Your goal</div>${escHtml(lesson.solo.goal)}</div>
+          <div class="rail-actions"><button class="lv-btn lv-btn-primary" onclick="if (L) beginSolo()">Start: Try it yourself</button></div>`;
+      } else if (L.phase === 'read') {
+        const n = lesson.pages.length;
+        body = `<div class="rail-phase">Read · ${L.page + 1} of ${n}</div><p class="rail-why">${escHtml(lesson.why)}</p>
+          <div class="rail-read">${lesson.pages[L.page]}</div>
+          <div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="readPage(-1)" ${L.page === 0 ? 'disabled' : ''}>← Back</button><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="readPage(1)">${L.page === n - 1 ? 'Quick check →' : 'Next →'}</button></div>`;
+      } else if (L.phase === 'quiz') {
+        const q = lesson.quiz[L.quiz], a = L.answered;
+        const chosen = a !== null ? q.options[a] : null;
+        body = `<div class="rail-phase">Quick check · ${L.quiz + 1} of ${lesson.quiz.length}</div>
+          <p class="rail-q">${escHtml(q.q)}</p>
+          <div class="rail-options">${q.options.map((o, i) => `<button class="quiz-opt ${a === i ? (o.ok ? 'right' : 'wrong') : ''}" onclick="answerQuiz(${i})" ${chosen && chosen.ok ? 'disabled' : ''}>${escHtml(o.t)}</button>`).join('')}</div>
+          ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${chosen.ok ? '✓ ' : '✗ '}${escHtml(chosen.why)}${chosen.ok ? '' : ' Try another answer.'}</div>` : ''}
+          ${chosen && chosen.ok ? `<div class="rail-actions"><button class="lv-btn lv-btn-primary" onclick="nextQuiz()">${L.quiz === lesson.quiz.length - 1 ? 'Finish' : 'Next question →'}</button></div>` : ''}`;
+      } else if (L.phase === 'debrief') {
+        const r = lessonResult(lesson.id), nx = nextLesson();
+        const d = lesson.debrief || {};
+        body = `<div class="rail-phase done">${r.help ? '● Lesson done (with help)' : '★ Lesson done'}</div>
+          <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
+          ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
+          ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
+          ${r.help ? `<p class="rail-why" style="font-size:12px;">Redo the lesson without Show me (or without wrong answers) to earn the ★.</p>` : ''}
+          <div class="rail-actions">
+            ${nx ? `<button class="lv-btn lv-btn-primary" onclick="startLesson('${nx.id}')">Next: ${escHtml(nx.id)} ${escHtml(nx.title)} →</button>` : ''}
+            <button class="lv-btn lv-btn-sm" onclick="startLesson('${lesson.id}')">Practise again</button>
+            <button class="lv-btn lv-btn-sm" onclick="leaveLesson()">Back to course</button>
+          </div>`;
+      }
+      rail.innerHTML = `<div class="rail-head">
+          <button class="rail-back" onclick="leaveLesson()" title="Back to the course map (your place is kept)">◄ Course</button>
+          <div class="rail-module">Module ${escHtml(String(mod.num))} · ${escHtml(mod.title)}</div>
+          <h2 class="rail-title">${escHtml(lesson.id)} ${escHtml(lesson.title)}</h2>
+          <div class="rail-dots" aria-label="Lesson ${pos_ + 1} of ${mLessons.length}">${dots}<span class="rail-count">Lesson ${pos_ + 1} of ${mLessons.length}</span></div>
+        </div><div class="rail-body">${body}</div>`;
+    }
+
+    // ---------- Course map (Learn) ----------
+    function moduleProgress(m) { const ls = (m.lessons || []).filter(l => !l.optional); return { done: ls.filter(l => lessonDone(l.id)).length, total: ls.length }; }
+    function missionChip(id) {
+      const m = MISSIONS.find(x => x.id === id); if (!m) return '';
+      const ok = !!state.missionsDone[id], [gv, gs] = m.go;
+      return `<button class="mission-chip ${ok ? 'done' : ''}" onclick="jumpToMissionTarget('${gv}', ${gs ? `'${gs}'` : 'null'})" title="${escHtml(stripTags(m.desc))}">${ok ? '✓' : '○'} ${escHtml(m.title.replace(/^\d+\.\s*/, ''))}</button>`;
+    }
+    function renderCourseMap() {
+      const box = document.getElementById('course-map'); if (!box) return;
+      const cur = state.learning.current;
+      const card = m => {
+        if (!m.lessons) return `<div class="module-card soon ${m.stretch ? 'stretch' : ''}">
+            <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge">Lessons in ${escHtml(m.soon)}</span></div>
+            <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
+            ${m.missions.length ? `<div class="rail-label" style="margin-top:8px;">Practise now</div><div class="mission-chips">${m.missions.map(missionChip).join('')}</div>` : ''}
+          </div>`;
+        const p = moduleProgress(m);
+        return `<div class="module-card">
+          <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
+          <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
+          <ul class="lesson-list">${m.lessons.map(l => {
+            const mk = lessonMark(l.id), resume = cur && cur.id === l.id;
+            return `<li><span class="lesson-pill ${mk.cls}" title="${mk.label}" aria-label="${mk.label}">${mk.sym}</span>
+              <span class="lesson-name">${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
+              <span class="lesson-min">${l.minutes} min</span>
+              <button class="lv-btn lv-btn-sm ${resume ? 'lv-btn-primary' : ''}" onclick="startLesson('${l.id}'${resume ? `, '${cur.phase}'` : ''})">${resume ? 'Continue' : lessonDone(l.id) ? 'Review' : 'Start'}</button></li>`;
+          }).join('')}</ul></div>`;
+      };
+      const core = COURSE.filter(m => !m.stretch), stretch = COURSE.filter(m => m.stretch);
+      box.innerHTML = `<div class="course-grid">
+          <div class="course-core">${core.map(card).join('')}</div>
+          <aside class="course-side">
+            <div class="rail-label">Side quest · any time after Module 0</div>
+            ${SIDE_QUESTS.map(s => `<div class="module-card side"><div class="module-title">${escHtml(s.title)}</div><div class="module-blurb">${escHtml(s.blurb)}</div>
+              <div class="mission-chips">${s.missions.map(missionChip).join('')}</div>
+              <button class="lv-btn lv-btn-sm" onclick="switchView('${s.view}')" style="margin-top:8px;">Open ${escHtml(s.title)}</button></div>`).join('')}
+          </aside>
+        </div>
+        <div class="course-divider"><span>Stretch (optional)</span></div>
+        <div class="course-core stretch-row">${stretch.map(card).join('')}</div>`;
+    }
+
+    // ---------- Home Continue card + topbar pill ----------
+    function renderHomeContinue() {
+      const box = document.getElementById('home-continue'); if (!box) return;
+      const who = state.learner && state.learner.name ? `, ${escHtml(state.learner.name)}` : '';
+      const cur = state.learning.current && lessonById(state.learning.current.id);
+      const nx = cur || nextLesson();
+      const req = ALL_LESSONS.filter(l => !l.optional), doneN = req.filter(l => lessonDone(l.id)).length;
+      const missionsDone = MISSIONS.filter(m => state.missionsDone[m.id]).length;
+      const setText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      setText('home-mission-progress', `${doneN} / ${req.length} lessons · ${missionsDone} / ${MISSIONS.length} challenges`);
+      const bar = document.getElementById('home-progress-bar'); if (bar) bar.style.width = Math.round(doneN / req.length * 100) + '%';
+      setText('next-mission-txt', nx ? `Next: ${nx.id} ${nx.title}` : 'All lessons done');
+      if (!nx) {
+        box.innerHTML = `<div class="continue-kicker">All available lessons done${who}</div><h2 class="continue-title">More modules arrive in the next phases.</h2><p class="continue-desc">Keep practising with the challenges on the Course page.</p><div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="switchView('learn')">Open the course</button></div>`;
+        return;
+      }
+      const resuming = !!cur, phase = resuming && state.learning.current.phase === 'solo' ? ' · Try it yourself' : '';
+      box.innerHTML = `<div class="continue-kicker">${doneN === 0 && !resuming ? `Start here${who}` : `Welcome back${who}`} · Module ${escHtml(String(nx.module.num))}: ${escHtml(nx.module.title)}</div>
+        <h2 class="continue-title">${resuming ? 'Continue' : 'Lesson'} ${escHtml(nx.id)}: ${escHtml(nx.title)}${phase}</h2>
+        <p class="continue-desc">${escHtml(nx.why)} <span style="color:var(--muted);">About ${nx.minutes} min.</span></p>
+        <div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="continueLearning()">${resuming ? 'Continue' : 'Start'} →</button><button class="lv-btn" onclick="switchView('learn')">See the course</button></div>`;
+    }
+    window.continueLearning = function() {
+      const cur = state.learning.current;
+      if (cur && lessonById(cur.id)) { startLesson(cur.id, cur.phase); return; }
+      const nx = nextLesson(); if (nx) startLesson(nx.id); else switchView('learn');
+    };
 
     // ================== STARTUP: Welcome (first run) then a 3-stop orientation ==================
     function isWelcomeOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Welcome'; }

@@ -28,11 +28,15 @@
     <!-- @include styles/11-drawer-and-modals.css -->
 
     <!-- @include styles/12-ui.css -->
+
+    <!-- @include styles/13-lesson.css -->
   </style>
 </head>
 <body>
   <div class="app-shell">
     <!-- @include views/sidebar.html -->
+
+    <!-- @include views/lesson-rail.html -->
 
     <!-- MAIN CONTENT AREA -->
     <div class="main-column">
@@ -53,18 +57,18 @@
 
           <!-- @include views/view-5-guide.html -->
 
-          <!-- @include views/view-6-missions.html -->
+          <!-- @include views/view-6-learn.html -->
 
         </div>
       </main>
     </div>
   </div>
 
-  <!-- @include views/missions-drawer.html -->
-
   <!-- @include views/modal.html -->
 
   <!-- @include views/tour-popover.html -->
+
+ <div id="ghost-cursor" class="ghost-cursor hidden" aria-hidden="true"></div>
 
   <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
 
@@ -87,7 +91,13 @@
 
     <!-- @include scripts/09-tour.js -->
 
-    <!-- @include scripts/10-startup.js -->
+    <!-- @include scripts/10-events.js -->
+
+    <!-- @include scripts/11-lesson-data.js -->
+
+    <!-- @include scripts/12-lessons.js -->
+
+    <!-- @include scripts/13-startup.js -->
   </script>
 </body>
 </html>

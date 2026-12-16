@@ -1,0 +1,191 @@
+// ================== COURSE CONTENT: MODULES AND LESSONS ==================
+// Lesson shape (see 12-lessons.js):
+//   { id, title, minutes, kind: 'sim' | 'read' | 'tour', optional, views: ['lpos', 'lboss'], keys: [...], lbossReadOnly,
+//     why, setup(), steps: [step], solo: { goal, setup(), steps: [step] }, debrief: { did: [], matters, mistake } }
+// Step shape:
+//   { text, target: 'key:Label' | CSS selector, on: e => bool (event) | done: () => bool (store state),
+//     allow: [extra key labels that are not mistakes], hint, tick, show: ['key:Label' | selector, ...] }
+// "Common mistake" lines are drafts until the supervisor replaces them with real support experience (plan §3.4).
+
+const M1_KEYS = ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery',
+  'Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu'];
+const isKey = (e, label) => e.type === 'key' && e.label === label;
+const lineOf = (e, test) => e.type === 'line_added' && test(e.line, e);
+
+const COURSE = [
+  {
+    id: 'M0', num: 0, title: 'Orientation', blurb: 'What a POS support tech does, how the trainer works, and how store data moves.',
+    lessons: [
+      {
+        id: '0.1', title: 'What a POS support tech does', minutes: 4, kind: 'read',
+        why: 'You will support stores that run LogiVision. Knowing who uses each part helps you ask the right questions.',
+        pages: [
+          `<p>A store running LogiVision has two kinds of computer:</p><ul><li><strong>Lanes</strong> (registers) run <strong>L-POS</strong>. Cashiers sell with it.</li><li>The <strong>back office</strong> PC runs <strong>L-BOSS</strong>. Managers change items and prices, and read reports there.</li></ul><p><strong>PosSetup</strong> is the settings program for the lanes: keys, tenders, scanner rules.</p>`,
+          `<p>As a practicum student you will mostly help with three kinds of work:</p><ul><li><strong>Products:</strong> adding items, changing prices, making sure the lanes get the change.</li><li><strong>Connectivity:</strong> a lane that cannot reach the back office.</li><li><strong>Software:</strong> a program that is closed, stuck or showing an error.</li></ul><p>This course starts at the register, because every support call starts with "what did the cashier see?".</p>`
+        ],
+        quiz: [
+          { q: 'A manager wants to change the price of milk. Which program do they use?', options: [
+            { t: 'L-POS on a lane', why: 'Lanes sell. Prices are changed in the back office.' },
+            { t: 'L-BOSS in the back office', ok: true, why: 'Right. L-BOSS holds the item file; the change is then sent to the lanes.' },
+            { t: 'PosSetup', why: 'PosSetup sets up keys, tenders and devices, not item prices.' } ] },
+          { q: 'Which of these is a connectivity problem?', options: [
+            { t: 'Lane 2 cannot reach the back office', ok: true, why: 'Right. The lane and the office cannot talk over the network.' },
+            { t: 'A cashier forgot their number', why: 'That is a user question, not a network one.' },
+            { t: 'The price of an item is wrong', why: 'That is a product (item file) problem.' } ] }
+        ],
+        debrief: { did: ['Named the two kinds of store computer: lanes (L-POS) and back office (L-BOSS).', 'Named the three kinds of support work: products, connectivity, software.'],
+          matters: 'Asking "lane or back office?" first saves time on every call.', mistake: 'Looking for a price problem on the lane when the item file in L-BOSS is wrong.' }
+      },
+      {
+        id: '0.2', title: 'Find your way around the trainer', minutes: 2, kind: 'tour',
+        why: 'Three things to know: where your next step is, where the store is, and where to get help.',
+        debrief: { did: ['Saw the Continue card, the store screens and Trainer tools / Settings.'], matters: 'You can always come back with Home → Continue.', mistake: 'Using Trainer tools by accident: they create problems on purpose.' }
+      },
+      {
+        id: '0.3', title: 'Store data in plain words', minutes: 5, kind: 'read', views: ['home'],
+        why: 'Most support calls are about data that has not moved yet. This is the picture to keep in your head.',
+        pages: [
+          `<p>Each lane keeps <strong>its own copy</strong> of the items, prices and cashiers. That is why a lane keeps selling when the back office is down.</p><p>Look at the card on the right: <em>How the store fits together</em>.</p>`,
+          `<p><strong>Changes go out.</strong> When a manager changes a price in L-BOSS, the lane does not see it until the change is <strong>sent</strong> (Satellite or Deploy all changes). The file waits in the lane's <code>Inbox</code>.</p><p><strong>Sales come back.</strong> Each finished sale is written to the lane's <code>Outbox</code>. L-BOSS collects it (polling) and it appears in the Journal and reports.</p>`
+        ],
+        quiz: [
+          { q: 'The back office PC is turned off. Can Lane 1 still sell?', options: [
+            { t: 'Yes, it sells from its own copy of the items', ok: true, why: 'Right. Sales wait in the lane Outbox until the office collects them.' },
+            { t: 'No, every sale needs the back office', why: 'Lanes keep their own copy, so they keep selling.' } ] },
+          { q: 'A price was changed in L-BOSS but the lane still rings the old price. Most likely?', options: [
+            { t: 'The change was not sent to the lane', ok: true, why: 'Right. Changes only reach the lane when they are sent (Satellite / Deploy all changes).' },
+            { t: 'The lane is broken', why: 'Check the simple thing first: was the change sent?' },
+            { t: 'The cashier typed the wrong price', why: 'The lane uses its item file. The question is whether the new price reached it.' } ] },
+          { q: 'Where does a finished sale wait before L-BOSS collects it?', options: [
+            { t: "In the lane's Outbox", ok: true, why: 'Right. Polling moves it from the Outbox to L-BOSS.' },
+            { t: "In the lane's Inbox", why: 'The Inbox is for changes coming in from the office.' },
+            { t: 'Nowhere, it goes straight to the office', why: 'It is written to the Outbox first, so nothing is lost when the network is down.' } ] }
+        ],
+        debrief: { did: ['Explained why lanes keep selling when the office is down.', 'Explained Inbox (changes in) and Outbox (sales out).'],
+          matters: '"Changed but not sent" and "sold but not collected" are behind many real tickets.', mistake: 'Restarting or unplugging a lane before its sales have reached the office.' }
+      }
+    ]
+  },
+  {
+    id: 'M1', num: 1, title: 'Register basics', blurb: 'Sign on, ring items, quantities, fixing mistakes and taking payment on L-POS.',
+    lessons: [
+      {
+        id: '1.1', title: 'Sign on, lock and sign off', minutes: 6, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+        why: 'Every sale is recorded under the cashier who signed on. Lanes left signed on are a common store complaint.',
+        setup: () => presetStore({ signedIn: false }),
+        steps: [
+          { text: 'Type your cashier number: <kbd>6</kbd>.', target: 'key:6', done: () => pos.buffer === '6' || !!pos.cashier, hint: 'Use the grey number keys at the bottom right, or your keyboard.', tick: 'The number shows in the entry line. L-POS works "number first, then key".' },
+          { text: 'Press <kbd>Cshr ID #</kbd> to sign on.', target: 'key:Cshr ID #', on: e => e.type === 'signin', hint: '[Cshr ID #] is in the bottom key block, top row.', tick: 'Signed on. The top bar now shows the cashier.' },
+          { text: 'You need to step away. Press <kbd>Lock Keybd</kbd>.', target: 'key:Lock Keybd', on: e => e.type === 'lock', hint: '[Lock Keybd] is a red key in the top block.', tick: 'Locked. Nobody can ring on your number now.' },
+          { text: 'Back again: type <kbd>6</kbd>, then press <kbd>Cshr ID #</kbd> to unlock.', target: 'key:Cshr ID #', on: e => e.type === 'unlock', show: ['key:6', 'key:Cshr ID #'], hint: 'Only the cashier who locked the lane can unlock it.', tick: 'Unlocked.' },
+          { text: 'End of shift: with nothing typed, press <kbd>Cshr ID #</kbd> to sign off.', target: 'key:Cshr ID #', on: e => e.type === 'signout', hint: 'Press [Clear] first if a number is showing, then [Cshr ID #].', tick: 'Signed off.' }
+        ],
+        solo: { goal: 'Sign on as cashier 6, lock the lane, unlock it, then sign off.', setup: () => presetStore({ signedIn: false }),
+          steps: [ { text: 'Sign on as cashier 6', on: e => e.type === 'signin' }, { text: 'Lock the lane', on: e => e.type === 'lock' }, { text: 'Unlock it', on: e => e.type === 'unlock' }, { text: 'Sign off', on: e => e.type === 'signout' } ] },
+        debrief: { did: ['Signed on with a cashier number.', 'Locked and unlocked the lane.', 'Signed off.'], matters: 'Sales, drawer counts and reports are all tied to the cashier number.', mistake: 'Walking away from a lane without locking it.' }
+      },
+      {
+        id: '1.2', title: 'Scan, key a PLU, or use a department', minutes: 8, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+        why: 'There are three ways to ring an item. Knowing which one the cashier used is the first question when a price looks wrong.',
+        setup: () => presetStore({ signedIn: true }),
+        steps: [
+          { text: 'Scan an item: click <strong>Oreo</strong> on the product shelf above the register (it acts like the scanner).', target: '.scan-chip', on: e => lineOf(e, l => l.plu === '1') && e.source === 'scan', hint: 'The product shelf is the row of buttons above the register.', tick: 'Scanned. The scanner sends the barcode; L-POS finds the item.' },
+          { text: 'No barcode? Key the PLU: type <kbd>10</kbd>, then press <kbd>PLU</kbd>.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10') && e.source !== 'scan', show: ['key:1', 'key:0', 'key:PLU'], hint: 'Number first, then the [PLU] key (green, bottom right).', tick: 'Rung by PLU number.' },
+          { text: 'Ring by department: type <kbd>2.50</kbd>, then press <kbd>Produce</kbd>.', target: 'key:Produce', on: e => e.type === 'line_added' && e.kind === 'dept' && /PRODUCE/.test(e.line.desc), allow: ['Produce'], show: ['key:2', 'key:.', 'key:5', 'key:0', 'key:Produce'], hint: 'Type the price, then the department key. Department keys need an amount first.', tick: 'A department sale has a price but no item number.' },
+          { text: 'A customer asks a price. Type <kbd>3</kbd>, then press <kbd>Price Check</kbd>.', target: 'key:Price Check', on: e => e.type === 'price_check' && e.plu === '3', show: ['key:3', 'key:Price Check'], hint: '[Price Check] is blue, bottom right. It shows the price without selling.', tick: 'The price shows in the item box. Nothing was added to the sale.' }
+        ],
+        solo: { goal: 'Scan the Film, key PLU 20, ring $1.25 in Grocery, and price-check PLU 11.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'Scan the Film (10)', on: e => lineOf(e, l => l.plu === '10') && e.source === 'scan' }, { text: 'Key PLU 20', on: e => lineOf(e, l => l.plu === '20') && e.source !== 'scan' },
+            { text: '$1.25 in Grocery', on: e => e.type === 'line_added' && e.kind === 'dept' && /GROCERY/.test(e.line.desc) && Math.abs(e.line.total - 1.25) < 0.001 }, { text: 'Price-check PLU 11', on: e => e.type === 'price_check' && e.plu === '11' } ] },
+        debrief: { did: ['Rang an item by scanning, by PLU number and by department.', 'Checked a price without selling.'], matters: 'Scanned and keyed items use the item file; department sales do not. That changes where you look when a price is wrong.', mistake: 'Pressing the key before typing the number. L-POS is number first, then key.' }
+      },
+      {
+        id: '1.3', title: 'Quantities and split pricing', minutes: 8, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+        why: 'Customers buy more than one. "3 for $1.00" deals are common, and cashiers often ask how to ring only part of one.',
+        setup: () => presetStore({ signedIn: true }),
+        steps: [
+          { text: 'Three packs of Oreos: type <kbd>3</kbd>, then press <kbd>@/for</kbd>.', target: 'key:@/for', on: e => e.type === 'qty_set' && e.qty === 3, show: ['key:3', 'key:@/for'], hint: '[@/for] is grey, next to [Clear].', tick: 'Quantity 3 is waiting for the item.' },
+          { text: 'Now type <kbd>1</kbd> and press <kbd>PLU</kbd>.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '1' && l.qty === 3), show: ['key:1', 'key:PLU'], hint: 'The quantity applies to the next item you ring.', tick: 'One line, quantity 3.' },
+          { text: 'Bananas are 3 for $1.00, but the customer takes 2. Type <kbd>2</kbd>, press <kbd>@/for</kbd>.', target: 'key:@/for', on: e => e.type === 'qty_set' && e.qty === 2, show: ['key:2', 'key:@/for'], tick: 'Quantity 2.' },
+          { text: 'Type <kbd>3</kbd> and press <kbd>@/for</kbd> again: the deal is "for 3".', target: 'key:@/for', on: e => e.type === 'for_set' && e.forQty === 3, show: ['key:3', 'key:@/for'], tick: '"2 at 3 for…" is set.' },
+          { text: 'Type the deal price <kbd>1.00</kbd>, then press <kbd>Produce</kbd>.', target: 'key:Produce', on: e => e.type === 'line_added' && e.kind === 'dept' && /2 @ 3/.test(e.line.desc), show: ['key:1', 'key:.', 'key:0', 'key:0', 'key:Produce'], hint: 'L-POS works out 2 ÷ 3 × $1.00 = $0.67.', tick: '2 of a 3-for-$1.00 deal rings $0.67.' }
+        ],
+        solo: { goal: 'Ring 4 × PLU 5 on one line. Then ring 2 items from a "5 for $3.00" deal in Grocery.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: '4 × PLU 5 on one line', on: e => lineOf(e, l => l.plu === '5' && l.qty === 4) }, { text: '2 of "5 for $3.00" in Grocery', on: e => e.type === 'line_added' && e.kind === 'dept' && /2 @ 5/.test(e.line.desc) && Math.abs(e.line.total - 1.2) < 0.001 } ] },
+        debrief: { did: ['Rang a quantity on one line.', 'Rang part of a multi-buy deal (split pricing).'], matters: 'Split pricing explains many "the price is wrong" questions: the lane is dividing the deal price.', mistake: 'Ringing the same item three times instead of using a quantity.' }
+      },
+      {
+        id: '1.4', title: 'Fixing mistakes', minutes: 7, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+        why: 'Three keys fix three different mistakes. Mixing them up is the most common beginner error.',
+        setup: () => presetStore({ signedIn: true, items: ['1', '10'] }),
+        steps: [
+          { text: 'You typed the wrong number. Type <kbd>99</kbd>…', target: 'key:9', done: () => pos.buffer === '99', show: ['key:9', 'key:9'], tick: '99 is in the entry line.' },
+          { text: '…and press <kbd>Clear</kbd>. Clear only empties what you typed.', target: 'key:Clear', on: e => isKey(e, 'Clear'), hint: '[Clear] is red, bottom block, top left.', tick: 'The entry is empty. The sale is untouched.' },
+          { text: 'The film was rung by mistake. It is the selected (highlighted) line. Press <kbd>Error Correc</kbd> to void it.', target: 'key:Error Correc', on: e => e.type === 'line_voided' && e.plu === '10', allow: ['Up', 'Down'], hint: 'Use [Up]/[Down] to select a line, then [Error Correc].', tick: 'The line is voided (struck through). The rest of the sale stays.' },
+          { text: 'The customer leaves without paying. Press <kbd>Sub Total</kbd> to open the tender keys…', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender', tick: 'The tender keys are showing.' },
+          { text: '…and press <kbd>Cancel Sale</kbd> to void the whole sale.', target: 'key:Cancel Sale', on: e => e.type === 'sale_cancelled', tick: 'The whole sale is cancelled.' }
+        ],
+        solo: { goal: 'Ring PLU 1, 2 and 3. Void PLU 2 only, then cancel the whole sale.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'Ring PLU 1, 2 and 3', done: () => ['1', '2', '3'].every(p => pos.receipt.some(r => r.plu === p)) }, { text: 'Void PLU 2', on: e => e.type === 'line_voided' && e.plu === '2' }, { text: 'Cancel the sale', on: e => e.type === 'sale_cancelled' } ] },
+        debrief: { did: ['[Clear] emptied the entry.', '[Error Correc] voided one line.', '[Cancel Sale] voided the whole sale.'], matters: 'Voids show in the journal under the cashier. Managers ask about them.', mistake: 'Using [Cancel Sale] when only one item was wrong.' }
+      },
+      {
+        id: '1.5', title: 'Sub Total and payment', minutes: 10, kind: 'sim', views: ['lpos'], keys: M1_KEYS,
+        why: 'Taking payment correctly decides what ends up in the drawer and in the reports.',
+        setup: () => presetStore({ signedIn: true, items: ['3', '1'] }),
+        steps: [
+          { text: 'Two items are rung. Press <kbd>Sub Total</kbd> to see what is owed and open the payment keys.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender', tick: 'The tender keys are showing. Look at Total and Balance.' },
+          { text: 'The customer hands you a $10 bill. Press <kbd>$10</kbd>.', target: 'key:$10', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), hint: 'The $5/$10/$20/$50 keys tender that exact bill in cash.', tick: 'Sale complete. The receipt shows the change to give.' },
+          { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. It carries GST and RST.' },
+          { text: 'Press <kbd>Sub Total</kbd>.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender' },
+          { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it, then press <kbd>Cash</kbd>.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
+          { text: 'The rest goes on a card: press <kbd>MC Visa</kbd> with nothing typed. It pays the exact balance. Cards never give change.', target: 'key:MC Visa', on: e => e.type === 'sale_complete' && e.methods.includes('MC/VISA'), hint: 'Typing more than the balance on a card is refused: "No Change".', tick: 'Split tender done: cash + card.' }
+        ],
+        solo: { goal: 'Sale 1: PLU 20 and PLU 11, paid with a $20 bill. Sale 2: PLU 4, $2 in cash and the rest on debit.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'PLU 20 + 11 paid with $20', on: e => e.type === 'sale_complete' && e.plus.includes('20') && e.plus.includes('11') && e.methods.includes('CASH') },
+            { text: 'PLU 4: $2 cash + debit', on: e => e.type === 'sale_complete' && e.plus.includes('4') && e.methods.includes('CASH') && e.methods.includes('DEBIT') } ] },
+        debrief: { did: ['Took cash with change.', 'Took a split payment: cash, then card for the exact balance.'], matters: 'Drawer counts at the end of the day come from these tenders.', mistake: 'Giving cash change on a card payment.' }
+      },
+      {
+        id: '1.6', title: 'Find your sale in the L-BOSS Journal', minutes: 6, kind: 'sim', views: ['lpos', 'lboss'], keys: M1_KEYS, lbossReadOnly: true,
+        why: 'Every sale you ring travels to the back office. Seeing it there is the first step of most troubleshooting.',
+        setup: () => presetStore({ signedIn: true, view: 'lpos' }),
+        steps: [
+          { text: 'On L-POS, ring PLU 15 (type <kbd>15</kbd>, press <kbd>PLU</kbd>).', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '15'), show: ['key:1', 'key:5', 'key:PLU'] },
+          { text: 'Press <kbd>Sub Total</kbd>, then <kbd>Cash</kbd> to pay the exact amount.', target: 'key:Sub Total', on: e => e.type === 'sale_complete', allow: ['Cash'], show: ['key:Sub Total', 'key:Cash'], tick: 'Sale written to the lane Outbox. L-BOSS collects it within a second.' },
+          { text: 'Close the receipt and switch to <strong>L-BOSS</strong> with the screen button in this panel.', target: '#lesson-screen-lboss', on: e => e.type === 'view' && e.name === 'lboss', tick: 'This is the back office. In this lesson you can look but not change.' },
+          { text: 'Click <strong>View Journal (EJ)</strong> in the L-BOSS menu.', target: '[data-lboss="ej"]', on: e => e.type === 'lboss_screen' && e.sub === 'ej', tick: 'The Journal lists every collected sale, newest first.' },
+          { text: 'Find your sale at the top. Check its invoice number and total match the receipt you saw. Then click <strong>I found it</strong>.', target: '#lesson-confirm', on: e => e.type === 'lesson_confirm', confirm: 'I found it' }
+        ],
+        solo: { goal: 'Ring PLU 2 and PLU 5, pay cash, then find that sale in the L-BOSS Journal.', setup: () => presetStore({ signedIn: true, view: 'lpos' }),
+          steps: [ { text: 'Sell PLU 2 + PLU 5', on: e => e.type === 'sale_complete' && e.plus.includes('2') && e.plus.includes('5') }, { text: 'Open the Journal in L-BOSS', on: e => e.type === 'lboss_screen' && e.sub === 'ej' } ] },
+        debrief: { did: ['Followed one sale from the lane to the back office Journal.'], matters: 'If a sale is not in the Journal, it is still on the lane (Outbox). You will use this in troubleshooting.', mistake: 'Assuming a sale is lost when it simply has not been collected yet.' }
+      },
+      {
+        id: '1.7', title: 'Keyboard shortcuts (optional)', minutes: 6, kind: 'sim', keyboardOnly: true, optional: true, views: ['lpos'], keys: M1_KEYS,
+        why: 'Many real lanes have a keyboard as well as a touch screen (PG §16.1).',
+        setup: () => presetStore({ signedIn: false }),
+        steps: [
+          { text: 'On your keyboard: type <kbd>6</kbd>, then <kbd>Ctrl</kbd>+<kbd>F1</kbd> (Cashier).', on: e => e.type === 'signin', hint: 'Click an empty part of the page first so the keys reach the register.', tick: 'Signed on from the keyboard.' },
+          { text: 'Type <kbd>10</kbd> and press <kbd>Enter</kbd> (Enter = PLU).', on: e => lineOf(e, l => l.plu === '10') && e.source !== 'scan' },
+          { text: 'Type <kbd>2</kbd>, press <kbd>F10</kbd> (multiply), type <kbd>1</kbd>, press <kbd>Enter</kbd>.', on: e => lineOf(e, l => l.plu === '1' && l.qty === 2) },
+          { text: 'Press <kbd>F8</kbd> to void the last item.', on: e => e.type === 'line_voided' && e.plu === '1' },
+          { text: 'Press <kbd>F1</kbd> to pay the balance in cash.', on: e => e.type === 'sale_complete' && e.methods.includes('CASH') }
+        ],
+        solo: { goal: 'Using only the keyboard: ring 3 × PLU 5, void it, ring PLU 4 and pay cash.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: '3 × PLU 5', on: e => lineOf(e, l => l.plu === '5' && l.qty === 3) }, { text: 'Void it (F8)', on: e => e.type === 'line_voided' && e.plu === '5' }, { text: 'PLU 4 paid cash (F1)', on: e => e.type === 'sale_complete' && e.plus.includes('4') } ] },
+        debrief: { did: ['Signed on, rang, multiplied, voided and paid from the keyboard.'], matters: 'Keyboard and touch do the same things; cashiers mix them.', mistake: 'Typing while a dialog is open: close it first.' }
+      }
+    ]
+  },
+  // Later modules: lessons arrive in Phases 2–4. Until then the course map links the matching practice challenges.
+  { id: 'M2', num: 2, title: 'Exceptions and the drawer', blurb: 'Hold & Recall, refunds, Training mode, pickups and loans.', soon: 'Phase 2', missions: ['m2', 'm11'] },
+  { id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items in L-BOSS and send them to the lanes.', soon: 'Phase 3', missions: ['m3', 'm9', 'm10'] },
+  { id: 'M4', num: 4, title: 'End of day', blurb: 'Cashier reports, pick-up and media declaration, L-BOSS reports.', soon: 'Phase 3', missions: [] },
+  { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },
+  { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },
+  { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
+  { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }
+];
+// Staging is a side quest: available any time after Module 0 (plan §3.5).
+const SIDE_QUESTS = [ { id: 'S8', title: 'Staging Lab', blurb: 'Set up a back office and a lane: names, shares, ping, checklist.', view: 'staging', missions: ['m8'] } ];

@@ -82,7 +82,7 @@ window.closeGuidedTour = function(completed) {
   state.tourDone = true;
   saveState();
   if (completed) showToast(tourSteps === TOUR_STEPS ? 'Tour complete.' : 'You are ready. Press Continue to start.');
-  if (tourSteps !== TOUR_STEPS) switchView('home');
+  if (tourSteps !== TOUR_STEPS) { onOrientationDone(); switchView('home'); }
 };
 function renderTourStep() {
   clearTourSpotlight();

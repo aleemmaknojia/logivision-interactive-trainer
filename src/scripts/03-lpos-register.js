@@ -68,9 +68,10 @@ function renderPosButtons() {
   else { bot.classList.add('hidden'); visibleKeys(LPOS_TENDER).forEach(b => top.appendChild(createPosBtn(b))); }
 }
 function createPosBtn(b) {
-  const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.textContent = b.l;
+  const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.dataset.key = b.l; el.textContent = b.l;
   el.addEventListener('mousedown', e => e.preventDefault()); // mouse clicks keep focus on the page so typing + Enter still rings
-  el.addEventListener('click', b.act); return el;
+  el.addEventListener('click', () => { if (keyBlockedByFocus(b.l)) return; emit('key', { label: b.l }); b.act(); });
+  decorateKeyForLesson(el, b.l); return el;
 }
 function requireCashier() {
   if (pos.lockedBy) { posAlert('Keyboard Locked', `Locked by Operator ${pos.lockedBy}. Enter ${pos.lockedBy} and press [Cshr ID #].`); return false; }
@@ -116,7 +117,7 @@ function pressPriceCheck() {
   if (pos.buffer.trim() !== '') { const code = pos.buffer.trim(); pos.buffer = ''; const item = findPlu(code); if (item) showPriceCheckItem(item); else posAlert('Price Check', `PLU "${code}" not found.`); return; }
   pos.mode = pos.mode === 'price_check_once' ? 'price_check_lock' : (pos.mode === 'price_check_lock' ? null : 'price_check_once'); renderLposAll();
 }
-function showPriceCheckItem(item) { const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${taxCaption(item.tax1, item.tax2)}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
+function showPriceCheckItem(item) { emit('price_check', { plu: item.plu }); const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${taxCaption(item.tax1, item.tax2)}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
 let audioCtx = null;
 function playScanBeep(ok) {
   if (!state.scannerBeep) return;
@@ -358,7 +359,7 @@ function applyCoupon(name, taxable) {
   renderLposAll();
 }
 function errorCorrect() { if (!requireCashier()) return; const target = pos.receipt.find(r => r.lineId === pos.selectedLineId && !r.voided) || [...pos.receipt].reverse().find(r => !r.voided); if (!target) { posAlert('Error Correc', 'No active line.'); return; } target.voided = true; renderLposAll(); }
-function cancelEntireSale() { if (!requireCashier()) return; pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
+function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
 function moveSelectedLine(delta) { if (!pos.receipt.length) return; let idx = pos.receipt.findIndex(r => r.lineId === pos.selectedLineId); if (idx === -1) idx = pos.receipt.length - 1; idx = Math.max(0, Math.min(pos.receipt.length - 1, idx + delta)); pos.selectedLineId = pos.receipt[idx].lineId; renderLposAll(); }
 function pressSubtotal() { if (!requireCashier() || !pos.receipt.some(r => !r.voided)) return; pos.screen = 'tender'; renderPosButtons(); renderLposAll(); }
 function pressHoldRecall() {
@@ -468,6 +469,7 @@ function tenderPayment(method) {
   pos.buffer = '';
   if (state.drawerTotals[method] !== undefined) state.drawerTotals[method] = +(state.drawerTotals[method] + Math.min(amt, tots.balanceDue)).toFixed(2);
   pos.receipt.push({ lineId: pos.nextLineId++, type: 'tender', desc: `TENDER: ${method.toUpperCase()}`, qty: 1, unitPrice: amt, total: amt, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
+  emit('tender', { method, amount: amt });
   const after = calcTotals(); if (after.balanceDue <= 0.005) finalizeSale(after, method); else renderLposAll();
 }
 function runPollingCycle(isManual) {
@@ -523,6 +525,8 @@ function finalizeSale(tots, lastMethod) {
       setTimeout(() => runPollingCycle(false), 350);
     }
   }
+  const live = pos.receipt.filter(r => !r.voided);
+  emit('sale_complete', { inv, total: tots.total, paid: tots.paid, change, training: pos.trainingMode, methods: live.filter(r => r.type === 'tender').map(r => r.desc.replace('TENDER: ', '')), plus: live.filter(r => r.type === 'item').map(r => r.plu), lines: live.filter(r => r.type === 'item' || r.type === 'dept').length });
   posAlert(change > 0 ? `Sale Complete — Change: ${fmtMoney(change)}` : 'Sale Complete', `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${rcptStr}</pre>`);
   pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.managerOverride = null; pos.screen = 'main';
   renderPosButtons(); saveState(); renderLposAll();
@@ -582,6 +586,7 @@ function renderLposAll() {
   document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
   document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
   refreshGlobalChrome(); evaluateMissions();
+  observePos();
 }
 window.selectReceiptLine = function(id) { pos.selectedLineId = id; const line = pos.receipt.find(r => r.lineId === id); if (line) updateItemDetailCard(line); renderLposAll(); };
 
@@ -624,7 +629,7 @@ document.addEventListener('keydown', (e) => {
       wedgeBuf += e.key;
       wedgeLastTs = now;
     }
-    if (/^[0-9.]$/.test(e.key)) pressDigit(e.key);
+    if (/^[0-9.]$/.test(e.key)) { emit('key', { label: e.key, via: 'keyboard' }); pressDigit(e.key); }
     return;
   }
   if (e.key === 'Enter') {
@@ -636,16 +641,16 @@ document.addEventListener('keydown', (e) => {
     } else {
       wedgeBuf = '';
       if (pos.buffer.length >= 6) processBarcodeScan(pos.buffer);
-      else pressPLU(false);
+      else { emit('key', { label: 'PLU', via: 'keyboard' }); pressPLU(false); }
     }
   }
-  else if (e.key === 'Escape') { wedgeBuf = ''; pressClear(); }
-  else if (e.key === '`') { e.preventDefault(); pressSubtotal(); }
-  else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); pressCashierId(); }
-  else if (e.key === 'F1') { e.preventDefault(); tenderPayment('Cash'); }
-  else if (e.key === 'F2') { e.preventDefault(); pressHoldRecall(); }
-  else if (e.key === 'F8' && e.ctrlKey) { e.preventDefault(); cancelEntireSale(); }
-  else if (e.key === 'F8') { e.preventDefault(); errorCorrect(); }
-  else if (e.key === 'F10') { e.preventDefault(); pressAtFor(); }
-  else if (e.key === 'F11') { e.preventDefault(); reprintReceipt(); }
+  else if (e.key === 'Escape') { wedgeBuf = ''; emit('key', { label: 'Clear', via: 'keyboard' }); pressClear(); }
+  else if (e.key === '`') { e.preventDefault(); emit('key', { label: 'Sub Total', via: 'keyboard' }); pressSubtotal(); }
+  else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cshr ID #', via: 'keyboard' }); pressCashierId(); }
+  else if (e.key === 'F1') { e.preventDefault(); emit('key', { label: 'Cash', via: 'keyboard' }); tenderPayment('Cash'); }
+  else if (e.key === 'F2') { e.preventDefault(); emit('key', { label: 'Hold & Recall', via: 'keyboard' }); pressHoldRecall(); }
+  else if (e.key === 'F8' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cancel Sale', via: 'keyboard' }); cancelEntireSale(); }
+  else if (e.key === 'F8') { e.preventDefault(); emit('key', { label: 'Error Correc', via: 'keyboard' }); errorCorrect(); }
+  else if (e.key === 'F10') { e.preventDefault(); emit('key', { label: '@/for', via: 'keyboard' }); pressAtFor(); }
+  else if (e.key === 'F11') { e.preventDefault(); emit('key', { label: 'Rcpt Copy', via: 'keyboard' }); reprintReceipt(); }
 });

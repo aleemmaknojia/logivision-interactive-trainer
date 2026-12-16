@@ -61,7 +61,7 @@ const DEFAULT_SERVDIC = [
 
 function createInitialState() {
   return {
-    schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, flags: {}, heldSales: [], holdSeq: 1,
+    schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, learning: { current: null, results: {} }, flags: {}, heldSales: [], holdSeq: 1,
     demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
     pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
     securityRules: { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } },
@@ -131,6 +131,7 @@ function migrateState(s) {
   if (!s.taxProvince) s.taxProvince = 'MB';
   if (!s.flags || typeof s.flags !== 'object') s.flags = {};
   if (s.learner === undefined) s.learner = null;
+  if (!s.learning || !s.learning.results) s.learning = { current: null, results: {} };
   if (!Array.isArray(s.heldSales)) s.heldSales = [];
   if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
   return s;

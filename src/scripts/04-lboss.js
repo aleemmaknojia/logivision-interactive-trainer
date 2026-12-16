@@ -1,9 +1,10 @@
 // ================== L-BOSS BACK OFFICE ==================
 let currentLbossSub = 'maint', currentMaintTab = 'plu', currentViewLogTab = 'S', loViewIdx = 0, vipFrozen = false, vipStopped = false;
-function lbossSub(sub) { if (!state.lbossOpen) { posAlert('L-BOSS Closed', 'Re-Launch L-BOSS first.'); return; } currentLbossSub = sub; renderLbossSub(); }
+function lbossSub(sub) { if (!state.lbossOpen) { posAlert('L-BOSS Closed', 'Re-Launch L-BOSS first.'); return; } currentLbossSub = sub; renderLbossSub(); emit('lboss_screen', { sub }); }
 window.lbossSub = lbossSub;
 window.toggleLbossOpen = function() { state.lbossOpen = !state.lbossOpen; saveState(); renderLbossSub(); };
-window.injectFault = function() { state.urgentMsgs.push('Error importing MYPLU.csv: Unreferenced sub-department 99'); state.unprocessed.push({ name: 'MYPLU.csv', reason: 'Unreferenced sub-department 99' }); saveState(); renderLbossSub(); showToast('Injected simulated fault into View Log'); };
+// PG p.108/p.121: an import with errors raises an Urgent message and the file moves to Unprocessed (Reprocess after fixing).
+window.injectFault = function() { state.urgentMsgs.push('Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.'); state.unprocessed.push({ name: 'PRICES.csv', reason: 'Line 4: price field is not a number' }); saveState(); renderLbossSub(); showToast('Trainer: a bad import file is now in Unprocessed'); };
 window.lbossAction = function(act) { if (act === 'login') openModal('L-BOSS Login / Security Level', `<div style="margin-bottom:10px;">Current: <strong>Level ${state.lbossLevel} - ${state.lbossUser}</strong></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${[[0,'No User (Locked)'],[2,'Cashier'],[3,'Clerk'],[4,'Assistant Mgr'],[5,'Manager'],[6,'Owner'],[7,'Programmer']].map(([l,n])=>`<button class="lv-btn" style="justify-content:flex-start;" onclick="setLbossLogin(${l},'${n}')">Level ${l}: ${n}</button>`).join('')}</div>`); };
 window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; markFlag('securityLoginSwitched'); closeModal(); saveState(); renderLbossSub(); };
 function hasSec(opt, col) { return state.lbossLevel >= ((state.securityRules[opt] || {})[col] || 0); }
@@ -104,6 +105,7 @@ window.saveNewPluRecord = function(pushNow) {
   else { renderLbossSub(); loadPluEdit(plu); showToast(`Created PLU ${plu} — staged for Satellite Push`); }
 };
 window.loadPluEdit = function(pluId) {
+  emit('plu_opened', { plu: String(pluId) });
   const p = state.lbossDb.plus.find(x => x.plu === pluId); if (!p) return;
   const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); }
   const margin = p.price > 0 ? (((p.price - p.cost) / p.price) * 100).toFixed(2) : '0.00';

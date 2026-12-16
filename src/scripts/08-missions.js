@@ -15,7 +15,7 @@ const MISSIONS = [
 ];
 
 window.jumpToMissionTarget = function(viewName, subName) {
-  toggleMissionsDrawer(false);
+  if (typeof L !== 'undefined' && L) exitLessonMode(true);
   switchView(viewName);
   if (viewName === 'lboss' && subName) lbossSub(subName);
   if (viewName === 'tools' && subName) toolTab(subName);
@@ -43,29 +43,11 @@ function evaluateMissions() {
     if (state.missionsDone[m.id]) done++;
     else if (!nextM) nextM = m;
   });
-  const pct = Math.round((done / MISSIONS.length) * 100) + '%';
   const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-  setText('nav-mission-badge', `${done}/${MISSIONS.length}`);
-  setText('mission-progress-txt', `${done} / ${MISSIONS.length} Completed`);
+  const req = ALL_LESSONS.filter(l => !l.optional), lessonsDone = req.filter(l => lessonDone(l.id)).length;
+  setText('nav-mission-badge', `${lessonsDone}/${req.length}`);
   setText('missions-view-badge', `${done} / ${MISSIONS.length} Done`);
-  setText('home-mission-progress', `${done} / ${MISSIONS.length} missions`);
-  setText('next-mission-txt', nextM ? `Next: ${nextM.title}` : 'All 12 Missions Complete!');
-  const bar = document.getElementById('home-progress-bar'); if (bar) bar.style.width = pct;
-  renderHomeContinue(nextM, done);
-
-  const html = MISSIONS.map(renderMissionCard).join('');
-  document.getElementById('missions-list').innerHTML = html;
-  document.getElementById('missions-full-grid').innerHTML = html;
-}
-
-// Home "Continue" card: one clear next step (missions until the lesson player arrives in Phase 1).
-function renderHomeContinue(nextM, done) {
-  const box = document.getElementById('home-continue'); if (!box) return;
-  const who = state.learner && state.learner.name ? `, ${escHtml(state.learner.name)}` : '';
-  if (!nextM) { box.innerHTML = `<div class="continue-kicker">All ${MISSIONS.length} missions done${who}</div><h2 class="continue-title">Great work. Keep practising in the store.</h2><div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="switchView('lpos')">Open the register</button></div>`; return; }
-  const [gv, gs] = nextM.go;
-  box.innerHTML = `<div class="continue-kicker">${done === 0 ? `Start here${who}` : `Welcome back${who}`} · Mission ${MISSIONS.indexOf(nextM) + 1} of ${MISSIONS.length}</div>
-    <h2 class="continue-title">${escHtml(nextM.title.replace(/^\d+\.\s*/, ''))}</h2>
-    <p class="continue-desc">${nextM.desc}</p>
-    <div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="jumpToMissionTarget('${gv}', ${gs ? `'${gs}'` : 'null'})">Continue →</button><button class="lv-btn" onclick="switchView('missions')">See all missions</button></div>`;
+  renderHomeContinue();
+  const grid = document.getElementById('missions-full-grid'); if (grid) grid.innerHTML = MISSIONS.map(renderMissionCard).join('');
+  if (currentView === 'learn' && !document.getElementById('view-learn').classList.contains('hidden')) renderCourseMap();
 }
