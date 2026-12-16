@@ -14,13 +14,18 @@ A Windows desktop training simulator and searchable reference manual built for p
 
 ## What's Inside
 
-- **Start Here:** Friendly welcome guide explaining L-POS vs. L-BOSS, PosSetup, Staging Lab, and how to use the simulator.
-- **L-POS Register:** Interactive cashier register (PLU/UPC scan, `1-X-1`, Quantity x Price, Scale Weight, `Sub-Tot`, Tax Shift, Cash/Credit/Debit/Split Tender, Void, Line Cancel, Recall, Clerk Sign On/Off, X-Read, Z-Read, Training Mode, No Sale, Paid Out/In, Returns, and Gift Cards).
-- **L-BOSS Back Office:** Database Maintenance (`PLU-001`), Price Batches, Green Satellite Push, Report Viewer & Demo $100 Limit Reset (`Report_Blank.sql`), CSV Import, and View Log (`U/S/N/Ck/Lo` audit trail).
-- **PosSetup & Utilities:** Device Manager, Terminal Manager, Receipt Editor, Tender/Tax/Security configuration, POS Skin selector, `PosSend`/`PosRcv`, and `L-Alert` monitor.
-- **Staging Lab:** Interactive verification of the General Staging Procedure (Windows setup, Services/SQL, `C:\Program Files (x86)\Logivision\` & `C:\Lpos\`, Printer/OPOS/Port checks, and final sign-off).
-- **Complete Guide:** Full searchable manual covering everything from the *L-BOSS & L-POS Programmer's Guide*, *Demo Guide*, and *General Staging Procedure Checklist* with live search highlighting.
-- **12 Guided Missions:** Auto-graded hands-on scenarios with progress tracking.
+- **Home:** one "Continue" card with your next step, plus your progress. First launch shows a short Welcome (name, track) and a 3-stop orientation.
+- **L-POS Register:** sign on/off (`6` + [Cshr ID #]), PLU entry and barcode scanning (incl. scanner prefix and UPC-2 meat labels), `@/for` quantity and split pricing, sub-departments, Hold & Recall (saved), Error Correc / Cancel Sale, refunds, coupons and discounts, Price Check, Price Modify, cash / card / debit / cheque / account tenders (no change on card payments), Pickup / Loan / Media Swap / Check Cash, Training mode, journal browse and reversal.
+- **Taxes:** Canadian store profile, **Manitoba by default** (Tax 1 = GST 5%, Tax 2 = RST 7%, RST on the price before GST). Other provinces in **Settings**. US-only keys (WIC, food stamps) are hidden.
+- **L-BOSS Back Office:** PLU / client / operator maintenance, Satellite send and Deploy all changes, Price Batches (best price), CSV import (archive bit), Execute command file (`Report_Blank.sql`), View Log (`U/S/N/Ck/Lo`), Polling, View Internal Process, Journal, reports and SQL preview, Entry, Form Manager, security levels.
+- **PosSetup & Utilities:** Pos-Setup tender options (compulsory cash, [Price modify] option, target groups), Scanner Definition Table, FileMaint (Paradox), FixSIL, KeyRdr.
+- **Staging Lab:** BOH / lane configuration check and the general staging checklist. The password in the trainer is a made-up training value (`Training123`); the real one comes from your supervisor.
+- **Guide & Reference:** beginner key map, demo logins, and the searchable reference built from the *Programmer's Guide*, *Demo Guide* and *General Staging Procedure Checklist*.
+- **12 Guided Missions:** auto-graded hands-on tasks. Checks require the real steps (for example, Mission 7 only passes after a sale made while offline is collected).
+- **Trainer tools** (sidebar, dashed): network up/down, demo licence, close L-BOSS, inject an import error. They are not part of LogiVision; each names the real cause it stands for.
+- **Settings:** your name, province, theme, **Reset store** (keeps progress) and **Reset everything**.
+
+Not simulated yet: cashier X/Z reports (end of day is planned for Phase 3, see `docs/app-flow-and-ux-plan.md`).
 
 ## Project Layout (for the next student maintaining this)
 
@@ -29,19 +34,19 @@ A Windows desktop training simulator and searchable reference manual built for p
 ```
 src/
   index.html        Page skeleton. Lines like  <!-- @include views/topbar.html -->  pull in the files below.
-  styles/           CSS, one file per area (base colours/theme, app shell, L-POS, classic Win32 look, L-BOSS, tour, guide, drawer/modals)
+  styles/           CSS, one file per area (base colours/theme, app shell, L-POS, classic Win32 look, L-BOSS, tour, guide, drawer/modals, 12-ui: trainer aids, focus rings, compact register)
   views/            HTML markup: sidebar, top bar, one file per view (view-0-home … view-6-missions), missions drawer, modal, tour popover
   scripts/          JavaScript, loaded in numbered order:
-    01-core-state.js       saved state, desktop-host save/load bridge, toast messages
-    02-navigation.js       switching views, sidebar, theme
+    01-core-state.js       saved state + migration, tax profiles, desktop-host save/load bridge, modal/prompt helpers, toasts
+    02-navigation.js       switching views, Trainer tools, Settings, resets
     03-lpos-register.js    L-POS register engine (keys, scanning, tenders, reads)
     04-lboss.js            L-BOSS back office screens
     05-tools.js            PosSetup & utilities tab
     06-staging.js          Staging Lab checklist
     07-guide.js            Complete Guide content + search
     08-missions.js         the 12 missions and their auto-grading checks
-    09-tour.js             beginner guided tour steps
-    10-startup.js          runs once the page has loaded
+    09-tour.js             3-stop orientation and the optional full tour
+    10-startup.js          Welcome screen on first run; runs once the page has loaded
 ```
 
 | File | What it is |

@@ -1,5 +1,6 @@
 <!-- VIEW 2: AUTHENTIC LOGIVISION L-BOSS BACK OFFICE -->
 <section id="view-lboss" class="view-section hidden">
+  <div class="device-caption">Simulated L-BOSS, based on the L-BOSS 1.6 / L-POS 2.x manuals (2007). Current screens may look different.</div>
   <div class="win-frame" style="overflow:hidden;">
     <div class="win-title">
       <span>L-BOSS (001-901) — [<span id="lboss-user-badge">7 - Programmer</span>]</span>
@@ -26,9 +27,6 @@
         <button class="win-btn" style="text-align:left;" data-lboss="viewlog" onclick="lbossSub('viewlog')">📋 View Log (U/S/N/Ck/Lo)</button>
         <button class="win-btn" style="text-align:left;" data-lboss="ej" onclick="lbossSub('ej')">🧾 Journal (EJ)</button>
         <button class="win-btn" style="text-align:left;" data-lboss="formmgr" onclick="lbossSub('formmgr')">🎨 Form Manager &amp; Labels</button>
-        <hr style="width:100%; border:none; border-top:1px solid #94a3b8; margin:4px 0;" />
-        <button class="win-btn" id="btn-toggle-lboss-run" onclick="toggleLbossOpen()">Close L-BOSS (for FileMaint)</button>
-        <button class="win-btn" onclick="injectFault()">⚡ Inject Test Fault</button>
       </nav>
       <div id="lboss-workspace" class="win-frame" style="padding:12px; background:#e2e8f0; overflow:auto;"></div>
     </div>

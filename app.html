@@ -558,6 +558,14 @@
       color: var(--text-2);
     }
 
+    /* Home: Continue card + progress strip (Phase 0 declutter) */
+    .continue-card { padding: 22px 24px; border-left: 4px solid var(--accent); }
+    .continue-kicker { font-size: 12.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+    .continue-title { margin: 6px 0 6px; font-size: 20px; font-weight: 800; }
+    .continue-desc { margin: 0 0 14px; color: var(--text-2); font-size: 14px; max-width: 760px; line-height: 1.5; }
+    .continue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .progress-strip { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; }
+
     /* ================== L-POS REGISTER (AUTH TOUCHSCREEN IN CLEAN BEZEL) ================== */
     .quick-scan-bar {
       display: flex;
@@ -1067,6 +1075,54 @@
       z-index: 90;
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
+
+    /* ================== PHASE 0: TRAINER AIDS, DEVICE CAPTION, ACCESSIBILITY, COMPACT REGISTER ================== */
+    /* Trainer aids use a dashed style and a "Trainer" tag so they never look like part of LogiVision. */
+    .trainer-tag {
+      display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 4px; padding: 0 5px; margin-right: 6px;
+    }
+    .trainer-note {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.45;
+      border: 1px dashed var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; color: var(--text-2);
+    }
+    .trainer-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .trainer-row:last-child { border-bottom: none; }
+    .trainer-toggle { border-style: dashed !important; }
+    .device-caption { font-size: 11.5px; color: var(--muted); margin: 0 0 4px 2px; }
+    .device-caption::before { content: "ⓘ "; }
+
+    /* Focus: visible ring on every control, including register keys. */
+    :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    .lv-input:focus-visible, .lv-select:focus-visible { outline: 3px solid #facc15; outline-offset: 1px; }
+    .pos-btn:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+
+    /* Compact register: below 860 px of height, Sub Total, PLU and Cash stay on screen at 1280x720. */
+    @media (max-height: 860px) {
+      .scanner-bar { padding: 8px 12px; gap: 6px; }
+      .scan-chips { gap: 4px; }
+      .scan-chip { padding: 3px 9px; font-size: 11.5px; }
+      .pos-bezel { padding: 4px; }
+      .lpos-screen { padding: 4px; }
+      .lpos-topinfo { padding: 2px 8px; margin-bottom: 4px; font-size: 11.5px; }
+      .lpos-left { gap: 3px; }
+      .lpos-item-top { grid-template-columns: 70px 1fr; }
+      .lpos-img-box { height: 52px; font-size: 10px; }
+      .lpos-receipt { height: 118px; font-size: 11.5px; padding: 4px 6px; }
+      .lpos-totals-box, .lpos-cust-box { padding: 3px 6px; font-size: 11.5px; }
+      .tot-final { font-size: 14px; }
+      .lpos-entry-box { min-height: 26px; font-size: 16px; padding: 2px 8px; }
+      .lpos-right { gap: 4px; }
+      .lpos-grid { padding: 3px; gap: 3px; }
+      .pos-btn { min-height: 29px; padding: 3px 3px; font-size: 11px; line-height: 1.1; }
+    }
   </style>
 </head>
 <body>
@@ -1086,18 +1142,18 @@
         <button class="nav-item active" data-view="home">
           <span class="nav-item-left">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            <span>Start Here</span>
+            <span>Home</span>
           </span>
         </button>
         <button class="nav-item" data-view="guide">
           <span class="nav-item-left">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span>Complete Guide</span>
+            <span>Guide &amp; Reference</span>
           </span>
         </button>
       </div>
 
-      <div class="nav-group">
+      <div class="nav-group" id="nav-simulators">
         <div class="nav-group-label">Simulators</div>
         <button class="nav-item" data-view="lpos">
           <span class="nav-item-left">
@@ -1138,20 +1194,16 @@
 
       <div class="sidebar-footer">
         <div class="lab-toggles">
-          <button class="status-toggle" id="chip-key" title="Click to toggle Demo Mode vs Sentinel Hardware Key">
-            <span class="status-left"><span class="dot dot-warn" id="dot-key"></span><span id="txt-key">Demo: $0.00 / $100</span></span>
-            <span style="font-size:10px; color:var(--muted);">Switch</span>
-          </button>
-          <button class="status-toggle" id="chip-net" title="Click to simulate BOH Network Online/Offline">
-            <span class="status-left"><span class="dot dot-ok" id="dot-net"></span><span id="txt-net">Network: Online</span></span>
-            <span style="font-size:10px; color:var(--muted);">Toggle</span>
+          <button class="status-toggle trainer-toggle" id="btn-trainer" onclick="openTrainerTools()" title="Trainer tools: network, licence and test faults">
+            <span class="status-left"><span class="trainer-tag">Trainer</span><span id="txt-trainer">Store normal</span></span>
+            <span style="font-size:10px; color:var(--muted);">Open</span>
           </button>
         </div>
 
         <div class="util-row">
-          <button class="util-btn" id="btn-theme">Theme</button>
+          <button class="util-btn" id="btn-settings" onclick="openSettings()">Settings</button>
           <button class="util-btn" id="btn-about">About</button>
-          <button class="util-btn" id="btn-reset-sim">Reset</button>
+          <button class="util-btn" id="btn-reset-sim" title="Reset store (keeps your progress)">Reset store</button>
         </div>
         <div class="author-foot">Created by <strong>Aleem Maknojia</strong></div>
       </div>
@@ -1163,153 +1215,58 @@
         <div class="topbar-left">
           <button class="mobile-menu-btn" id="btn-mobile-nav" title="Menu">☰</button>
           <div style="min-width:0;">
-            <div class="page-title" id="page-title">Start Here</div>
-            <div class="page-subtitle" id="page-subtitle">Practicum orientation, architecture overview, and quick launch</div>
+            <div class="page-title" id="page-title">Home</div>
+            <div class="page-subtitle" id="page-subtitle">Your next step and progress</div>
           </div>
         </div>
         <div class="topbar-right">
-          <button class="lv-btn lv-btn-sm lv-btn-primary" id="btn-start-tour" onclick="startGuidedTour(0)" title="Interactive Beginner Walkthrough showing what every tab and button does">? Beginner Tour</button>
           <button class="next-mission-pill" id="comms-pill" title="Live Outbox / Inbox sync status between L-POS and L-BOSS (click to inspect Polling)" onclick="switchView('lboss'); lbossSub('polling');">
-            <span class="dot dot-ok" id="comms-dot"></span>
+            <span class="dot dot-ok" id="comms-dot" aria-hidden="true"></span>
             <span id="comms-txt">Live Sync: Out 0 • In 0</span>
           </button>
-          <button class="next-mission-pill" id="active-mission-pill" onclick="toggleMissionsDrawer(true)">
-            <span class="dot dot-warn"></span>
+          <button class="next-mission-pill" id="active-mission-pill" onclick="toggleMissionsDrawer(true)" title="Open the missions list">
+            <span class="dot dot-warn" aria-hidden="true"></span>
             <span id="next-mission-txt">Next: Mission 1</span>
           </button>
-          <button class="lv-btn lv-btn-sm" id="btn-toggle-missions">Missions (<span id="mission-count">0/12</span>)</button>
         </div>
       </header>
 
       <main class="content-scroll">
         <div class="view-container">
 
-          <!-- VIEW 0: START HERE -->
+          <!-- VIEW 0: HOME (one clear next step) -->
           <section id="view-home" class="view-section">
-            <div class="hero-card">
-              <div>
-                <span class="badge badge-blue">Practicum Training Edition (2026)</span>
-                <h1 class="hero-h1">Learn LogiVision L-POS &amp; L-BOSS by Doing</h1>
-                <p class="hero-p">
-                  Built so practicum students can master checkout operations, back-office maintenance, scanner rules, and store staging without drowning in 200 pages of manuals.
-                </p>
-                <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
-                  <button class="lv-btn lv-btn-primary" onclick="startGuidedTour(0)">Take Interactive Software Tour →</button>
-                  <button class="lv-btn" onclick="switchView('lpos')">Jump to L-POS Register</button>
-                  <button class="lv-btn" onclick="switchView('guide')">Search Complete Guide</button>
-                </div>
+            <div class="card continue-card" id="home-continue" aria-live="polite"></div>
+
+            <div class="card progress-strip">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700;">
+                <span>Your progress</span>
+                <span id="home-mission-progress" style="color:var(--accent);">0 / 12 missions</span>
               </div>
-              <div class="hero-stats">
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700;">
-                  <span>Your Progress</span>
-                  <span id="home-mission-progress" style="color:var(--accent);">0 / 12 Missions</span>
-                </div>
-                <div class="progress-track"><div class="progress-fill" id="home-progress-bar" style="width:0%;"></div></div>
-                <div style="font-size:11.5px; color:var(--muted);">Author: <strong style="color:var(--text);">Aleem Maknojia</strong></div>
-              </div>
+              <div class="progress-track" role="progressbar" aria-label="Missions completed"><div class="progress-fill" id="home-progress-bar" style="width:0%;"></div></div>
             </div>
 
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">How LogiVision Connects in 30 Seconds</h2>
-                  <p class="card-desc">Every change you make in this simulator mirrors the real store data flow.</p>
+                  <h2 class="card-title">How the store fits together</h2>
+                  <p class="card-desc">The register and the back office are one store. Changes travel between them as files.</p>
                 </div>
               </div>
               <div class="flow-strip">
                 <div class="flow-node">
-                  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. L-POS Lane (001)</div>
-                  <div style="font-size:12px; color:var(--muted);">Runs from its own local DB so registers keep selling even if Back Office crashes.</div>
+                  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. L-POS lane (register 001)</div>
+                  <div style="font-size:12.5px; color:var(--muted);">Sells from its own local copy of the items, so it keeps working if the back office is down.</div>
                 </div>
-                <div class="flow-arrow">⇄</div>
+                <div class="flow-arrow" aria-hidden="true">⇄</div>
                 <div class="flow-node">
-                  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">2. Inbox / Outbox SIL</div>
-                  <div style="font-size:12px; color:var(--muted);">Completed sales sit in <code>Outbox</code>; price updates arrive via <code>Inbox</code> polling.</div>
+                  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">2. Inbox / Outbox (SIL files)</div>
+                  <div style="font-size:12.5px; color:var(--muted);">Finished sales wait in the lane's <code>Outbox</code>; price changes arrive in its <code>Inbox</code>.</div>
                 </div>
-                <div class="flow-arrow">⇄</div>
+                <div class="flow-arrow" aria-hidden="true">⇄</div>
                 <div class="flow-node">
-                  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">3. L-BOSS Office (901)</div>
-                  <div style="font-size:12px; color:var(--muted);">Manages PLUs, Batches, Reports, Inventory, and Target Groups (<code>PAL</code>, <code>RAL</code>, <code>XAL</code>).</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="launcher-grid">
-              <button class="launcher-card" onclick="switchView('lpos')">
-                <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
-                <div style="font-weight:700; font-size:14.5px;">L-POS Register</div>
-                <div style="font-size:12.5px; color:var(--muted); flex:1;">Sign on, scan PLUs, split-price with <code>@/for</code>, hold &amp; recall, process split tender, refunds, and drawer pickups.</div>
-                <span style="font-size:12px; font-weight:700; color:var(--accent);">Open Register →</span>
-              </button>
-
-              <button class="launcher-card" onclick="switchView('lboss')">
-                <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
-                <div style="font-weight:700; font-size:14.5px;">L-BOSS Back Office</div>
-                <div style="font-size:12.5px; color:var(--muted); flex:1;">Update PLU prices, push with Green Satellite, run batches, reset the $100 Demo Limit, import CSVs, and inspect logs.</div>
-                <span style="font-size:12px; font-weight:700; color:var(--accent);">Open Back Office →</span>
-              </button>
-
-              <button class="launcher-card" onclick="switchView('staging')">
-                <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-                <div style="font-weight:700; font-size:14.5px;">Staging Lab</div>
-                <div style="font-size:12.5px; color:var(--muted); flex:1;">Configure <code>BackOffice</code> and <code>LANE1</code> (<code>POS</code> / <code>301Weston</code>), verify shares &amp; ping, and track the full staging checklist.</div>
-                <span style="font-size:12px; font-weight:700; color:var(--accent);">Open Staging Lab →</span>
-              </button>
-
-              <button class="launcher-card" onclick="switchView('guide')">
-                <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-                <div style="font-weight:700; font-size:14.5px;">Complete Guide</div>
-                <div style="font-size:12.5px; color:var(--muted); flex:1;">Instant search across all 3 manuals—buttons, 55+ DB tables, SQL &amp; <code>@</code> commands, Scanner rules, and 101 shortcuts.</div>
-                <span style="font-size:12px; font-weight:700; color:var(--accent);">Search Manual →</span>
-              </button>
-            </div>
-
-            <div class="cred-bar">
-              <span><strong>Quick Demo Credentials:</strong> Cashier <code>6</code> (Owner, no password) • Manager Override <code>5</code> (pw: <code>5</code>) • Account <code>1</code> (Logivision) • PLUs <code>1–5, 10–12, 15, 20</code></span>
-              <button class="lv-btn lv-btn-sm" onclick="switchView('missions')">View All 12 Missions</button>
-            </div>
-
-            <!-- BEGINNER SOFTWARE OVERVIEW: WHAT EVERY TAB & BUTTON DOES -->
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title">Beginner Button &amp; Tab Guide (What Everything Does)</h2>
-                  <p class="card-desc">New to LogiVision? Review this map once—or click <strong>Take Interactive Software Tour</strong> above for a live spotlight walkthrough.</p>
-                </div>
-                <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="startGuidedTour(0)">Start Interactive Tour</button>
-              </div>
-              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:12px;">
-                <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
-                  <strong style="color:var(--accent);">1. L-POS Register Buttons</strong>
-                  <ul class="tour-list" style="margin-top:6px;">
-                    <li><code>Cshr ID #</code> — Sign on/off (type <code>6</code> then click it).</li>
-                    <li><code>@/for</code> — Quantity or split-pricing (<code>5 @/for 3 @/for 1.00 [Produce]</code>).</li>
-                    <li><code>Sub Total</code> — Opens Tender Menu (Cash, Card, WIC, Hold, Pickup).</li>
-                    <li><code>Error Correc</code> — Voids the selected item on the blue receipt tape.</li>
-                    <li><code>Hold &amp; Recall</code> — Suspends a basket &amp; prints a recall slip.</li>
-                    <li><code>Price Check</code> — Checks item price/account balance without selling.</li>
-                    <li><code>Click top "L-POS"</code> — Opens PosSetup live from the register lane!</li>
-                  </ul>
-                </div>
-                <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
-                  <strong style="color:var(--accent);">2. L-BOSS Back Office Buttons</strong>
-                  <ul class="tour-list" style="margin-top:6px;">
-                    <li><code>Maintenance</code> — Edit PLU prices, add <strong>+ New PLU</strong>, Clients, Operators &amp; Groups.</li>
-                    <li><code>Green Satellite Push</code> — Sends pending item/price edits live to L-POS.</li>
-                    <li><code>Price Batches</code> — Runs promos (lowest overlapping batch wins!).</li>
-                    <li><code>Execute Command File</code> — Runs <code>Report_Blank.sql</code> (clears $100 Demo Limit!).</li>
-                    <li><code>View Log (U/S/N/Ck/Lo)</code> — Diagnoses Urgent errors, Outbox backups &amp; Ck mismatches.</li>
-                    <li><code>Polling Status</code> — Watches &amp; forces lane Outbox ⇄ L-BOSS communication.</li>
-                  </ul>
-                </div>
-                <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
-                  <strong style="color:var(--accent);">3. PosSetup, Tools &amp; Lab Controls</strong>
-                  <ul class="tour-list" style="margin-top:6px;">
-                    <li><code>Scanner Definition Table</code> — Strips raw scanner prefixes like <code>A0</code>.</li>
-                    <li><code>Pos-Setup</code> — Sets Compulsory Tender &amp; splits terminal device files (<code>001</code> vs <code>PAL</code>).</li>
-                    <li><code>FileMaint / FixSIL / KeyRdr</code> — Paradox Re-Index (close L-BOSS first!), SIL dedup &amp; Sentinel key.</li>
-                    <li><code>Sidebar Key / Network Switches</code> — Simulate $100 Demo Limit or BOH server crash anytime.</li>
-                  </ul>
+                  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">3. L-BOSS back office (901)</div>
+                  <div style="font-size:12.5px; color:var(--muted);">Where items, prices, operators and reports are managed and sent to the lanes.</div>
                 </div>
               </div>
             </div>
@@ -1334,7 +1291,7 @@
               <div class="scan-chips">
                 <span style="font-size:11.5px; font-weight:700; color:var(--muted); margin-right:2px;">Quick Hand-Scan:</span>
                 <button class="scan-chip" onclick="processBarcodeScan('000000000001')">Oreo (000000000001)</button>
-                <button class="scan-chip" onclick="processBarcodeScan('000000000003')">Biscuits WIC (3)</button>
+                <button class="scan-chip" onclick="processBarcodeScan('000000000003')">Biscuits (3)</button>
                 <button class="scan-chip" onclick="processBarcodeScan('000000000010')">Film (10)</button>
                 <button class="scan-chip" onclick="processBarcodeScan('000000000011')">Water +Dep (11)</button>
                 <button class="scan-chip" onclick="processBarcodeScan('000000000015')">Choc NoDisc (15)</button>
@@ -1343,6 +1300,7 @@
               </div>
             </div>
 
+            <div class="device-caption">Simulated L-POS register, based on the L-POS 2.x manuals (2007). Current screens may look different.</div>
             <div class="pos-bezel">
               <div class="lpos-screen">
                 <div class="lpos-topinfo">
@@ -1366,11 +1324,9 @@
                     <div class="lpos-totals-row">
                       <div class="lpos-totals-box">
                         <div class="tot-row"><span>Item count</span><span id="t-count">0</span></div>
-                        <div class="tot-row"><span>F-Stamp SubTl</span><span id="t-fs">$0.00</span></div>
-                        <div class="tot-row"><span>WIC SubTl</span><span id="t-wic">$0.00</span></div>
                         <div class="tot-row"><span>Sub Total</span><span id="t-sub">$0.00</span></div>
-                        <div class="tot-row"><span>Tax 1</span><span id="t-tax1">$0.00</span></div>
-                        <div class="tot-row"><span>Tax 2</span><span id="t-tax2">$0.00</span></div>
+                        <div class="tot-row"><span id="t-tax1-lbl">Tax 1</span><span id="t-tax1">$0.00</span></div>
+                        <div class="tot-row"><span id="t-tax2-lbl">Tax 2</span><span id="t-tax2">$0.00</span></div>
                         <div class="tot-row tot-final"><span>Total</span><span id="t-total">$0.00</span></div>
                       </div>
                       <div style="display:flex; flex-direction:column; gap:6px;">
@@ -1423,6 +1379,7 @@
 
           <!-- VIEW 2: AUTHENTIC LOGIVISION L-BOSS BACK OFFICE -->
           <section id="view-lboss" class="view-section hidden">
+            <div class="device-caption">Simulated L-BOSS, based on the L-BOSS 1.6 / L-POS 2.x manuals (2007). Current screens may look different.</div>
             <div class="win-frame" style="overflow:hidden;">
               <div class="win-title">
                 <span>L-BOSS (001-901) — [<span id="lboss-user-badge">7 - Programmer</span>]</span>
@@ -1449,9 +1406,6 @@
                   <button class="win-btn" style="text-align:left;" data-lboss="viewlog" onclick="lbossSub('viewlog')">📋 View Log (U/S/N/Ck/Lo)</button>
                   <button class="win-btn" style="text-align:left;" data-lboss="ej" onclick="lbossSub('ej')">🧾 Journal (EJ)</button>
                   <button class="win-btn" style="text-align:left;" data-lboss="formmgr" onclick="lbossSub('formmgr')">🎨 Form Manager &amp; Labels</button>
-                  <hr style="width:100%; border:none; border-top:1px solid #94a3b8; margin:4px 0;" />
-                  <button class="win-btn" id="btn-toggle-lboss-run" onclick="toggleLbossOpen()">Close L-BOSS (for FileMaint)</button>
-                  <button class="win-btn" onclick="injectFault()">⚡ Inject Test Fault</button>
                 </nav>
                 <div id="lboss-workspace" class="win-frame" style="padding:12px; background:#e2e8f0; overflow:auto;"></div>
               </div>
@@ -1468,6 +1422,7 @@
 
           <!-- VIEW 3: POSSETUP & UTILITIES (CLASSIC WIN32 FRAMES) -->
           <section id="view-tools" class="view-section hidden">
+            <div class="device-caption">Simulated PosSetup and utilities, based on the 2007 manuals. Current screens may look different.</div>
             <div class="win-frame" style="padding:6px 8px; display:flex; flex-wrap:wrap; gap:6px;" id="tool-tabs">
               <button class="win-btn win-btn-active" data-tool="possetup" onclick="toolTab('possetup')">Pos-Setup (Buttons, Keys &amp; Groups)</button>
               <button class="win-btn" data-tool="scanner" onclick="toolTab('scanner')">Scanner Definition Table</button>
@@ -1493,7 +1448,7 @@
                   <div style="font-weight:700; font-size:13px;">BackOffice PC (BOH)</div>
                   <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label>
                   <label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label>
-                  <label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="e.g. 301Weston"/></label>
+                  <label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="training value: Training123"/><span style="font-size:11px; color:var(--muted); font-weight:400;">Training value only. The real staging password comes from your supervisor.</span></label>
                   <label class="field-label">Data Folder Share Permission
                     <select id="stg-share" class="lv-select"><option value="">-- Select permission --</option><option value="readonly">Read Only</option><option value="everyone">Everyone Full Permissions</option></select>
                   </label>
@@ -1540,7 +1495,7 @@
                   <p class="card-desc">Search across all 3 source manuals with instant highlighting.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
-                  <input id="guide-search" class="lv-input" placeholder="Search keyword (e.g. A06489057600, Archive bit, @EXEC, 301Weston)..." style="width:100%;" oninput="filterGuide()"/>
+                  <input id="guide-search" class="lv-input" placeholder="Search keyword (e.g. A06489057600, Archive bit, @EXEC, Deploy)..." style="width:100%;" oninput="filterGuide()"/>
                   <button class="lv-btn lv-btn-sm" onclick="document.getElementById('guide-search').value=''; filterGuide();">Clear</button>
                 </div>
               </div>
@@ -1587,7 +1542,7 @@
 
   <!-- MODAL -->
   <div id="sim-modal" class="modal-backdrop hidden">
-    <div class="modal-box">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-head">
         <span id="modal-title">L-POS / L-BOSS</span>
         <button class="lv-btn lv-btn-sm" onclick="closeModal()">Close</button>
@@ -1597,10 +1552,10 @@
   </div>
 
   <!-- INTERACTIVE BEGINNER TOUR POPOVER -->
-  <div id="tour-card" class="tour-card hidden">
+  <div id="tour-card" class="tour-card hidden" role="dialog" aria-labelledby="tour-title" aria-live="polite">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <span class="badge badge-blue" id="tour-step-badge">Step 1 / 10</span>
-      <button class="lv-btn lv-btn-sm" onclick="closeGuidedTour()">Skip Tour</button>
+      <button class="lv-btn lv-btn-sm" onclick="closeGuidedTour()">Skip</button>
     </div>
     <div>
       <div id="tour-title" style="font-size:15px; font-weight:800; margin-bottom:4px;"></div>
@@ -1614,7 +1569,7 @@
     </div>
   </div>
 
-  <div id="toast-bar" class="toast-bar hidden"></div>
+  <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
 
   <script>
     // ================== DESKTOP HOST PERSISTENCE BRIDGE ==================
@@ -1626,16 +1581,32 @@
       });
     }
 
+    // Store tax profiles. Tax 1 / Tax 2 keep their L-POS key names; captions use the province's tax names.
+    // Manitoba is the default (owner decision, Dec 2026): GST 5% + RST 7%, RST charged on the price before GST.
+    const TAX_PRESETS = {
+      MB: { label: 'Manitoba', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'RST', rate: 0.07 } },
+      SK: { label: 'Saskatchewan', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.06 } },
+      BC: { label: 'British Columbia', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.07 } },
+      QC: { label: 'Quebec', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'QST', rate: 0.09975 } },
+      AB: { label: 'Alberta', t1: { name: 'GST', rate: 0.05 }, t2: { name: '(none)', rate: 0 } },
+      ON: { label: 'Ontario (HST)', t1: { name: 'HST', rate: 0.13 }, t2: { name: '(none)', rate: 0 } }
+    };
+    function taxProfile() { return TAX_PRESETS[state.taxProvince] || TAX_PRESETS.MB; }
+    // Demo item tax flags for Canada (tax1 = GST/HST, tax2 = provincial). Basic groceries are zero-rated;
+    // film is fully taxable; the chocolate bar pays GST only (Manitoba grocery RST exemption from 1 July 2026). Supervisor to verify.
+    const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };
+    const SCHEMA_VERSION = 2;
+
     const DEFAULT_PLUS = [
-      { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '10', upc: '000000000010', desc: 'KODAK FILM 35MM BW 24 EXP.', price: 7.59, salePrice: null, cost: 4.50, dept: 'Grocery Taxable', tax1: true, tax2: true, fs: false, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: true, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: false, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
       { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
@@ -1664,8 +1635,9 @@
 
     function createInitialState() {
       return {
-        demoMode: true, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
-        pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
+        schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, flags: {}, heldSales: [], holdSeq: 1,
+        demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
+        pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
         securityRules: { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } },
         securityTested: false,
         lbossDb: {
@@ -1689,7 +1661,7 @@
         pendingDeployItems: [], pendingPosSetupDeploy: false,
         scannerRules: [
           { raw: 'A06489057600', keyLen: 0, pluStart: 0, pluLen: 0, priceLen: 0, type: 'UPCA' },
-          { raw: '20549000399', keyLen: 1, pluStart: 1, pluLen: 5, priceLen: 5, type: 'UPC2' }
+          { raw: '20549000399', keyLen: 1, pluStart: 1, pluLen: 6, priceLen: 4, type: 'UPC2' }
         ],
         importInboxFile: null, importedOk: false, batchBestPriceApplied: false, drawerOpsDone: false,
         posOutbox: [], localInbox: [], unprocessed: [], urgentMsgs: [], normalMsgs: ['System initialized cleanly. Ready for transactions.'],
@@ -1718,6 +1690,23 @@
       });
       if (s.lbossDb) fixPlus(s.lbossDb.plus);
       if (s.posDb) fixPlus(s.posDb.plus);
+      if ((s.schemaVersion || 1) < 2) {
+        // v2: Canadian tax flags on demo items, fixed UPC-2 rule, event flags, learner profile, saved held sales.
+        const defaults = new Set(DEFAULT_PLUS.map(p => p.plu));
+        [s.lbossDb && s.lbossDb.plus, s.posDb && s.posDb.plus].forEach(arr => (arr || []).forEach(p => {
+          if (!defaults.has(p.plu)) return;
+          const f = CANADA_TAX_FLAGS[p.plu] || [false, false]; p.tax1 = f[0]; p.tax2 = f[1];
+        }));
+        const r = (s.scannerRules || []).find(x => x.type === 'UPC2');
+        if (r && r.pluLen === 5 && r.priceLen === 5) { r.pluLen = 6; r.priceLen = 4; }
+        s.demoMode = false; // Sentinel key is the default; the demo licence is a trainer switch.
+        s.schemaVersion = 2;
+      }
+      if (!s.taxProvince) s.taxProvince = 'MB';
+      if (!s.flags || typeof s.flags !== 'object') s.flags = {};
+      if (s.learner === undefined) s.learner = null;
+      if (!Array.isArray(s.heldSales)) s.heldSales = [];
+      if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
       return s;
     }
 
@@ -1728,11 +1717,12 @@
     } catch (e) {}
     if (HAS_HOST_API) {
       fetch('/api/load').then(r => r.ok ? r.json() : null).then(d => {
-        if (d && d.lbossDb) { state = migrateState(d); renderPosButtons(); renderLposAll(); evaluateMissions(); }
+        if (d && d.lbossDb) { state = migrateState(d); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
       }).catch(() => {});
     }
 
     function saveState() {
+      state.heldSales = pos.heldSales; state.holdSeq = pos.holdSeq;
       try { localStorage.setItem('lv_winapp_v1', JSON.stringify(state)); } catch (e) {}
       if (HAS_HOST_API) {
         fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }).catch(() => {});
@@ -1745,20 +1735,66 @@
       screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false,
       receipt: [], selectedLineId: null, nextLineId: 1, pendingQty: null, pendingFor: null,
       shifts: { tax1: false, tax2: false, fs: false }, taxExempt: false, customer: null, heldSales: [], holdSeq: 1,
-      drawerMode: null, drawerSwapAmt: 0, drawerSwapFrom: null, ejCursor: -1, mode: null, modeData: {}, lastReceiptText: ''
+      drawerMode: null, drawerSwapAmt: 0, drawerSwapFrom: null, ejCursor: -1, mode: null, modeData: {}, lastReceiptText: '', drawerOpPosted: false
     };
+    // Held sales live in state so they survive a reload (pos itself is not saved).
+    function restorePosFromState() { pos.heldSales = state.heldSales || []; pos.holdSeq = state.holdSeq || 1; }
+    restorePosFromState();
+    // Records that something happened in the store; mission checks read these flags.
+    function markFlag(name) { if (!state.flags[name]) { state.flags[name] = true; } }
 
     function fmtMoney(n) { return (n < 0 ? '-' : '') + '$' + Math.abs(n).toFixed(2); }
     function nowTime() { const d = new Date(); return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'); }
     function addMailslot(msg) { state.mailslotLog.unshift(`${nowTime()} ${msg}`); if (state.mailslotLog.length > 70) state.mailslotLog.pop(); }
-    function openModal(title, html) { document.getElementById('modal-title').textContent = title; document.getElementById('modal-body').innerHTML = html; document.getElementById('sim-modal').classList.remove('hidden'); }
-    function closeModal() { document.getElementById('sim-modal').classList.add('hidden'); }
+    // Modal: role=dialog, focus moves in and is trapped, Esc closes, focus returns to the opener.
+    let modalOpener = null;
+    const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    function openModal(title, html) {
+      const m = document.getElementById('sim-modal');
+      if (m.classList.contains('hidden')) modalOpener = document.activeElement;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      m.classList.remove('hidden');
+      setTimeout(() => {
+        const body = document.getElementById('modal-body');
+        const target = body.querySelector('input, select, textarea') || body.querySelector('.lv-btn-primary') || body.querySelector(FOCUSABLE) || m.querySelector(FOCUSABLE);
+        if (target) target.focus();
+      }, 0);
+    }
+    function closeModal() {
+      const m = document.getElementById('sim-modal');
+      if (m.classList.contains('hidden')) return;
+      m.classList.add('hidden');
+      if (modalOpener && document.contains(modalOpener) && typeof modalOpener.focus === 'function') modalOpener.focus();
+      modalOpener = null;
+    }
+    document.addEventListener('keydown', (e) => {
+      const m = document.getElementById('sim-modal');
+      if (!m || m.classList.contains('hidden')) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+      if (e.key === 'Tab') {
+        const items = [...m.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    // In-app replacement for window.prompt(): calls onOk(value) when the learner presses OK or Enter.
+    let uiPromptCb = null;
+    function uiPrompt(title, label, defaultValue, onOk, inputType) {
+      uiPromptCb = onOk;
+      openModal(title, `<label class="field-label">${label}<input id="ui-prompt-in" class="lv-input" type="${inputType || 'text'}" value="${escHtml(defaultValue)}" onkeydown="if(event.key==='Enter'){event.preventDefault();uiPromptOk();}"/></label><div id="ui-prompt-err" role="alert" style="color:var(--err); font-size:12px; min-height:16px; margin-top:4px;"></div><div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="uiPromptOk()">OK</button></div>`);
+    }
+    window.uiPromptOk = function() { const v = document.getElementById('ui-prompt-in').value; const cb = uiPromptCb; uiPromptCb = null; closeModal(); if (cb) cb(v); };
     function posAlert(title, msg) { openModal(title, `<div style="font-size:13px; margin-bottom:14px; line-height:1.5;">${msg}</div><div style="text-align:right;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">OK</button></div>`); }
 
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast-bar');
       el.textContent = msg;
+      el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
@@ -1766,12 +1802,12 @@
 
     // ================== NAVIGATION ==================
     const VIEW_META = {
-      home: ['Start Here', 'Practicum orientation, architecture overview, and quick launch'],
+      home: ['Home', 'Your next step and progress'],
       lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
       lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
       tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
       staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
-      guide: ['Complete Reference Guide', 'Everything from all 3 manuals with instant search highlighting'],
+      guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
       missions: ['12 Practicum Missions', 'Guided hands-on tasks verified automatically against the live simulator']
     };
 
@@ -1827,18 +1863,68 @@
     };
 
     document.getElementById('btn-mobile-nav').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
-    document.getElementById('chip-key').addEventListener('click', () => { state.demoMode = !state.demoMode; addMailslot(state.demoMode ? 'KeyRdr: Switched to DEMO mode ($100 limit)' : 'KeyRdr: Sentinel Hardware Key ACTIVE'); saveState(); showToast(state.demoMode ? 'Switched to Demo Mode ($100 limit)' : 'Sentinel Hardware Key Active'); });
+    // ---------- Trainer tools: fault switches that stand in for real causes ----------
+    window.toggleDemoKey = function() { state.demoMode = !state.demoMode; addMailslot(state.demoMode ? 'KeyRdr: Switched to DEMO mode ($100 limit)' : 'KeyRdr: Sentinel Hardware Key ACTIVE'); saveState(); showToast(state.demoMode ? 'Licence: Demo ($100 limit)' : 'Licence: Sentinel hardware key'); if (trainerOpen()) openTrainerTools(); };
     let autoPollHoldUntil = 0;
-    document.getElementById('chip-net').addEventListener('click', () => {
+    function trainerOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Trainer tools'; }
+    window.openTrainerTools = function() {
+      const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div style="font-size:12px; color:var(--muted);">Real cause: ${real}</div></div>${btn}</div>`;
+      openModal('Trainer tools', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
+        ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
+        ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
+        ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
+        ${row('Test fault', 'a bad import file in the back office Inbox', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Inject import error</button>`)}`);
+    };
+    window.toggleNetwork = function() {
       state.networkDown = !state.networkDown;
       if (!state.networkDown && state.posOutbox.length > 0) autoPollHoldUntil = Date.now() + 20000;
       addMailslot(state.networkDown ? 'Network LINK LOST to BackOffice' : 'Network LINK RESTORED to BackOffice');
       saveState(); renderLposAll();
       if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
       showToast(state.networkDown ? 'Simulated BOH Network DOWN' : (state.posOutbox.length ? 'BOH Network Restored — Outbox waiting for Polling' : 'BOH Network Restored'));
-    });
-    document.getElementById('btn-toggle-missions').addEventListener('click', () => toggleMissionsDrawer());
-    document.getElementById('btn-theme').addEventListener('click', () => { document.body.classList.toggle('light-theme'); showToast(document.body.classList.contains('light-theme') ? 'Light theme enabled' : 'Dark theme enabled'); });
+      if (trainerOpen()) openTrainerTools();
+    };
+
+    // ---------- Settings: learner, province, theme, resets ----------
+    function applyTheme() { document.body.classList.toggle('light-theme', !!(state.learner && state.learner.theme === 'light')); }
+    window.openSettings = function() {
+      const l = state.learner || {};
+      const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}: ${p.t1.name} ${(p.t1.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%${p.t2.rate ? ` + ${p.t2.name} ${(p.t2.rate * 100).toFixed(3).replace(/\.?0+$/, '')}%` : ''}</option>`).join('');
+      openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
+        <label class="field-label">Your name (for the supervisor report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
+        <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
+        <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
+        <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
+        <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;"/>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span style="font-size:12px; color:var(--muted);">Store back to normal; keeps your progress.</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span style="font-size:12px; color:var(--muted);">Also deletes your name and mission progress.</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button>
+        </div>
+      </div>`);
+    };
+    window.saveSettings = function() {
+      state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), theme: document.getElementById('set-theme').value });
+      state.taxProvince = document.getElementById('set-prov').value;
+      closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
+    };
+    function resetStoreData() {
+      const keep = { learner: state.learner, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
+      state = createInitialState(); Object.assign(state, keep);
+      pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
+      saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
+    }
+    window.confirmResetStore = function() {
+      openModal('Reset store?', `<p style="margin-top:0;">The register, back office and tools go back to their starting data. Your name and mission progress are kept.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
+    };
+    window.confirmResetEverything = function(step) {
+      if (step === 1) { openModal('Reset everything?', `<p style="margin-top:0;">This deletes your name and <strong>all mission progress</strong>, and resets the store.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
+      openModal('Are you sure?', `<p style="margin-top:0;">Your progress cannot be recovered after this.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Keep my progress</button><button class="lv-btn lv-btn-danger" onclick="closeModal(); state = createInitialState(); resetStoreData(); applyTheme(); showWelcome();">Delete everything</button></div>`);
+    };
     document.getElementById('btn-about').addEventListener('click', () => {
       openModal('About LogiVision Training Studio', `
         <div style="display:flex; flex-direction:column; gap:10px;">
@@ -1857,23 +1943,15 @@
         </div>
       `);
     });
-    document.getElementById('btn-reset-sim').addEventListener('click', () => {
-      if (confirm('Reset the entire L-POS & L-BOSS lab back to initial Demo defaults?')) {
-        state = createInitialState(); pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.drawerMode = null;
-        saveState(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
-        showToast('Lab reset to defaults');
-      }
-    });
+    document.getElementById('btn-reset-sim').addEventListener('click', () => confirmResetStore());
 
     function refreshGlobalChrome() {
-      const keyDot = document.getElementById('dot-key'), keyTxt = document.getElementById('txt-key');
-      if (state.demoMode) {
-        const hit = state.demoSalesTotal >= 100;
-        keyDot.className = 'dot ' + (hit ? 'dot-err' : 'dot-warn');
-        keyTxt.textContent = hit ? `LIMIT HIT (${fmtMoney(state.demoSalesTotal)}/$100)` : `Demo: ${fmtMoney(state.demoSalesTotal)} / $100`;
-      } else { keyDot.className = 'dot dot-ok'; keyTxt.textContent = 'Sentinel Key Active'; }
-      document.getElementById('dot-net').className = 'dot ' + (state.networkDown ? 'dot-err' : 'dot-ok');
-      document.getElementById('txt-net').textContent = state.networkDown ? 'Network: DOWN' : 'Network: Online';
+      const faults = [];
+      if (state.networkDown) faults.push('Network DOWN');
+      if (state.demoMode) faults.push(state.demoSalesTotal >= 100 ? 'Demo limit hit' : `Demo ${fmtMoney(state.demoSalesTotal)}/$100`);
+      if (!state.lbossOpen) faults.push('L-BOSS closed');
+      const trainerTxt = document.getElementById('txt-trainer');
+      if (trainerTxt) trainerTxt.textContent = faults.length ? '⚠ ' + faults.join(' · ') : 'Store normal';
       document.getElementById('lpos-serial').textContent = state.demoMode ? 'demo' : '405614';
       document.getElementById('lpos-inv').textContent = state.invoiceNum;
       document.getElementById('lpos-cashier').textContent = pos.cashier ? `${pos.cashier.name} (${pos.cashier.id})` : 'NOT SIGNED IN';
@@ -1902,7 +1980,6 @@
       openBadge.textContent = state.lbossOpen ? 'Running' : 'CLOSED';
       openBadge.style.background = state.lbossOpen ? '#16a34a' : '#dc2626';
       openBadge.style.borderColor = state.lbossOpen ? '#bbf7d0' : '#fecaca';
-      document.getElementById('btn-toggle-lboss-run').textContent = state.lbossOpen ? 'Close L-BOSS (for FileMaint)' : 'Re-Launch L-BOSS';
       document.getElementById('warn-urgent').classList.toggle('hidden', state.urgentMsgs.length === 0);
       document.getElementById('warn-unproc').classList.toggle('hidden', state.unprocessed.length === 0);
     }
@@ -1928,15 +2005,15 @@
       { l: 'Rcpt Copy', c: 'c-blue', act: reprintReceipt },
       { l: 'Passw Chng', c: 'c-red', act: startPasswordChange },
       { l: 'Meat', c: 'c-brown span-2', act: () => ringSubDept('Meat', false, true) },
-      { l: 'Confectionary', c: 'c-yellow span-2', act: () => ringSubDept('Confectionary', true, false) },
+      { l: 'Confectionary', c: 'c-yellow span-2', act: () => ringSubDept('Confectionary', true, false, false) },
       { l: 'Item Dsc%', c: 'c-red', act: applyItemDiscount },
       { l: 'Error Correc', c: 'c-red', act: errorCorrect },
       { l: 'Produce', c: 'c-green span-2', act: () => ringSubDept('Produce', false, true) },
-      { l: 'Cigarette Tobacco', c: 'c-brown span-2', act: () => ringSubDept('Cigarette Tobacco', true, false) },
+      { l: 'Cigarette Tobacco', c: 'c-brown span-2', act: () => ringSubDept('Cigarette Tobacco', true, false, true) },
       { l: 'Store Cpn', c: 'c-red', act: () => applyCoupon('Store Coupon', true) },
       { l: 'Vendor Cpn', c: 'c-red', act: () => applyCoupon('Vendor Coupon', false) },
       { l: 'Grocery', c: 'c-yellow span-2', act: () => ringSubDept('Grocery', false, true) },
-      { l: 'Grocery Taxable', c: 'c-orange span-2', act: () => ringSubDept('Grocery Taxable', true, false) },
+      { l: 'Grocery Taxable', c: 'c-orange span-2', act: () => ringSubDept('Grocery Taxable', true, false, true) },
       { l: 'Price Modify', c: 'c-blue', act: () => { pos.mode = 'price_modify_scan'; renderLposAll(); } },
       { l: 'Option Menu', c: 'c-blue', act: () => posAlert('Option Menu', 'Management options: Reports, Cleanup, Price Verify, or Training.') }
     ];
@@ -1969,13 +2046,20 @@
       { l: 'Cash', c: 'c-green span-2', act: () => tenderPayment('Cash') }, { l: '$5', c: 'c-green', act: () => quickCash(5) }, { l: '$10', c: 'c-green', act: () => quickCash(10) }, { l: '$20', c: 'c-green', act: () => quickCash(20) }, { l: '$50', c: 'c-green', act: () => quickCash(50) }
     ];
 
+    // US-only keys (WIC, food stamps) are not used in Canadian stores, so the Canada profile hides them.
+    const US_ONLY_KEYS = new Set(['WIC', 'FS Shift', 'Food Stamp']);
+    function visibleKeys(list) { return list.filter(b => !US_ONLY_KEYS.has(b.l)); }
     function renderPosButtons() {
       const top = document.getElementById('pos-top-grid'), bot = document.getElementById('pos-bot-grid');
       top.innerHTML = ''; bot.innerHTML = '';
-      if (pos.screen === 'main') { bot.classList.remove('hidden'); LPOS_TOP_MAIN.forEach(b => top.appendChild(createPosBtn(b))); LPOS_BOT_MAIN.forEach(b => bot.appendChild(createPosBtn(b))); }
-      else { bot.classList.add('hidden'); LPOS_TENDER.forEach(b => top.appendChild(createPosBtn(b))); }
+      if (pos.screen === 'main') { bot.classList.remove('hidden'); visibleKeys(LPOS_TOP_MAIN).forEach(b => top.appendChild(createPosBtn(b))); visibleKeys(LPOS_BOT_MAIN).forEach(b => bot.appendChild(createPosBtn(b))); }
+      else { bot.classList.add('hidden'); visibleKeys(LPOS_TENDER).forEach(b => top.appendChild(createPosBtn(b))); }
     }
-    function createPosBtn(b) { const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.textContent = b.l; el.addEventListener('click', b.act); return el; }
+    function createPosBtn(b) {
+      const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.textContent = b.l;
+      el.addEventListener('mousedown', e => e.preventDefault()); // mouse clicks keep focus on the page so typing + Enter still rings
+      el.addEventListener('click', b.act); return el;
+    }
     function requireCashier() {
       if (pos.lockedBy) { posAlert('Keyboard Locked', `Locked by Operator ${pos.lockedBy}. Enter ${pos.lockedBy} and press [Cshr ID #].`); return false; }
       if (!pos.cashier) { posAlert('Sign In Required', 'Sign in first! Type <strong>6</strong> and press <strong>[Cshr ID #]</strong>.'); return false; }
@@ -2011,16 +2095,16 @@
       const val = pos.buffer.trim(), mgr = state.posDb.ops.find(o => o.id === val && o.level >= 5);
       if (!mgr) { pos.buffer = ''; posAlert('Manager ID#', 'Enter a Manager # (e.g. <strong>5</strong>) then press [Managr ID#].'); return; }
       pos.buffer = '';
-      openModal('Manager Override (Shift-F2)', `<div style="margin-bottom:8px;">Operator: <strong>${mgr.name} (Level ${mgr.level})</strong></div><label class="field-label">Password (default for 5 is 5)<input id="mgr-pw-in" type="password" class="lv-input"/></label><div style="display:flex; gap:8px; margin-top:12px;"><button class="lv-btn lv-btn-primary" onclick="confirmMgrOverride('${mgr.pass}', 1)">1 - Next function</button><button class="lv-btn" onclick="confirmMgrOverride('${mgr.pass}', 2)">2 - Rest of sale</button></div>`);
+      openModal('Manager Override (Shift-F2)', `<div style="margin-bottom:8px;">Operator: <strong>${mgr.name} (Level ${mgr.level})</strong></div><label class="field-label">Password (default for 5 is 5)<input id="mgr-pw-in" type="password" class="lv-input"/></label><div id="mgr-pw-err" role="alert" style="color:var(--err); font-size:12px; min-height:16px;"></div><div style="display:flex; gap:8px; margin-top:8px;"><button class="lv-btn lv-btn-primary" onclick="confirmMgrOverride('${mgr.pass}', 1)">1 - Next function</button><button class="lv-btn" onclick="confirmMgrOverride('${mgr.pass}', 2)">2 - Rest of sale</button></div>`);
     }
-    window.confirmMgrOverride = function(pw, scope) { if (document.getElementById('mgr-pw-in').value !== pw) { alert('Incorrect password!'); return; } pos.managerOverride = { scope }; closeModal(); renderLposAll(); };
+    window.confirmMgrOverride = function(pw, scope) { if (document.getElementById('mgr-pw-in').value !== pw) { const err = document.getElementById('mgr-pw-err'); if (err) err.textContent = 'Incorrect password.'; return; } pos.managerOverride = { scope }; closeModal(); renderLposAll(); };
     function pressAtFor() { if (!requireCashier()) return; const num = parseFloat(pos.buffer); if (isNaN(num) || num <= 0) { posAlert('@/for Help', 'Enter a quantity first, then press [@/for].'); return; } if (pos.pendingQty === null) pos.pendingQty = num; else pos.pendingFor = num; pos.buffer = ''; renderLposAll(); }
     function pressPriceCheck() {
       if (!requireCashier()) return;
       if (pos.buffer.trim() !== '') { const code = pos.buffer.trim(); pos.buffer = ''; const item = findPlu(code); if (item) showPriceCheckItem(item); else posAlert('Price Check', `PLU "${code}" not found.`); return; }
       pos.mode = pos.mode === 'price_check_once' ? 'price_check_lock' : (pos.mode === 'price_check_lock' ? null : 'price_check_once'); renderLposAll();
     }
-    function showPriceCheckItem(item) { const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${item.wic ? 'W' : ''} ${item.fs ? 'FS' : ''}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
+    function showPriceCheckItem(item) { const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${taxCaption(item.tax1, item.tax2)}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
     let audioCtx = null;
     function playScanBeep(ok) {
       if (!state.scannerBeep) return;
@@ -2175,7 +2259,7 @@
         const newP = parseFloat(code), item = pos.modeData.item;
         if (!isNaN(newP) && newP >= 0) {
           addItemToReceipt(item, 1, newP, false);
-          if (confirm('Price Modify: Also update L-BOSS Master File & deploy to all lanes?')) { const master = state.lbossDb.plus.find(p => p.plu === item.plu); if (master) master.price = newP; item.price = newP; addMailslot(`Price Modify -> Synced PLU ${item.plu} (${fmtMoney(newP)}) to L-BOSS`); }
+          if (state.priceModifyUpdatesBackOffice && !state.networkDown) { const master = state.lbossDb.plus.find(p => p.plu === item.plu); if (master) master.price = newP; item.price = newP; addMailslot(`Price Modify -> Synced PLU ${item.plu} (${fmtMoney(newP)}) to L-BOSS`); }
           pos.mode = null; pos.buffer = ''; saveState(); renderLposAll();
         }
         return;
@@ -2188,9 +2272,9 @@
           <div style="margin-bottom:12px;">Barcode / PLU <strong>"${code}"</strong> is not in Register 001's local database.${prefixHint}<br/><br/>How would you like to handle it?</div>
           <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
             <button class="lv-btn" onclick="closeModal()">0 - Abort</button>
-            <button class="lv-btn" onclick="sellOpenFromNotFound('${code}')">1 - Sell Open Sub-Dept</button>
-            <button class="lv-btn lv-btn-primary" onclick="openCreatePluFromScan('${code.replace(/'/g, '')}')">2 - Create Item in L-BOSS →</button>
-          </div>`);
+            <button class="lv-btn lv-btn-primary" onclick="sellOpenFromNotFound('${escHtml(code.replace(/'/g, ''))}')">1 - Sell Open Sub-Dept</button>
+          </div>
+          <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Trainer</span> <span>Shortcut, not on a real lane: on a real system you add the item in L-BOSS Maintenance, then send it to the lanes.</span> <button class="lv-btn lv-btn-sm" onclick="openCreatePluFromScan('${escHtml(code.replace(/'/g, ''))}')">Create item in L-BOSS →</button></div>`);
         return;
       }
       if (item.notForSale) { playScanBeep(false); posAlert('Not For Sale', `PLU ${item.plu} (${item.desc}) is flagged <strong>Not For Sale</strong>.`); return; }
@@ -2202,7 +2286,8 @@
       const qty = pos.pendingQty !== null ? pos.pendingQty : 1; pos.pendingQty = null; pos.pendingFor = null;
       addItemToReceipt(item, qty, null, false); renderLposAll();
     }
-    window.sellOpenFromNotFound = function(code) { closeModal(); const amt = prompt(`Enter price for open Grocery item (${code}):`, '1.99'); if (amt && !isNaN(parseFloat(amt))) { pos.buffer = amt; ringSubDept('Grocery', false, true); } };
+    // DG 3.1: option 1 sells the item to an open sub-department; the cashier types the price, then presses a department key.
+    window.sellOpenFromNotFound = function(code) { closeModal(); pos.mode = 'open_dept'; pos.buffer = ''; renderLposAll(); showToast(`Item ${code} not on file: type the price, then press a department key.`); };
     function addItemToReceipt(item, qty, overridePrice, isRefund) {
       let unit = overridePrice !== null ? overridePrice : (item.salePrice !== null ? item.salePrice : item.price);
       if (overridePrice === null && item.lqdQty > 0 && qty >= item.lqdQty && item.lqdPrice !== null) unit = item.lqdPrice;
@@ -2215,16 +2300,18 @@
       if (item.bottle > 0 && !isRefund) pos.receipt.push({ lineId: pos.nextLineId++, type: 'dept', desc: 'BOTTLE DEPOSIT', qty, unitPrice: item.bottle, total: +(item.bottle * qty).toFixed(2), tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
       updateItemDetailCard(line); evaluateMissions();
     }
-    function ringSubDept(deptName, tax1Def, fsDef) {
+    function ringSubDept(deptName, tax1Def, fsDef, tax2Def) {
       if (!requireCashier()) return;
       const raw = parseFloat(pos.buffer); if (isNaN(raw) || raw <= 0) { posAlert(deptName, `Enter a dollar amount first, then press [${deptName}].`); return; }
       pos.buffer = ''; let qty = pos.pendingQty !== null ? pos.pendingQty : 1, total = raw * qty, desc = deptName.toUpperCase();
       if (pos.pendingFor !== null) { total = +((qty / pos.pendingFor) * raw).toFixed(2); desc = `${deptName.toUpperCase()} (${qty} @ ${pos.pendingFor}/${fmtMoney(raw)})`; qty = 1; }
       else if (pos.mode === 'scale') { qty = 1.50; total = +(raw * qty).toFixed(2); desc = `${deptName.toUpperCase()} (1.50lb @ ${fmtMoney(raw)})`; pos.mode = null; }
       if (pos.mode === 'refund') { total = -Math.abs(total); pos.mode = null; desc = 'REFUND: ' + desc; }
+      if (pos.mode === 'open_dept') pos.mode = null;
       pos.pendingQty = null; pos.pendingFor = null;
-      const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false };
-      const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: false, fs, wic: false, disc: true, voided: false };
+      const t2Def = !!tax2Def;
+      const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false };
+      const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: t2, fs, wic: false, disc: true, voided: false };
       pos.receipt.push(line); pos.selectedLineId = line.lineId; updateItemDetailCard(line); renderLposAll();
     }
     function ringCredit(label) {
@@ -2269,18 +2356,22 @@
         pos.heldSales.push({ holdId, items: JSON.parse(JSON.stringify(pos.receipt)), customer: pos.customer, total: tot });
         pos.lastReceiptText = `*** HOLD RECEIPT ***\nHold ID: ${holdId}\nTotal: ${fmtMoney(tot)}\n[ |||| ||| ||||| |||| ]`;
         document.getElementById('pos-last-receipt').textContent = pos.lastReceiptText;
-        pos.receipt = []; pos.customer = null; pos.screen = 'main'; renderPosButtons(); renderLposAll(); showToast(`Sale placed on hold (${holdId})`); return;
+        pos.receipt = []; pos.customer = null; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); showToast(`Sale placed on hold (${holdId})`); return;
       }
       if (!pos.heldSales.length) { posAlert('Hold & Recall', 'No transactions on hold.'); return; }
-      if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; renderLposAll(); }
+      if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); saveState(); renderLposAll(); }
       else openModal('Recall Held Transaction', pos.heldSales.map((h, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border);"><span><strong>${h.holdId}</strong> — ${fmtMoney(h.total)}</span><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="recallHoldIdx(${i})">Recall</button></div>`).join(''));
     }
-    window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; closeModal(); renderLposAll(); };
+    window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); closeModal(); saveState(); renderLposAll(); };
 
     function toggleDrawerOp(kind) {
       if (!requireCashier()) return;
-      if (pos.drawerMode === kind) { pos.drawerMode = null; state.drawerOpsDone = true; saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return; }
-      pos.drawerMode = kind; posAlert(`${kind.toUpperCase()} Mode`, `Enter amount, press tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll();
+      if (pos.drawerMode === kind) {
+        pos.drawerMode = null;
+        if (!pos.drawerOpPosted) { posAlert(`${kind.toUpperCase()} Cancelled`, `No amount was posted. Enter an amount, press a tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll(); return; }
+        pos.drawerOpPosted = false; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return;
+      }
+      pos.drawerMode = kind; pos.drawerOpPosted = false; posAlert(`${kind.toUpperCase()} Mode`, `Enter amount, press tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll();
     }
     function startMediaSwap() {
       if (!requireCashier()) return;
@@ -2292,7 +2383,7 @@
       const amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert('Check Cash', 'Enter check amount first.'); return; }
       const fee = 1.50, payout = Math.max(0, +(amt - fee).toFixed(2)); pos.buffer = '';
       state.drawerTotals.Check = +(state.drawerTotals.Check + amt).toFixed(2); state.drawerTotals.Cash = +(state.drawerTotals.Cash - payout).toFixed(2);
-      state.drawerOpsDone = true; saveState(); posAlert('Check Cashed', `Check: ${fmtMoney(amt)} | Fee: ${fmtMoney(fee)}<br/><strong>Cash Given: ${fmtMoney(payout)}</strong>`); renderLposAll();
+      state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert('Check Cashed', `Check: ${fmtMoney(amt)} | Fee: ${fmtMoney(fee)}<br/><strong>Cash Given: ${fmtMoney(payout)}</strong>`); renderLposAll();
     }
     function startTransReversal() {
       if (!requireCashier()) return;
@@ -2330,6 +2421,8 @@
       pos.customer.balance = Math.max(0, +(pos.customer.balance - amt).toFixed(2)); pos.screen = 'tender'; renderPosButtons(); renderLposAll();
     }
     function quickCash(bill) { if (!requireCashier()) return; const qty = parseFloat(pos.buffer) || 1; pos.buffer = String((bill * qty).toFixed(2)); tenderPayment('Cash'); }
+    // DG 2.2: most stores do not allow change on a credit card payment; debit over-tender is off by default.
+    const NO_CHANGE_TENDERS = new Set(['MC/Visa', 'Debit', 'House Charge']);
     function tenderPayment(method) {
       if (!requireCashier()) return;
       if (pos.drawerMode === 'pickup' || pos.drawerMode === 'loan') {
@@ -2337,6 +2430,7 @@
         const key = method === 'Cash' ? 'Cash' : (method === 'Check' ? 'Check' : 'MC/Visa');
         if (pos.drawerMode === 'pickup') { state.drawerTotals[key] = +((state.drawerTotals[key] || 0) - amt).toFixed(2); state.drawerTotals.Pickups = +(state.drawerTotals.Pickups + amt).toFixed(2); }
         else { state.drawerTotals[key] = +((state.drawerTotals[key] || 0) + amt).toFixed(2); state.drawerTotals.Loans = +(state.drawerTotals.Loans + amt).toFixed(2); }
+        pos.drawerOpPosted = true;
         pos.lastReceiptText = `*** ${pos.drawerMode.toUpperCase()} SLIP ***\nMedia: ${method}\nAmount: ${fmtMoney(amt)}`;
         document.getElementById('pos-last-receipt').textContent = pos.lastReceiptText; saveState(); renderLposAll(); return;
       }
@@ -2345,7 +2439,7 @@
         const amt = pos.drawerSwapAmt, fromM = pos.drawerSwapFrom;
         if (state.drawerTotals[fromM] !== undefined) state.drawerTotals[fromM] = +(state.drawerTotals[fromM] - amt).toFixed(2);
         if (state.drawerTotals[method] !== undefined) state.drawerTotals[method] = +(state.drawerTotals[method] + amt).toFixed(2);
-        pos.drawerMode = null; state.drawerOpsDone = true; saveState(); posAlert('Media Swap Complete', `Moved <strong>${fmtMoney(amt)}</strong> from <strong>${fromM}</strong> to <strong>${method}</strong>.`); renderLposAll(); return;
+        pos.drawerMode = null; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert('Media Swap Complete', `Moved <strong>${fmtMoney(amt)}</strong> from <strong>${fromM}</strong> to <strong>${method}</strong>.`); renderLposAll(); return;
       }
       const tots = calcTotals();
       if (tots.itemCount === 0 && !pos.receipt.some(r => r.type === 'ra' && !r.voided)) { posAlert(method, 'No open sale to tender.'); return; }
@@ -2357,6 +2451,7 @@
         amt = tots.balanceDue;
       }
       if (method === 'WIC' && amt > tots.wicSub + 0.001) { posAlert('WIC Limit', `WIC payment (${fmtMoney(amt)}) cannot exceed WIC Subtotal (${fmtMoney(tots.wicSub)}).`); return; }
+      if (NO_CHANGE_TENDERS.has(method) && amt > tots.balanceDue + 0.005) { posAlert(`${method}: No Change`, `${method} cannot be more than the balance due (${fmtMoney(tots.balanceDue)}). Stores do not give cash change on card or account payments. Enter the balance or less, or press the key with no amount to pay the exact balance.`); pos.buffer = ''; renderLposAll(); return; }
       if (method === 'House Charge' && pos.customer && (pos.customer.balance + amt > pos.customer.limit)) { posAlert('Credit Limit Exceeded', `Exceeds credit limit (${fmtMoney(pos.customer.limit)}).`); return; }
       pos.buffer = '';
       if (state.drawerTotals[method] !== undefined) state.drawerTotals[method] = +(state.drawerTotals[method] + Math.min(amt, tots.balanceDue)).toFixed(2);
@@ -2371,6 +2466,7 @@
       let count = 0;
       while (state.posOutbox.length) {
         const rec = state.posOutbox.shift();
+        if (rec.offline) markFlag('offlineSaleRecovered');
         state.ejLog.unshift(rec);
         state.demoSalesTotal = +(state.demoSalesTotal + rec.total).toFixed(2);
         (rec.items || []).forEach(it => {
@@ -2402,13 +2498,14 @@
       let changeNote = '';
       if (lastMethod === 'Food Stamp' && change > 0) { const paper = Math.floor(change), coins = +(change - paper).toFixed(2); changeNote = `FS CHANGE: Paper Stamps ${fmtMoney(paper)} + Cash Coins ${fmtMoney(coins)}`; }
       const linesText = pos.receipt.filter(r => !r.voided).map(r => `${r.desc.padEnd(28,' ').slice(0,28)} ${fmtMoney(r.total).padStart(8,' ')}`).join('\n');
-      const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: 001  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}  TAX: ${fmtMoney(tots.tax1 + tots.tax2)}`, `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
+      const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: 001  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}`, `${taxProfile().t1.name}: ${fmtMoney(tots.tax1)}` + (taxProfile().t2.rate ? `  ${taxProfile().t2.name}: ${fmtMoney(tots.tax2)}` : ''), `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
       pos.lastReceiptText = rcptStr; document.getElementById('pos-last-receipt').textContent = rcptStr;
       if (!pos.trainingMode) {
-        const silRec = { inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
+        const silRec = { offline: !!state.networkDown, inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
         const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
         state.posOutbox.push(silRec);
         addMailslot(`Lane 001 wrote EJ000${inv}.sil -> Outbox`);
+        if (demoBlocked) markFlag('demoLimitHit');
         if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
         else if (!state.networkDown && !state.pollingStopped && state.autoPoll) {
           setTimeout(() => runPollingCycle(false), 350);
@@ -2420,26 +2517,29 @@
     }
     function calcTotals() {
       let itemCount = 0, sub = 0, fsSub = 0, wicSub = 0, tax1 = 0, tax2 = 0, paid = 0;
+      const tp = taxProfile(); // Tax 2 is charged on the price before Tax 1 (not compounded), as in Manitoba.
       pos.receipt.filter(r => !r.voided).forEach(r => {
         if (r.type === 'tender') paid += r.total;
-        else { if (r.type === 'item' || r.type === 'dept') itemCount += (r.qty >= 1 ? Math.round(r.qty) : 1); sub += r.total; if (r.fs) fsSub += r.total; if (r.wic) wicSub += r.total; if (!pos.taxExempt) { if (r.tax1) tax1 += r.total * 0.05; if (r.tax2) tax2 += r.total * 0.08; } }
+        else { if (r.type === 'item' || r.type === 'dept') itemCount += (r.qty >= 1 ? Math.round(r.qty) : 1); sub += r.total; if (r.fs) fsSub += r.total; if (r.wic) wicSub += r.total; if (!pos.taxExempt) { if (r.tax1) tax1 += r.total * tp.t1.rate; if (r.tax2) tax2 += r.total * tp.t2.rate; } }
       });
       sub = +sub.toFixed(2); tax1 = +Math.max(0, tax1).toFixed(2); tax2 = +Math.max(0, tax2).toFixed(2);
       const total = +(sub + tax1 + tax2).toFixed(2);
       return { itemCount, sub, fsSub: +fsSub.toFixed(2), wicSub: +wicSub.toFixed(2), tax1, tax2, total, paid: +paid.toFixed(2), balanceDue: +(total - paid).toFixed(2) };
     }
+    function taxCaption(t1, t2) { const tp = taxProfile(); const parts = []; if (t1) parts.push(`T1 ${tp.t1.name}`); if (t2 && tp.t2.rate) parts.push(`T2 ${tp.t2.name}`); return parts.join(' + ') || 'No tax'; }
     function updateItemDetailCard(line) {
       const img = document.getElementById('lpos-img-box'), det = document.getElementById('lpos-detail-box');
       if (!line) { img.innerHTML = `<span style="color:#475569;">No Item</span>`; det.innerHTML = `<div><strong>Ready</strong></div><div style="font-size:11px; color:#334155;">${pos.cashier ? 'Scan item, enter PLU, or use sub-dept.' : 'Enter 6 -> [Cshr ID #].'}</div>`; return; }
       img.innerHTML = `<div style="background:#b45309; color:#fef3c7; width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:4px; border-radius:3px;">${line.desc.slice(0,18)}</div>`;
-      det.innerHTML = `<div><strong>${line.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(line.total)}</span></div><div style="font-size:11px;">${line.upc || 'OPEN DEPT'} • ${line.wic ? 'W' : ''} ${line.fs ? 'FS' : ''} ${line.tax1 ? 'T1' : ''}</div><div style="font-size:11px;">Qty: ${line.qty} ${line.promo || ''}</div>`;
+      det.innerHTML = `<div><strong>${line.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(line.total)}</span></div><div style="font-size:11px;">${line.upc || 'OPEN DEPT'} • ${taxCaption(line.tax1, line.tax2)}</div><div style="font-size:11px;">Qty: ${line.qty} ${line.promo || ''}</div>`;
     }
     function renderLposAll() {
       const rcptEl = document.getElementById('lpos-receipt');
       if (!pos.receipt.length) rcptEl.innerHTML = `<div style="color:#93c5fd; text-align:center; margin-top:78px;">${pos.cashier ? 'Ready — Scan or enter PLU' : 'Press 6 then [Cshr ID #] to Sign In'}</div>`;
       else { rcptEl.innerHTML = pos.receipt.map(r => `<div class="rcpt-line ${r.lineId === pos.selectedLineId ? 'selected' : ''} ${r.voided ? 'voided' : ''}" onclick="selectReceiptLine(${r.lineId})"><span>${r.qty !== 1 ? r.qty + 'x ' : ''}${r.desc}</span><span>${fmtMoney(r.total)}</span></div>`).join(''); rcptEl.scrollTop = rcptEl.scrollHeight; }
       const t = calcTotals();
-      document.getElementById('t-count').textContent = t.itemCount; document.getElementById('t-fs').textContent = fmtMoney(t.fsSub); document.getElementById('t-wic').textContent = fmtMoney(t.wicSub);
+      document.getElementById('t-count').textContent = t.itemCount;
+      const tp = taxProfile(); document.getElementById('t-tax1-lbl').textContent = `Tax 1 (${tp.t1.name})`; document.getElementById('t-tax2-lbl').textContent = `Tax 2 (${tp.t2.name})`;
       document.getElementById('t-sub').textContent = fmtMoney(t.sub); document.getElementById('t-tax1').textContent = fmtMoney(t.tax1); document.getElementById('t-tax2').textContent = fmtMoney(t.tax2);
       document.getElementById('t-total').textContent = fmtMoney(t.paid > 0 && t.balanceDue > 0 ? t.balanceDue : t.total);
       document.getElementById('c-id').textContent = pos.customer ? pos.customer.id : '—'; document.getElementById('c-name').textContent = pos.customer ? pos.customer.name : '—';
@@ -2458,6 +2558,7 @@
       else if (pos.mode === 'price_modify_new') promptTxt = `NEW PRICE for ${pos.modeData.item.desc}:`;
       else if (pos.mode === 'refund') promptTxt = 'REFUND MODE: Scan PLU or Dept';
       else if (pos.mode === 'bottle_scan') promptTxt = 'BOTTLE RETURN: Scan bottle';
+      else if (pos.mode === 'open_dept') promptTxt = 'OPEN DEPT: Enter price, press dept key';
       else if (pos.pendingQty !== null && pos.pendingFor !== null) promptTxt = `${pos.pendingQty} @ ${pos.pendingFor} for:`;
       else if (pos.pendingQty !== null) promptTxt = `QTY ${pos.pendingQty} x`;
       else if (t.paid > 0 && t.balanceDue > 0) promptTxt = `DUE ${fmtMoney(t.balanceDue)}`;
@@ -2465,7 +2566,7 @@
       document.getElementById('lpos-buffer').textContent = pos.mode === 'cshr_pw' ? '*'.repeat(pos.buffer.length) : (pos.buffer || '0');
       const icons = [];
       if (state.receiptOn) icons.push('Receipt ON'); if (pos.heldSales.length) icons.push(`Hold (${pos.heldSales.length})`); if (pos.trainingMode) icons.push('TRAINING');
-      if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.fs) icons.push('FS-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
+      if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
       document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
       document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
       refreshGlobalChrome(); evaluateMissions();
@@ -2491,9 +2592,10 @@
     }
     function openFlipChart() { if (!requireCashier()) return; openModal('Flip Chart (Non-Barcoded Produce & Staples)', `<div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;"><button class="pos-btn c-green" onclick="closeModal(); simScan('12')">Bananas $0.69/lb</button><button class="pos-btn c-yellow" onclick="closeModal(); simScan('3')">Soda Biscuits $2.19</button><button class="pos-btn c-orange" onclick="closeModal(); simScan('20')">2% Milk 4L $5.49</button><button class="pos-btn c-green" onclick="closeModal(); simScan('5')">Cream Corn $1.29</button><button class="pos-btn c-yellow" onclick="closeModal(); simScan('1')">Oreo Cookies $2.99</button><button class="pos-btn c-brown" onclick="closeModal(); simScan('11')">Water 24pk $4.99</button></div>`); }
     function openSubDeptList() { if (!requireCashier()) return; const depts = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco', 'Lotto Ticket']; openModal('Sub-Department List', `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${depts.map((d, i) => `<button class="lv-btn" style="justify-content:flex-start;" onclick="pickSubDept('${d}')">${i + 1} — ${d}</button>`).join('')}</div>`); }
-    window.pickSubDept = function(d) { closeModal(); const amt = prompt(`Enter dollar amount for ${d}:`, '2.50'); if (amt && !isNaN(parseFloat(amt))) { pos.buffer = amt; ringSubDept(d, d.includes('Tax'), !d.includes('Tax')); } };
+    const DEPT_TAX = { 'Grocery Taxable': [true, true], 'Confectionary': [true, false], 'Cigarette Tobacco': [true, true] };
+    window.pickSubDept = function(d) { closeModal(); const ring = (amt) => { if (amt && !isNaN(parseFloat(amt))) { pos.buffer = String(amt); const t = DEPT_TAX[d] || [false, false]; ringSubDept(d, t[0], !t[0], t[1]); } }; if (parseFloat(pos.buffer) > 0) ring(pos.buffer); else uiPrompt(`Sub-Dept: ${d}`, 'Dollar amount', '2.50', ring); };
     function reprintReceipt() { if (!pos.lastReceiptText) { posAlert('Rcpt Copy', 'No previous receipt.'); return; } posAlert('Receipt Copy (F11)', `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${pos.lastReceiptText}</pre>`); }
-    function startPasswordChange() { if (!requireCashier()) return; const np = prompt(`Change password for ${pos.cashier.name}:`, pos.cashier.pass); if (np !== null) { pos.cashier.pass = np; const op = state.posDb.ops.find(o => o.id === pos.cashier.id); if (op) op.pass = np; saveState(); posAlert('Password Changed', 'Updated on L-POS.'); } }
+    function startPasswordChange() { if (!requireCashier()) return; uiPrompt('Password Change', `New password for ${escHtml(pos.cashier.name)}`, '', (np) => { pos.cashier.pass = np; const op = state.posDb.ops.find(o => o.id === pos.cashier.id); if (op) op.pass = np; saveState(); posAlert('Password Changed', 'Updated on L-POS.'); }, 'password'); }
     document.getElementById('lpos-top-menu-btn').addEventListener('click', openPosMenuModal);
     function openPosMenuModal() { openModal('L-POS Top Bar Menu', `<div style="margin-bottom:12px; font-size:13px;">Launching <strong>PosSetup</strong> from the live L-POS top bar applies changes on the <strong>very next transaction</strong>!</div><div style="display:flex; flex-direction:column; gap:8px;"><button class="lv-btn lv-btn-primary" onclick="closeModal(); switchView('tools'); toolTab('possetup');">Open PosSetup -> Buttons &amp; Forms</button><button class="lv-btn" onclick="closeModal(); switchView('lboss');">Switch to L-BOSS Back Office</button></div>`); }
 
@@ -2502,6 +2604,7 @@
     document.addEventListener('keydown', (e) => {
       if (document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
       const now = Date.now();
       if (now - wedgeLastTs > 90) wedgeBuf = '';
       if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -2542,7 +2645,7 @@
     window.toggleLbossOpen = function() { state.lbossOpen = !state.lbossOpen; saveState(); renderLbossSub(); };
     window.injectFault = function() { state.urgentMsgs.push('Error importing MYPLU.csv: Unreferenced sub-department 99'); state.unprocessed.push({ name: 'MYPLU.csv', reason: 'Unreferenced sub-department 99' }); saveState(); renderLbossSub(); showToast('Injected simulated fault into View Log'); };
     window.lbossAction = function(act) { if (act === 'login') openModal('L-BOSS Login / Security Level', `<div style="margin-bottom:10px;">Current: <strong>Level ${state.lbossLevel} - ${state.lbossUser}</strong></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${[[0,'No User (Locked)'],[2,'Cashier'],[3,'Clerk'],[4,'Assistant Mgr'],[5,'Manager'],[6,'Owner'],[7,'Programmer']].map(([l,n])=>`<button class="lv-btn" style="justify-content:flex-start;" onclick="setLbossLogin(${l},'${n}')">Level ${l}: ${n}</button>`).join('')}</div>`); };
-    window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; closeModal(); saveState(); renderLbossSub(); };
+    window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; markFlag('securityLoginSwitched'); closeModal(); saveState(); renderLbossSub(); };
     function hasSec(opt, col) { return state.lbossLevel >= ((state.securityRules[opt] || {})[col] || 0); }
 
     function renderLbossSub() {
@@ -2605,9 +2708,9 @@
         </div>
         <label>Aliases (Alias_tab, comma-separated): <input id="new-plu-aliases" class="win-input" placeholder="optional alternate UPCs" style="width:100%;"/></label>
         <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;">
-          <label><input type="checkbox" id="new-t1" checked/> Tax1</label>
-          <label><input type="checkbox" id="new-fs" checked/> FoodStamp</label>
-          <label><input type="checkbox" id="new-wic"/> WIC</label>
+          <label><input type="checkbox" id="new-t1"/> Tax1 (${taxProfile().t1.name})</label>
+          <label><input type="checkbox" id="new-t2"/> Tax2 (${taxProfile().t2.name})</label>
+          <span style="color:#475569;">Basic groceries: leave both off.</span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
           <button class="win-btn win-btn-sat" onclick="saveNewPluRecord(true)">📡 Save &amp; Push Live to L-POS</button>
@@ -2616,7 +2719,7 @@
       </div>`;
     };
     window.saveNewPluRecord = function(pushNow) {
-      if (!hasSec('Items', 'modify')) { posAlert('Access Denied', 'Insufficient security level to add items.'); return; }
+      if (!hasSec('Items', 'modify')) { markFlag('securityBlockedSeen'); saveState(); posAlert('Access Denied', 'Insufficient security level to add items.'); return; }
       const plu = document.getElementById('new-plu-id').value.trim();
       const upc = document.getElementById('new-plu-upc').value.trim() || plu;
       const desc = (document.getElementById('new-plu-desc').value.trim() || ('NEW ITEM ' + plu)).toUpperCase();
@@ -2628,8 +2731,8 @@
       if (state.lbossDb.plus.some(p => p.plu === plu)) { posAlert('Duplicate PLU', `PLU ${plu} already exists.`); return; }
       const item = {
         plu, upc, desc, price: +price.toFixed(2), salePrice: null, cost: +cost.toFixed(2),
-        dept: 'Grocery', tax1: document.getElementById('new-t1').checked, tax2: false,
-        fs: document.getElementById('new-fs').checked, wic: document.getElementById('new-wic').checked,
+        dept: 'Grocery', tax1: document.getElementById('new-t1').checked, tax2: document.getElementById('new-t2').checked,
+        fs: false, wic: false,
         disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null,
         mixId: '', promo: '', stock, soldQty: 0, soldAmt: 0, aliases
       };
@@ -2642,19 +2745,20 @@
     };
     window.loadPluEdit = function(pluId) {
       const p = state.lbossDb.plus.find(x => x.plu === pluId); if (!p) return;
-      const canMod = hasSec('Items', 'modify'), margin = p.price > 0 ? (((p.price - p.cost) / p.price) * 100).toFixed(2) : '0.00';
+      const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); }
+      const margin = p.price > 0 ? (((p.price - p.cost) / p.price) * 100).toFixed(2) : '0.00';
       const posItem = state.posDb.plus.find(x => x.plu === pluId);
-      document.getElementById('plu-edit-pane').innerHTML = `<div style="display:flex; flex-direction:column; gap:6px; color:#111;"><div><strong>Item # ${p.plu}</strong> — Live on POS: <span style="background:${posItem?'#fde047':'#fecaca'}; padding:1px 6px; font-weight:700;">${posItem ? fmtMoney(posItem.price) : 'NOT DEPLOYED'}</span></div>${!canMod ? `<div style="color:#b91c1c; font-weight:700;">Security Block: Modifying Items requires Level ${state.securityRules.Items.modify}+ (current: Level ${state.lbossLevel}).</div>` : ''}<div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:8px;"><label>Description: <input id="edit-plu-desc" class="win-input" value="${p.desc}" style="width:100%;"/></label><label>UPC Barcode: <input id="edit-plu-upc" class="win-input" value="${p.upc}" style="width:100%; font-family:Consolas,monospace;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;"><label>Base Price (F3): <input id="edit-plu-price" class="win-input" value="${p.price.toFixed(2)}" style="width:100%;"/></label><label>Cost: <input id="edit-plu-cost" class="win-input" value="${p.cost.toFixed(2)}" style="width:100%;"/></label><label>Stock On Hand: <input id="edit-plu-stock" class="win-input" value="${p.stock ?? 50}" style="width:100%;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><label>LQD Min Qty: <input id="edit-plu-lqdq" class="win-input" value="${p.lqdQty || 0}" style="width:100%;"/></label><label>LQD Price: <input id="edit-plu-lqdp" class="win-input" value="${p.lqdPrice !== null ? p.lqdPrice : ''}" placeholder="blank" style="width:100%;"/></label></div><label>Aliases (Alias_tab): <input id="edit-plu-aliases" class="win-input" value="${(p.aliases || []).join(', ')}" placeholder="alternate UPC barcodes" style="width:100%;"/></label><div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;"><label><input type="checkbox" id="edit-t1" ${p.tax1?'checked':''}/> Tax1</label><label><input type="checkbox" id="edit-fs" ${p.fs?'checked':''}/> FoodStamp</label><label><input type="checkbox" id="edit-wic" ${p.wic?'checked':''}/> WIC</label><label><input type="checkbox" id="edit-nfs" ${p.notForSale?'checked':''}/> Not For Sale</label></div><div style="font-size:11.5px;">Target: <strong>PAL</strong> | Margin: <strong>${margin}%</strong> | Sold: <strong>${p.soldQty || 0}</strong> (${fmtMoney(p.soldAmt || 0)})</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" ${!canMod ? 'disabled' : ''} onclick="postPluChange('${p.plu}')">↩ Post Changes</button><button class="win-btn" onclick="switchView('lpos'); setTimeout(()=>document.getElementById('pos-scanner-input').focus(),100)">🛒 Test Scan on L-POS</button></div></div>`;
+      document.getElementById('plu-edit-pane').innerHTML = `<div style="display:flex; flex-direction:column; gap:6px; color:#111;"><div><strong>Item # ${p.plu}</strong> — Live on POS: <span style="background:${posItem?'#fde047':'#fecaca'}; padding:1px 6px; font-weight:700;">${posItem ? fmtMoney(posItem.price) : 'NOT DEPLOYED'}</span></div>${!canMod ? `<div style="color:#b91c1c; font-weight:700;">Security Block: Modifying Items requires Level ${state.securityRules.Items.modify}+ (current: Level ${state.lbossLevel}).</div>` : ''}<div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:8px;"><label>Description: <input id="edit-plu-desc" class="win-input" value="${p.desc}" style="width:100%;"/></label><label>UPC Barcode: <input id="edit-plu-upc" class="win-input" value="${p.upc}" style="width:100%; font-family:Consolas,monospace;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;"><label>Base Price (F3): <input id="edit-plu-price" class="win-input" value="${p.price.toFixed(2)}" style="width:100%;"/></label><label>Cost: <input id="edit-plu-cost" class="win-input" value="${p.cost.toFixed(2)}" style="width:100%;"/></label><label>Stock On Hand: <input id="edit-plu-stock" class="win-input" value="${p.stock ?? 50}" style="width:100%;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><label>LQD Min Qty: <input id="edit-plu-lqdq" class="win-input" value="${p.lqdQty || 0}" style="width:100%;"/></label><label>LQD Price: <input id="edit-plu-lqdp" class="win-input" value="${p.lqdPrice !== null ? p.lqdPrice : ''}" placeholder="blank" style="width:100%;"/></label></div><label>Aliases (Alias_tab): <input id="edit-plu-aliases" class="win-input" value="${(p.aliases || []).join(', ')}" placeholder="alternate UPC barcodes" style="width:100%;"/></label><div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;"><label><input type="checkbox" id="edit-t1" ${p.tax1?'checked':''}/> Tax1 (${taxProfile().t1.name})</label><label><input type="checkbox" id="edit-t2" ${p.tax2?'checked':''}/> Tax2 (${taxProfile().t2.name})</label><label><input type="checkbox" id="edit-nfs" ${p.notForSale?'checked':''}/> Not For Sale</label></div><div style="font-size:11.5px;">Target: <strong>PAL</strong> | Margin: <strong>${margin}%</strong> | Sold: <strong>${p.soldQty || 0}</strong> (${fmtMoney(p.soldAmt || 0)})</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" ${!canMod ? 'disabled' : ''} onclick="postPluChange('${p.plu}')">↩ Post Changes</button><button class="win-btn" onclick="switchView('lpos'); setTimeout(()=>document.getElementById('pos-scanner-input').focus(),100)">🛒 Test Scan on L-POS</button></div></div>`;
     };
     window.postPluChange = function(pluId) {
-      if (!hasSec('Items', 'modify')) { posAlert('Access Denied', 'Insufficient security level!'); return; }
+      if (!hasSec('Items', 'modify')) { markFlag('securityBlockedSeen'); saveState(); posAlert('Access Denied', 'Insufficient security level!'); return; }
       const p = state.lbossDb.plus.find(x => x.plu === pluId), np = parseFloat(document.getElementById('edit-plu-price').value), nc = parseFloat(document.getElementById('edit-plu-cost').value), nd = document.getElementById('edit-plu-desc').value.trim(), nu = document.getElementById('edit-plu-upc').value.trim(), nstk = parseFloat(document.getElementById('edit-plu-stock').value);
       if (isNaN(np) || np < 0) return;
       p.price = +np.toFixed(2); if (!isNaN(nc)) p.cost = +nc.toFixed(2); if (nd) p.desc = nd; if (nu) p.upc = nu; if (!isNaN(nstk)) p.stock = nstk;
       p.aliases = (document.getElementById('edit-plu-aliases').value || '').split(',').map(x => x.trim()).filter(Boolean);
       p.lqdQty = parseInt(document.getElementById('edit-plu-lqdq').value, 10) || 0;
       const lp = parseFloat(document.getElementById('edit-plu-lqdp').value); p.lqdPrice = isNaN(lp) ? null : +lp.toFixed(2);
-      p.tax1 = document.getElementById('edit-t1').checked; p.fs = document.getElementById('edit-fs').checked; p.wic = document.getElementById('edit-wic').checked; p.notForSale = document.getElementById('edit-nfs').checked;
+      p.tax1 = document.getElementById('edit-t1').checked; p.tax2 = document.getElementById('edit-t2').checked; p.notForSale = document.getElementById('edit-nfs').checked;
       if (!state.pendingDeployItems.includes(pluId)) state.pendingDeployItems.push(pluId);
       saveState(); renderLbossSub(); loadPluEdit(pluId); showToast(`Posted PLU ${pluId} — click Satellite to send to L-POS`);
     };
@@ -2699,7 +2803,7 @@
 
     function renderExecCmd(ws) { const files = [['Report_Blank.sql', 'Resets report database totals (CLEARS $100 DEMO LIMIT!)'], ['Deploy_POS_chg.sql', 'Deploys modified changes to PAL'], ['Daily_Maintenance.sql', 'Consolidates PLU sales & cleans logs'], ['Monthly_Maintenance.sql', 'Archives processed/journal files'], ['Clear_All_Orders.sql', 'Removes all orders from RPT_ITM_D'], ['Reprocess_day.sql', 'Re-processes sales SIL files']]; ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>File &gt; Execute command file (\\LBOSS\\Office)</strong><div class="win-inset" style="margin-top:8px; padding:6px;">${files.map(([f, d]) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><div><strong>${f}</strong><div style="font-size:11px; color:#475569;">${d}</div></div><button class="win-btn" onclick="executeSqlFile('${f}')">Execute</button></div>`).join('')}</div></div>`; }
     window.executeSqlFile = function(f) {
-      if (f === 'Report_Blank.sql') { state.demoSalesTotal = 0; addMailslot('@EXEC(SQL=Report_Blank) -> Report totals reset ($0.00). Now run Deploy all changes!'); saveState(); posAlert('Report_Blank.sql Executed', 'Report totals reset! Go to <strong>Tasks</strong> and click <strong>Deploy all changes</strong>.'); }
+      if (f === 'Report_Blank.sql') { if (state.flags.demoLimitHit) markFlag('reportBlankAfterLimit'); state.demoSalesTotal = 0; addMailslot('@EXEC(SQL=Report_Blank) -> Report totals reset ($0.00). Now run Deploy all changes!'); saveState(); posAlert('Report_Blank.sql Executed', 'Report totals reset! Go to <strong>Tasks</strong> and click <strong>Deploy all changes</strong>.'); }
       else if (f === 'Deploy_POS_chg.sql') deployAllChanges();
       else { addMailslot(`@EXEC(SQL=${f.replace('.sql','')}) completed.`); saveState(); posAlert('Executed', `${f} completed.`); }
       renderLbossSub();
@@ -2709,6 +2813,7 @@
       if (state.networkDown) { posAlert('Deploy Queued', 'Network is down.'); return; }
       state.posDb.plus = JSON.parse(JSON.stringify(state.lbossDb.plus)); state.posDb.ops = JSON.parse(JSON.stringify(state.lbossDb.ops)); state.posDb.clients = JSON.parse(JSON.stringify(state.lbossDb.clients)); state.posDb.cashCompulsoryTender = state.cashCompulsoryTender;
       state.pendingDeployItems = []; state.pendingPosSetupDeploy = false; addMailslot('@EXEC(SQL=Deploy_POS_chg) -> All changes deployed to PAL!');
+      if (state.flags.reportBlankAfterLimit && state.demoSalesTotal === 0) markFlag('demoResetDeployed');
       state.loLog.unshift({ file: 'Deploy_POS_chg.sql', status: 'OK', dir: 'BOSS -> PAL', time: nowTime() }); saveState(); renderLbossSub(); posAlert('Deploy All Changes', 'All changes deployed to L-POS lanes!');
     };
     function renderViewLog(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn" style="background:#dc2626; color:#fff;" onclick="setViewLogTab('U')">U (${state.urgentMsgs.length})</button><button class="win-btn" style="background:#fde047;" onclick="setViewLogTab('S')">S (Status)</button><button class="win-btn" style="background:#4ade80;" onclick="setViewLogTab('N')">N (Normal)</button><button class="win-btn" style="background:#cbd5e1;" onclick="setViewLogTab('Ck')">Ck (Check)</button><button class="win-btn" style="background:#22d3ee;" onclick="loViewIdx=(loViewIdx+1)%3; setViewLogTab('Lo')">Lo (Log ${loViewIdx+1}/3)</button></div><div id="viewlog-body" class="win-inset" style="padding:10px; min-height:280px;"></div></div>`; drawViewLogBody(); }
@@ -2751,7 +2856,7 @@
     window.editFormObj = function(idx) { const o = state.formObjects[idx]; openModal(`Object Inspector — ${o.type}`, `<div style="display:flex; flex-direction:column; gap:10px;"><label class="field-label">Text / Field<input id="fm-txt" class="lv-input" value="${o.text}"/></label><label class="field-label">Formula<input id="fm-frm" class="lv-input" value="${o.formula}"/></label><label class="field-label">Print Condition<select id="fm-cond" class="lv-select"><option ${o.cond==='All pages'?'selected':''}>All pages</option><option ${o.cond==='First page'?'selected':''}>First page</option><option ${o.cond==='Last page'?'selected':''}>Last page</option></select></label><label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" id="fm-bld" ${o.bold?'checked':''}/> Bold (BLD)</label><button class="lv-btn lv-btn-primary" onclick="saveFormObj(${idx})">Save Object</button></div>`); };
     window.saveFormObj = function(idx) { const o = state.formObjects[idx]; o.text = document.getElementById('fm-txt').value; o.formula = document.getElementById('fm-frm').value; o.cond = document.getElementById('fm-cond').value; o.bold = document.getElementById('fm-bld').checked; closeModal(); saveState(); renderLbossSub(); };
     function renderConfig(ws) { ws.innerHTML = `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px;"><div class="win-inset" style="padding:10px;"><strong>Security Tab (Levels 0–7)</strong><table class="sim-table" style="margin-top:6px;"><tr><th>Module</th><th>Access</th><th>Modify</th></tr>${Object.entries(state.securityRules).map(([k, v]) => `<tr><td>${k}</td><td><input type="number" min="0" max="7" class="win-input" value="${v.access}" style="width:50px;" onchange="setSecRule('${k}','access',this.value)"/></td><td><input type="number" min="0" max="7" class="win-input" value="${v.modify}" style="width:50px;" onchange="setSecRule('${k}','modify',this.value)"/></td></tr>`).join('')}</table><div style="font-size:11.5px; margin-top:6px;">Test via <strong>File: Login/Out</strong>!</div></div><div class="win-inset" style="padding:10px;"><strong>[TriggerDates] Cleanup &amp; Host Tab</strong><div style="margin-top:6px; line-height:1.6;"><div>DaysToKeepEachTerminal = <strong>14</strong></div><div>DaysToKeepOKLog = <strong>2</strong> | AllLOG = <strong>14</strong></div><div>DaysToKeepProcessed = <strong>92</strong> | Data = <strong>92</strong></div><div>DaysToKeepFINdata = <strong>427</strong></div><hr style="border-color:#cbd5e1;"/><div>HQ Groups: <code>S01, S02, S03</code> (NEVER <code>001</code>)</div></div></div></div>`; }
-    window.setSecRule = function(k, col, v) { state.securityRules[k][col] = parseInt(v, 10) || 0; state.securityTested = true; saveState(); showToast(`Updated ${k} ${col} to Level ${state.securityRules[k][col]}`); };
+    window.setSecRule = function(k, col, v) { state.securityRules[k][col] = parseInt(v, 10) || 0; state.securityTested = true; markFlag('securityRuleEdited'); saveState(); showToast(`Updated ${k} ${col} to Level ${state.securityRules[k][col]}`); };
 
     // ================== TOOLS TAB (CLASSIC WIN32 FRAMES) ==================
     let currentTool = 'possetup';
@@ -2761,7 +2866,7 @@
       document.querySelectorAll('#tool-tabs [data-tool]').forEach(b => b.classList.toggle('win-btn-active', b.dataset.tool === currentTool));
       const ws = document.getElementById('tool-workspace');
       if (currentTool === 'possetup') {
-        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>PosSetup.exe — Buttons, Keys &amp; Target Groups</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px;"><div class="win-frame" style="padding:10px;"><strong>Cash (101) Function Properties</strong><label style="display:block; margin:10px 0; cursor:pointer;"><input type="checkbox" ${state.cashCompulsoryTender ? 'checked' : ''} onchange="toggleCompulsoryCash(this.checked)"/> <strong>Compulsory tender (exact cash entry required)</strong></label><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" onclick="applyPosSetupFromLane()">Apply Immediately (from L-POS Bar)</button><button class="win-btn" onclick="deployAllChanges()">Deploy All Changes</button></div><hr style="border-color:#808080; margin:10px 0;"/><strong>Assign Key:</strong> <select class="win-input" onchange="state.cashShortcutKey=this.value; saveState();"><option ${state.cashShortcutKey==='F1'?'selected':''}>F1</option><option ${state.cashShortcutKey==='F12'?'selected':''}>F12</option></select></div><div class="win-frame" style="padding:10px;"><strong>PosSetup &gt; Groups (Split Scanner.pal &rarr; Scanner.001)</strong><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;"><div class="win-inset" style="padding:8px;"><strong>PAL</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups.PAL.includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('PAL','Scanner',this.checked)"/> Scanner.pal</label></div><div class="win-inset" style="padding:8px;"><strong>001 (Lane 1)</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups['001'].includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('001','Scanner',this.checked)"/> Scanner.001</label></div></div></div></div>`;
+        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>PosSetup.exe — Buttons, Keys &amp; Target Groups</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px;"><div class="win-frame" style="padding:10px;"><strong>Cash (101) Function Properties</strong><label style="display:block; margin:10px 0; cursor:pointer;"><input type="checkbox" ${state.cashCompulsoryTender ? 'checked' : ''} onchange="toggleCompulsoryCash(this.checked)"/> <strong>Compulsory tender (exact cash entry required)</strong></label><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" onclick="applyPosSetupFromLane()">Apply Immediately (from L-POS Bar)</button><button class="win-btn" onclick="deployAllChanges()">Deploy All Changes</button></div><hr style="border-color:#808080; margin:10px 0;"/><strong>[Price modify] Button Property</strong><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${!state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(false)"/> Current entry only (default)</label><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(true)"/> Update back office and deploy (server online only)</label><hr style="border-color:#808080; margin:10px 0;"/><strong>Assign Key:</strong> <select class="win-input" onchange="state.cashShortcutKey=this.value; saveState();"><option ${state.cashShortcutKey==='F1'?'selected':''}>F1</option><option ${state.cashShortcutKey==='F12'?'selected':''}>F12</option></select></div><div class="win-frame" style="padding:10px;"><strong>PosSetup &gt; Groups (Split Scanner.pal &rarr; Scanner.001)</strong><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;"><div class="win-inset" style="padding:8px;"><strong>PAL</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups.PAL.includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('PAL','Scanner',this.checked)"/> Scanner.pal</label></div><div class="win-inset" style="padding:8px;"><strong>001 (Lane 1)</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups['001'].includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('001','Scanner',this.checked)"/> Scanner.001</label></div></div></div></div>`;
       } else if (currentTool === 'scanner') {
         const r = state.scannerRules[0], s0 = r.raw.slice(0, r.keyLen), s1 = r.raw.slice(r.pluStart, r.pluStart + r.pluLen), rem = r.raw.slice(Math.max(r.keyLen, r.pluStart + r.pluLen));
         ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>Scanner Definition Table</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap:10px;"><div><div><strong>Line 1 (UPC-A Prefix Rule):</strong> <code>${r.raw}</code></div><div class="win-inset" style="padding:10px 12px; font-family:Consolas,monospace; font-size:20px; margin:8px 0;"><span style="text-decoration:underline; color:#000; font-weight:700;">${s0}</span><span style="color:#dc2626; font-weight:700;">${s1}</span><span style="color:#64748b;">${rem}</span></div><div style="display:flex; flex-wrap:wrap; gap:6px;"><button class="win-btn" style="text-decoration:underline; font-weight:700;" onclick="setScannerRuleKey()">1-Key: Mark "A0" Black</button><button class="win-btn" style="color:#dc2626; text-decoration:underline; font-weight:700;" onclick="setScannerRulePlu()">2-PLU: Mark "6489057600" Red</button><button class="win-btn ${state.scannerExtend?'win-btn-sat':''}" onclick="state.scannerExtend=!state.scannerExtend; saveState(); renderToolTab()">4-EXTEND: ${state.scannerExtend ? 'ON' : 'OFF'}</button><button class="win-btn" onclick="testScannerRule()">▶ Test Rule</button></div><div style="margin-top:10px; font-size:12px;"><strong>Line 2 (UPC-2 Meat Label):</strong> <code><span style="text-decoration:underline;">2</span><span style="color:#dc2626; font-weight:700;">054900</span><span style="color:#1d4ed8; font-weight:700;">0399</span></code></div></div><div class="win-inset" style="padding:10px;"><strong>Buttons:</strong><div>• <strong>1-Key (Black):</strong> Discard prefix</div><div>• <strong>2-PLU (Red):</strong> PLU lookup</div><div>• <strong>3-PRICE (Blue):</strong> Embedded price</div><div>• <strong>4-EXTEND:</strong> UPC-E &rarr; UPC-A</div><div id="scanner-test-out" style="margin-top:8px; font-weight:700; color:#1d4ed8;"></div></div></div>`;
@@ -2773,6 +2878,7 @@
         ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>KeyRdr.exe — PrgForm</span></div><div>Serial: <strong>405614</strong> | Tag: <strong>642</strong> | Option 1: <strong>03F4</strong> | Option 2: <strong>01FF</strong> | Key Code: <strong>165-040-0214</strong></div><div style="margin:6px 0;">PT600 RF requires PT600 + Batch/Inventory modules registered in key!</div><button class="win-btn" onclick="state.demoMode=!state.demoMode; saveState(); renderToolTab()">Toggle Demo vs Active Key</button> <button class="win-btn" onclick="posAlert('2nd Copy Warning!','Key Reader disabled (second copy)!')">Simulate 2nd KeyRdr Launch</button>`;
       }
     }
+    window.setPriceModifyOption = function(v) { state.priceModifyUpdatesBackOffice = !!v; saveState(); showToast(v ? '[Price modify] now updates the back office' : '[Price modify] changes the current entry only'); };
     window.togglePosSetupGroup = function(grp, item, on) { const arr = state.lbossDb.posSetupGroups[grp]; if (on && !arr.includes(item)) arr.push(item); if (!on) state.lbossDb.posSetupGroups[grp] = arr.filter(x => x !== item); saveState(); renderToolTab(); };
     window.toggleCompulsoryCash = function(val) { state.cashCompulsoryTender = val; state.pendingPosSetupDeploy = true; saveState(); };
     window.applyPosSetupFromLane = function() { state.posDb.cashCompulsoryTender = state.cashCompulsoryTender; state.pendingPosSetupDeploy = false; saveState(); posAlert('Applied on Lane', 'Compulsory tender updated for the next transaction!'); };
@@ -2783,8 +2889,8 @@
 
     // ================== STAGING LAB & CHECKLIST ==================
     const STAGING_GROUPS = [
-      { title: 'BOH PC (All Systems)', items: ['Windows Pro verified', 'Offline User: POS / Pass & 3 Sec Questions: 301Weston', 'Privacy OFF, Cortana Not now, startup cleaned', 'Windows Update complete + outside business hours', 'Disable Guest, UAC Never notify, Sleep Never (monitor 2h), Firewall OFF', 'Computer Name: BackOffice', 'Share data folder Everyone Full + test read/write'] },
-      { title: 'Terminals (Logi Posiflex / NCR Veloce)', items: ['Test Windows boot, Windows Update, check all USB ports', 'Logi: POS / 301Weston, Name: LANE1, LANE2...', 'NCR/Veloce: Uninstall RAL, Aloha/hello -> POS/301Weston, TERM1...', 'Workgroup matches BOH (Default or IBERTECH)', 'Run ping BackOffice & load starter/software'] },
+      { title: 'BOH PC (All Systems)', items: ['Windows Pro verified', 'Offline User: POS / Pass & 3 Sec Questions: Training123', 'Privacy OFF, Cortana Not now, startup cleaned', 'Windows Update complete + outside business hours', 'Disable Guest, UAC Never notify, Sleep Never (monitor 2h), Firewall OFF', 'Computer Name: BackOffice', 'Share data folder Everyone Full + test read/write'] },
+      { title: 'Terminals (Logi Posiflex / NCR Veloce)', items: ['Test Windows boot, Windows Update, check all USB ports', 'Logi: POS / Training123, Name: LANE1, LANE2...', 'NCR/Veloce: Uninstall RAL, Aloha/hello -> POS/Training123, TERM1...', 'Workgroup matches BOH (Default or IBERTECH)', 'Run ping BackOffice & load starter/software'] },
       { title: 'Peripherals, TeamViewer, Docs & Packing', items: ['Receipt printer (+ logo), kitchen printer, display, scanners tested', 'TeamViewer on BOH & Terminals + added to TeamViewer Acct', 'Guides on Desktop/My Docs + POS Installer Folder + Cheat Sheet', 'Switch, Router, Patch cables, RJ45->DB9 (Rcpt) & RJ45->DB25 (Kitch)', 'UPS 350VA (Term) / 650VA (BOH), POS Stickers, Paper/Ribbon, Signed Proof'] }
     ];
     window.verifyStagingLab = function() {
@@ -2792,7 +2898,7 @@
       const errs = [];
       if (bn.toLowerCase() !== 'backoffice') errs.push('BOH Computer Name must be "BackOffice".');
       if (bu.toUpperCase() !== 'POS') errs.push('Offline Username must be "POS".');
-      if (bp !== '301Weston') errs.push('Password must be "301Weston".');
+      if (bp !== 'Training123') errs.push('Password must be "Training123" (training value; the real staging password comes from your supervisor).');
       if (sh !== 'everyone') errs.push('Share must be "Everyone Full Permissions".');
       if (!fw) errs.push('Disable Firewall, Guest, UAC & Sleep.');
       if (tp === 'logi' && !/^LANE\d+$/.test(tn)) errs.push('Logi terminals must be LANE1, LANE2...');
@@ -2826,6 +2932,20 @@
 
     // ================== COMPLETE SEARCHABLE GUIDE TAB ==================
     const GUIDE_SECTIONS = [
+      {
+        id: 'g-start', title: '0. Beginner Map, Demo Logins & About This Simulator',
+        html: `
+          <p style="margin-top:0;"><strong>About this simulator:</strong> it is based on the L-POS 2.x / L-BOSS 1.6 manuals (2007). Today's LogiVision screens may look different, but the ideas (lanes, back office, Inbox/Outbox, deploy) are the same.</p>
+          <p><strong>Demo logins:</strong> Cashier <code>6</code> then [Cshr ID #] (Owner, no password) • Manager override <code>5</code> then [Managr ID#], password <code>5</code> • Accounts <code>1</code> (Logivision) and <code>3344556</code> (Joe Black) • PLUs <code>1–5, 10–12, 15, 20</code>.</p>
+          <p><strong>Store taxes:</strong> Manitoba by default. Tax 1 = GST 5%, Tax 2 = RST 7% (charged on the price before GST). Change the province in Settings.</p>
+          <ul>
+            <li><strong>L-POS keys:</strong> <code>Cshr ID #</code> sign on/off • <code>@/for</code> quantity or split price (<code>5 @/for 3 @/for 1.00 [Produce]</code>) • <code>Sub Total</code> opens the Tender Menu • <code>Error Correc</code> removes the selected line • <code>Hold &amp; Recall</code> parks a sale • <code>Price Check</code> shows a price without selling • the blue <code>L-POS</code> label opens PosSetup.</li>
+            <li><strong>L-BOSS:</strong> <code>Maintenance</code> edits items, clients and operators • the green <code>Satellite</code> sends posted item changes to the lanes • <code>Price Batches</code> run promotions (the lowest active price wins) • <code>Execute Command File</code> runs SQL files such as <code>Report_Blank.sql</code> • <code>View Log</code> (U/S/N/Ck/Lo) and <code>Polling Status</code> show communication problems.</li>
+            <li><strong>PosSetup &amp; tools:</strong> <code>Scanner Definition Table</code> strips scanner prefixes like <code>A0</code> • <code>Pos-Setup</code> sets tender options • <code>FileMaint</code> (Paradox only; close L-BOSS first), <code>FixSIL</code>, <code>KeyRdr</code>.</li>
+            <li><strong>Trainer tools</strong> (sidebar): network up/down, demo licence, test fault. These stand in for real causes such as a cable unplugged or a licence key missing.</li>
+          </ul>
+          <p style="margin-bottom:0;"><button class="lv-btn lv-btn-sm" onclick="startGuidedTour(0, 'full')">Take the full software tour (10 stops)</button></p>`
+      },
       {
         id: 'g-arch', title: '1. Overview, Requirements & Databases',
         html: `
@@ -2863,10 +2983,11 @@
       {
         id: 'g-staging', title: '3. POS Staging Procedure (BOH, Terminals & Gear)',
         html: `
+          <p style="background:var(--surface-2); border-left:3px solid var(--warn, #d97706); padding:6px 10px; font-size:12.5px;"><strong>Note:</strong> <code>Training123</code> is a made-up training password. Get the real staging password from your supervisor; never write it in shared files.</p>
           <ul>
-            <li><strong>BOH PC:</strong> Windows Pro; Offline User <code>POS</code> / Password &amp; 3 Security Questions <code>"301Weston"</code>; Privacy OFF; Cortana Not now; disable startup shortcuts; Windows Update + outside business hours; Guest OFF; UAC Never notify; Sleep Never (monitor 2h); Firewall OFF; Computer Name <code>BackOffice</code>; Share data folder <code>Everyone full permissions</code>; test read/write from lanes.</li>
-            <li><strong>Logi Terminals (Posiflex):</strong> Unbox, test boot, Windows Update, check all USB ports; Offline User <code>POS</code> / <code>"301Weston"</code>; Privacy OFF; Cortana Not now; Computer Name <code>LANE1, LANE2, LANE3...</code>; default workgroup; <code>ping BackOffice</code>; load starter &amp; L-POS.</li>
-            <li><strong>NCR / Veloce / Aloha:</strong> Uninstall RAL; default <code>Aloha / "hello"</code> &rarr; create <code>POS / "301Weston"</code>; Name <code>TERM1, TERM2...</code>; Aloha workgroup = <code>IBERTECH</code>; install latest RAL (test/nothing more).</li>
+            <li><strong>BOH PC:</strong> Windows Pro; Offline User <code>POS</code> / Password &amp; 3 Security Questions <code>"Training123"</code>; Privacy OFF; Cortana Not now; disable startup shortcuts; Windows Update + outside business hours; Guest OFF; UAC Never notify; Sleep Never (monitor 2h); Firewall OFF; Computer Name <code>BackOffice</code>; Share data folder <code>Everyone full permissions</code>; test read/write from lanes.</li>
+            <li><strong>Logi Terminals (Posiflex):</strong> Unbox, test boot, Windows Update, check all USB ports; Offline User <code>POS</code> / <code>"Training123"</code>; Privacy OFF; Cortana Not now; Computer Name <code>LANE1, LANE2, LANE3...</code>; default workgroup; <code>ping BackOffice</code>; load starter &amp; L-POS.</li>
+            <li><strong>NCR / Veloce / Aloha:</strong> Uninstall RAL; default <code>Aloha / "hello"</code> &rarr; create <code>POS / "Training123"</code>; Name <code>TERM1, TERM2...</code>; Aloha workgroup = <code>IBERTECH</code>; install latest RAL (test/nothing more).</li>
             <li><strong>Peripherals, Support &amp; Docs:</strong> Receipt printer (+ logo), kitchen printer, customer display, scanners &rarr; print sample receipts &amp; chits; TeamViewer on BOH &amp; lanes + add to TeamViewer account; guides on Desktop/My Docs; <code>POS Installer Folder</code> in My Docs; Customer Cheat Sheet.</li>
             <li><strong>Equipment Checklist:</strong> Switch, Router, Patch cables, <code>RJ45-to-DB9</code> (Receipt), <code>RJ45-to-DB25</code> (Kitchen), Access Point, UPS (<code>350va</code> Terminals / <code>650va</code> BOH), Office printer, Monitor(s), Keyboard, POS Stickers, Paper/ribbon, signed Proof of Install.</li>
           </ul>`
@@ -2942,7 +3063,7 @@
       }
     ];
 
-    const QUICK_GUIDE_CHIPS = ['Report_Blank', '301Weston', 'Archive bit', 'A06489057600', 'PAL', '@EXEC', 'Clk_tab', 'FileMaint'];
+    const QUICK_GUIDE_CHIPS = ['Report_Blank', 'Staging', 'Archive bit', 'A06489057600', 'PAL', '@EXEC', 'Clk_tab', 'FileMaint'];
 
     function renderGuide() {
       const toc = document.getElementById('guide-toc');
@@ -2985,15 +3106,15 @@
       { id: 'm1', title: '1. Sign In & Split-Tender Sale', go: ['lpos', null], desc: 'In L-POS: type 6 -> [Cshr ID #], ring PLU 3 + PLU 1, press [Sub Total], pay $3 [Cash] then [MC Visa].', check: () => state.ejLog.some(e => e.items.filter(x=>x.type==='tender').length >= 2) },
       { id: 'm2', title: '2. Split Price & Hold/Recall', go: ['lpos', null], desc: 'Use 5 [@/for] 3 [@/for] 1.00 [Produce] ($1.67), then press [Hold & Recall] to suspend & recall.', check: () => pos.holdSeq > 1 && pos.receipt.some(r => r.desc.includes('5 @ 3')) },
       { id: 'm3', title: '3. Update Price via Satellite', go: ['lboss', 'maint'], desc: 'In L-BOSS Maintenance > PLU: change PLU 10 price, click Post Changes, then click Satellite Push.', check: () => (state.posDb.plus.find(p=>p.plu==='10')||{}).price !== 7.59 },
-      { id: 'm4', title: '4. Hit $100 Demo Limit & Reset', go: ['lboss', 'exec'], desc: 'Ring > $100 total in Demo Mode, then execute Report_Blank.sql in L-BOSS.', check: () => state.demoSalesTotal === 0 && state.mailslotLog.some(l => l.includes('Report_Blank')) },
+      { id: 'm4', title: '4. Hit $100 Demo Limit & Reset', go: ['lboss', 'exec'], desc: 'Demo/training installs only. In Trainer tools, switch the licence to Demo. Ring sales past $100 until one is blocked, then run Report_Blank.sql in L-BOSS and Tasks > Deploy all changes.', check: () => !!(state.flags.demoLimitHit && state.flags.reportBlankAfterLimit && state.flags.demoResetDeployed) },
       { id: 'm5', title: '5. Scanner Rule (A06489057600)', go: ['tools', 'scanner'], desc: 'In PosSetup & Tools > Scanner Table, mark A0 (1-Key) + 6489057600 (2-PLU), then click "Raw A06489057600" in L-POS.', check: () => state.scannerRules[0].keyLen === 2 && state.scannerRules[0].pluLen === 10 && (pos.receipt.some(r => r.plu === '6489057600') || state.ejLog.some(e => e.items.some(i => i.plu === '6489057600'))) },
       { id: 'm6', title: '6. Pos-Setup Compulsory Cash', go: ['tools', 'possetup'], desc: 'In PosSetup & Tools > Pos-Setup, enable Compulsory tender on Cash (101) & click Apply Immediately.', check: () => state.posDb.cashCompulsoryTender === true },
-      { id: 'm7', title: '7. Offline Recovery & Polling', go: ['lboss', 'polling'], desc: 'Toggle Network DOWN, ring a sale (watch Outbox & Ck), restore Network & click Communicate Now in Polling.', check: () => state.pollingLog.some(l => l.includes('absorbed')) },
-      { id: 'm8', title: '8. Pass Staging Lab Verification', go: ['staging', null], desc: 'In Staging Lab, enter BackOffice / POS / 301Weston / LANE1 and pass the ping & share check.', check: () => state.stagingVerified === true },
+      { id: 'm7', title: '7. Offline Recovery & Polling', go: ['lboss', 'polling'], desc: 'In Trainer tools, turn the network DOWN, ring a sale (watch Outbox & Ck), restore the network & click Communicate Now in Polling.', check: () => !!state.flags.offlineSaleRecovered },
+      { id: 'm8', title: '8. Pass Staging Lab Verification', go: ['staging', null], desc: 'In Staging Lab, enter BackOffice / POS / Training123 / LANE1 and pass the ping & share check.', check: () => state.stagingVerified === true },
       { id: 'm9', title: '9. Overlapping Batch (Best Price)', go: ['lboss', 'batches'], desc: 'In L-BOSS Price Batches, add a promo batch on PLU 1 (e.g. $1.99) and apply Best Price to POS.', check: () => state.batchBestPriceApplied === true },
       { id: 'm10', title: '10. Import CSV & Clear Archive Bit', go: ['lboss', 'impexp'], desc: 'In L-BOSS Import / Export, drop MyPLU.csv into \\Inbox, uncheck Archive Bit, and import PLU 99.', check: () => state.importedOk === true },
-      { id: 'm11', title: '11. Drawer Pickup / Loan / Swap', go: ['lpos', null], desc: 'On L-POS Tender Menu, perform a [Pickup], [Loan], [Check Cash], or [Media Swap].', check: () => state.drawerOpsDone === true },
-      { id: 'm12', title: '12. Security Rules & Login Test', go: ['lboss', 'config'], desc: 'In L-BOSS Security & Host, edit a Security level and switch login via Login / User.', check: () => state.securityTested === true }
+      { id: 'm11', title: '11. Drawer Pickup / Loan / Swap', go: ['lpos', null], desc: 'On the L-POS Tender Menu, do a [Pickup] or [Loan] with an amount (press the key, type the amount, press [Cash], press the key again), or a [Check Cash] or [Media Swap].', check: () => !!state.flags.drawerOpWithAmount },
+      { id: 'm12', title: '12. Security Rules & Login Test', go: ['lboss', 'config'], desc: 'In L-BOSS Security & Host, raise a Security level (e.g. Items Modify to 5), log in as a lower user via Login / User, and confirm you are blocked from changing an item.', check: () => !!(state.flags.securityRuleEdited && state.flags.securityLoginSwitched && state.flags.securityBlockedSeen) }
     ];
 
     window.jumpToMissionTarget = function(viewName, subName) {
@@ -3010,7 +3131,7 @@
       return `<div class="mission-card ${ok ? 'done' : ''}">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <strong style="font-size:13px; color:${ok ? 'var(--ok)' : 'var(--text)'};">${m.title}</strong>
-          <span class="badge ${ok ? 'badge-ok' : 'badge-blue'}">${ok ? 'Done' : 'Pending'}</span>
+          <span class="badge ${ok ? 'badge-ok' : 'badge-blue'}">${ok ? '✓ Done' : '○ Pending'}</span>
         </div>
         <div style="font-size:12px; color:var(--text-2);">${m.desc}</div>
         <div style="margin-top:2px;"><button class="lv-btn lv-btn-sm" onclick="${goCall}">Open Screen →</button></div>
@@ -3026,20 +3147,40 @@
         else if (!nextM) nextM = m;
       });
       const pct = Math.round((done / MISSIONS.length) * 100) + '%';
-      document.getElementById('mission-count').textContent = `${done}/${MISSIONS.length}`;
-      document.getElementById('nav-mission-badge').textContent = `${done}/${MISSIONS.length}`;
-      document.getElementById('mission-progress-txt').textContent = `${done} / ${MISSIONS.length} Completed`;
-      document.getElementById('missions-view-badge').textContent = `${done} / ${MISSIONS.length} Done`;
-      document.getElementById('home-mission-progress').textContent = `${done} / ${MISSIONS.length} Missions`;
-      document.getElementById('home-progress-bar').style.width = pct;
-      document.getElementById('next-mission-txt').textContent = nextM ? `Next: ${nextM.title}` : 'All 12 Missions Complete!';
+      const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setText('nav-mission-badge', `${done}/${MISSIONS.length}`);
+      setText('mission-progress-txt', `${done} / ${MISSIONS.length} Completed`);
+      setText('missions-view-badge', `${done} / ${MISSIONS.length} Done`);
+      setText('home-mission-progress', `${done} / ${MISSIONS.length} missions`);
+      setText('next-mission-txt', nextM ? `Next: ${nextM.title}` : 'All 12 Missions Complete!');
+      const bar = document.getElementById('home-progress-bar'); if (bar) bar.style.width = pct;
+      renderHomeContinue(nextM, done);
 
       const html = MISSIONS.map(renderMissionCard).join('');
       document.getElementById('missions-list').innerHTML = html;
       document.getElementById('missions-full-grid').innerHTML = html;
     }
 
+    // Home "Continue" card: one clear next step (missions until the lesson player arrives in Phase 1).
+    function renderHomeContinue(nextM, done) {
+      const box = document.getElementById('home-continue'); if (!box) return;
+      const who = state.learner && state.learner.name ? `, ${escHtml(state.learner.name)}` : '';
+      if (!nextM) { box.innerHTML = `<div class="continue-kicker">All ${MISSIONS.length} missions done${who}</div><h2 class="continue-title">Great work. Keep practising in the store.</h2><div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="switchView('lpos')">Open the register</button></div>`; return; }
+      const [gv, gs] = nextM.go;
+      box.innerHTML = `<div class="continue-kicker">${done === 0 ? `Start here${who}` : `Welcome back${who}`} · Mission ${MISSIONS.indexOf(nextM) + 1} of ${MISSIONS.length}</div>
+        <h2 class="continue-title">${escHtml(nextM.title.replace(/^\d+\.\s*/, ''))}</h2>
+        <p class="continue-desc">${nextM.desc}</p>
+        <div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="jumpToMissionTarget('${gv}', ${gs ? `'${gs}'` : 'null'})">Continue →</button><button class="lv-btn" onclick="switchView('missions')">See all missions</button></div>`;
+    }
+
     // ================== BEGINNER INTERACTIVE SOFTWARE TOUR ==================
+    // Three-stop orientation shown after the Welcome screen. It stays on Home and only points at things.
+    const ORIENTATION_STEPS = [
+      { title: '1. Your next step', view: 'home', target: '#home-continue', body: 'This card always shows what to do next. Press <strong>Continue</strong> to open the right screen for your current mission.' },
+      { title: '2. The store you practise on', view: 'home', target: '#nav-simulators', body: '<strong>L-POS</strong> is the register (front end). <strong>L-BOSS</strong> is the back office. <strong>PosSetup &amp; Tools</strong> configures them. They are one store: changes in L-BOSS reach the register when you send them.' },
+      { title: '3. Stuck?', view: 'home', target: '.sidebar-footer', body: '<strong>Guide</strong> has demo logins and every key explained. <strong>Settings</strong> has the province, theme and <strong>Reset store</strong>, which puts the store back to normal without losing your progress.' }
+    ];
+    let tourSteps = null;
     const TOUR_STEPS = [
       {
         title: '1. Left Navigation Sidebar',
@@ -3047,9 +3188,9 @@
         body: 'Everything is grouped by how stores work:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Start Here:</strong> Overview &amp; beginner button map.</li><li><strong>Complete Guide:</strong> Search anything across all 3 manuals.</li><li><strong>L-POS Register:</strong> Front-end cashier checkout terminal.</li><li><strong>L-BOSS Back Office:</strong> Server database, reports, batches &amp; logs.</li><li><strong>PosSetup &amp; Tools / Staging Lab / Missions:</strong> Config, store staging &amp; auto-graded exercises.</li></ul>'
       },
       {
-        title: '2. Hardware Key & Network Simulator Switches',
-        view: 'home', target: '.lab-toggles',
-        body: 'These two switches at the bottom-left control live lab conditions:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Demo Mode ($0/$100) / Sentinel Key:</strong> In Demo Mode, sales halt at $100 until you run <code>Report_Blank.sql</code> in L-BOSS.</li><li><strong>Network Online / DOWN:</strong> Click to simulate a server crash! L-POS will keep selling offline and queue receipts in its <code>Outbox</code>.</li></ul>'
+        title: '2. Trainer Tools (Network, Licence, Faults)',
+        view: 'home', target: '#btn-trainer',
+        body: 'The dashed <strong>Trainer</strong> button opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
       },
       {
         title: '3. Barcode Reader & Visual Barcode Shelf',
@@ -3088,8 +3229,8 @@
       },
       {
         title: '10. Staging Lab, Complete Guide & 12 Missions',
-        view: 'home', target: '#btn-toggle-missions',
-        body: 'You are ready to practice:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Staging Lab:</strong> Test <code>BackOffice</code> / <code>POS</code> / <code>301Weston</code> / <code>LANE1</code> + complete the install checklist.</li><li><strong>Complete Guide:</strong> Search any command, database table, or keyboard shortcut.</li><li><strong>12 Missions:</strong> Click <strong>Missions (0/12)</strong> in the top bar anytime—every step auto-grades as you practice!</li></ul>'
+        view: 'home', target: '#active-mission-pill',
+        body: 'You are ready to practice:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Staging Lab:</strong> Test <code>BackOffice</code> / <code>POS</code> / <code>Training123</code> / <code>LANE1</code> + complete the install checklist.</li><li><strong>Complete Guide:</strong> Search any command, database table, or keyboard shortcut.</li><li><strong>12 Missions:</strong> Click <strong>Missions (0/12)</strong> in the top bar anytime—every step auto-grades as you practice!</li></ul>'
       }
     ];
 
@@ -3097,13 +3238,14 @@
     function clearTourSpotlight() {
       document.querySelectorAll('.tour-spotlight').forEach(el => el.classList.remove('tour-spotlight'));
     }
-    window.startGuidedTour = function(stepIndex) {
+    window.startGuidedTour = function(stepIndex, which) {
+      tourSteps = which === 'full' ? TOUR_STEPS : ORIENTATION_STEPS;
       tourIdx = typeof stepIndex === 'number' ? stepIndex : 0;
       renderTourStep();
     };
     window.stepGuidedTour = function(delta) {
       const next = tourIdx + delta;
-      if (next >= TOUR_STEPS.length) { closeGuidedTour(true); return; }
+      if (next >= tourSteps.length) { closeGuidedTour(true); return; }
       if (next < 0) return;
       tourIdx = next;
       renderTourStep();
@@ -3114,21 +3256,22 @@
       document.getElementById('tour-card').classList.add('hidden');
       state.tourDone = true;
       saveState();
-      if (completed) showToast('Guided Tour complete — try Mission 1 whenever ready!');
+      if (completed) showToast(tourSteps === TOUR_STEPS ? 'Tour complete.' : 'You are ready. Press Continue to start.');
+      if (tourSteps !== TOUR_STEPS) switchView('home');
     };
     function renderTourStep() {
       clearTourSpotlight();
-      const s = TOUR_STEPS[tourIdx];
+      const s = tourSteps[tourIdx];
       if (!s) return;
       switchView(s.view);
       if (s.view === 'lboss' && s.sub) lbossSub(s.sub);
       if (s.view === 'tools' && s.tool) toolTab(s.tool);
 
-      document.getElementById('tour-step-badge').textContent = `Step ${tourIdx + 1} / ${TOUR_STEPS.length}`;
+      document.getElementById('tour-step-badge').textContent = `Step ${tourIdx + 1} / ${tourSteps.length}`;
       document.getElementById('tour-title').textContent = s.title;
       document.getElementById('tour-body').innerHTML = s.body;
       document.getElementById('tour-prev-btn').disabled = tourIdx === 0;
-      document.getElementById('tour-next-btn').textContent = tourIdx === TOUR_STEPS.length - 1 ? 'Finish Tour ✓' : 'Next →';
+      document.getElementById('tour-next-btn').textContent = tourIdx === tourSteps.length - 1 ? 'Finish ✓' : 'Next →';
       document.getElementById('tour-card').classList.remove('hidden');
 
       setTimeout(() => {
@@ -3140,12 +3283,37 @@
       }, 60);
     }
 
+    // ================== STARTUP: Welcome (first run) then a 3-stop orientation ==================
+    function isWelcomeOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Welcome'; }
+    window.showWelcome = function() {
+      openModal('Welcome', `<div style="display:flex; flex-direction:column; gap:12px;">
+        <p style="margin:0; font-size:14px; line-height:1.5;">This trainer helps you become familiar with <strong>LogiVision</strong>: the <strong>L-POS</strong> register (front end) and the <strong>L-BOSS</strong> back office. Plan on about one module a week during your practicum.</p>
+        <label class="field-label">Your name (shown on your progress report)<input id="wel-name" class="lv-input" placeholder="First and last name" onkeydown="if(event.key==='Enter'){event.preventDefault();finishWelcome();}"/></label>
+        <fieldset style="border:1px solid var(--border); border-radius:8px; padding:8px 12px;"><legend style="font-size:12.5px; font-weight:700; padding:0 4px;">Track</legend>
+          <label style="display:block; font-size:13px; margin:4px 0;"><input type="radio" name="wel-track" value="core" checked/> Core: register, back office, staging and basic troubleshooting</label>
+          <label style="display:block; font-size:13px; margin:4px 0;"><input type="radio" name="wel-track" value="core+support"/> Core + support stretch: adds communication and log troubleshooting</label>
+        </fieldset>
+        <div style="font-size:12.5px; color:var(--muted);">Store taxes are set for <strong>Manitoba</strong> (GST 5% + RST 7%). You can change this later in Settings.</div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;"><button class="lv-btn lv-btn-primary" onclick="finishWelcome()">Start →</button></div>
+      </div>`);
+    };
+    window.finishWelcome = function() {
+      const track = (document.querySelector('input[name="wel-track"]:checked') || {}).value || 'core';
+      state.learner = { name: document.getElementById('wel-name').value.trim(), track, theme: 'dark', startedAt: new Date().toISOString().slice(0, 10) };
+      closeModal(); saveState(); evaluateMissions();
+      startGuidedTour(0);
+    };
+    // Called when the desktop wrapper's saved progress arrives after startup.
+    function refreshLearnerUi() {
+      applyTheme();
+      if (state.learner && isWelcomeOpen()) closeModal();
+      if (state.learner) { const l = state.learner; l.lastVisit = new Date().toISOString().slice(0, 10); }
+    }
     renderPosButtons();
     renderLposAll();
     evaluateMissions();
-    if (!state.tourDone) {
-      setTimeout(() => startGuidedTour(0), 250);
-    }
+    applyTheme();
+    if (!state.learner) setTimeout(() => { if (!state.learner) showWelcome(); }, HAS_HOST_API ? 600 : 150);
   </script>
 </body>
 </html>

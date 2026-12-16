@@ -1,7 +1,7 @@
 // ================== STAGING LAB & CHECKLIST ==================
 const STAGING_GROUPS = [
-  { title: 'BOH PC (All Systems)', items: ['Windows Pro verified', 'Offline User: POS / Pass & 3 Sec Questions: 301Weston', 'Privacy OFF, Cortana Not now, startup cleaned', 'Windows Update complete + outside business hours', 'Disable Guest, UAC Never notify, Sleep Never (monitor 2h), Firewall OFF', 'Computer Name: BackOffice', 'Share data folder Everyone Full + test read/write'] },
-  { title: 'Terminals (Logi Posiflex / NCR Veloce)', items: ['Test Windows boot, Windows Update, check all USB ports', 'Logi: POS / 301Weston, Name: LANE1, LANE2...', 'NCR/Veloce: Uninstall RAL, Aloha/hello -> POS/301Weston, TERM1...', 'Workgroup matches BOH (Default or IBERTECH)', 'Run ping BackOffice & load starter/software'] },
+  { title: 'BOH PC (All Systems)', items: ['Windows Pro verified', 'Offline User: POS / Pass & 3 Sec Questions: Training123', 'Privacy OFF, Cortana Not now, startup cleaned', 'Windows Update complete + outside business hours', 'Disable Guest, UAC Never notify, Sleep Never (monitor 2h), Firewall OFF', 'Computer Name: BackOffice', 'Share data folder Everyone Full + test read/write'] },
+  { title: 'Terminals (Logi Posiflex / NCR Veloce)', items: ['Test Windows boot, Windows Update, check all USB ports', 'Logi: POS / Training123, Name: LANE1, LANE2...', 'NCR/Veloce: Uninstall RAL, Aloha/hello -> POS/Training123, TERM1...', 'Workgroup matches BOH (Default or IBERTECH)', 'Run ping BackOffice & load starter/software'] },
   { title: 'Peripherals, TeamViewer, Docs & Packing', items: ['Receipt printer (+ logo), kitchen printer, display, scanners tested', 'TeamViewer on BOH & Terminals + added to TeamViewer Acct', 'Guides on Desktop/My Docs + POS Installer Folder + Cheat Sheet', 'Switch, Router, Patch cables, RJ45->DB9 (Rcpt) & RJ45->DB25 (Kitch)', 'UPS 350VA (Term) / 650VA (BOH), POS Stickers, Paper/Ribbon, Signed Proof'] }
 ];
 window.verifyStagingLab = function() {
@@ -9,7 +9,7 @@ window.verifyStagingLab = function() {
   const errs = [];
   if (bn.toLowerCase() !== 'backoffice') errs.push('BOH Computer Name must be "BackOffice".');
   if (bu.toUpperCase() !== 'POS') errs.push('Offline Username must be "POS".');
-  if (bp !== '301Weston') errs.push('Password must be "301Weston".');
+  if (bp !== 'Training123') errs.push('Password must be "Training123" (training value; the real staging password comes from your supervisor).');
   if (sh !== 'everyone') errs.push('Share must be "Everyone Full Permissions".');
   if (!fw) errs.push('Disable Firewall, Guest, UAC & Sleep.');
   if (tp === 'logi' && !/^LANE\d+$/.test(tn)) errs.push('Logi terminals must be LANE1, LANE2...');

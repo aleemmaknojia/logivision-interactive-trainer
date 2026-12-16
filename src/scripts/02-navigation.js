@@ -1,11 +1,11 @@
 // ================== NAVIGATION ==================
 const VIEW_META = {
-  home: ['Start Here', 'Practicum orientation, architecture overview, and quick launch'],
+  home: ['Home', 'Your next step and progress'],
   lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
   lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
   tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
   staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
-  guide: ['Complete Reference Guide', 'Everything from all 3 manuals with instant search highlighting'],
+  guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
   missions: ['12 Practicum Missions', 'Guided hands-on tasks verified automatically against the live simulator']
 };
 
@@ -61,18 +61,68 @@ window.openPosShortcutsModal = function() {
 };
 
 document.getElementById('btn-mobile-nav').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
-document.getElementById('chip-key').addEventListener('click', () => { state.demoMode = !state.demoMode; addMailslot(state.demoMode ? 'KeyRdr: Switched to DEMO mode ($100 limit)' : 'KeyRdr: Sentinel Hardware Key ACTIVE'); saveState(); showToast(state.demoMode ? 'Switched to Demo Mode ($100 limit)' : 'Sentinel Hardware Key Active'); });
+// ---------- Trainer tools: fault switches that stand in for real causes ----------
+window.toggleDemoKey = function() { state.demoMode = !state.demoMode; addMailslot(state.demoMode ? 'KeyRdr: Switched to DEMO mode ($100 limit)' : 'KeyRdr: Sentinel Hardware Key ACTIVE'); saveState(); showToast(state.demoMode ? 'Licence: Demo ($100 limit)' : 'Licence: Sentinel hardware key'); if (trainerOpen()) openTrainerTools(); };
 let autoPollHoldUntil = 0;
-document.getElementById('chip-net').addEventListener('click', () => {
+function trainerOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Trainer tools'; }
+window.openTrainerTools = function() {
+  const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div style="font-size:12px; color:var(--muted);">Real cause: ${real}</div></div>${btn}</div>`;
+  openModal('Trainer tools', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
+    ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
+    ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
+    ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
+    ${row('Test fault', 'a bad import file in the back office Inbox', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Inject import error</button>`)}`);
+};
+window.toggleNetwork = function() {
   state.networkDown = !state.networkDown;
   if (!state.networkDown && state.posOutbox.length > 0) autoPollHoldUntil = Date.now() + 20000;
   addMailslot(state.networkDown ? 'Network LINK LOST to BackOffice' : 'Network LINK RESTORED to BackOffice');
   saveState(); renderLposAll();
   if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
   showToast(state.networkDown ? 'Simulated BOH Network DOWN' : (state.posOutbox.length ? 'BOH Network Restored — Outbox waiting for Polling' : 'BOH Network Restored'));
-});
-document.getElementById('btn-toggle-missions').addEventListener('click', () => toggleMissionsDrawer());
-document.getElementById('btn-theme').addEventListener('click', () => { document.body.classList.toggle('light-theme'); showToast(document.body.classList.contains('light-theme') ? 'Light theme enabled' : 'Dark theme enabled'); });
+  if (trainerOpen()) openTrainerTools();
+};
+
+// ---------- Settings: learner, province, theme, resets ----------
+function applyTheme() { document.body.classList.toggle('light-theme', !!(state.learner && state.learner.theme === 'light')); }
+window.openSettings = function() {
+  const l = state.learner || {};
+  const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}: ${p.t1.name} ${(p.t1.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%${p.t2.rate ? ` + ${p.t2.name} ${(p.t2.rate * 100).toFixed(3).replace(/\.?0+$/, '')}%` : ''}</option>`).join('');
+  openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
+    <label class="field-label">Your name (for the supervisor report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
+    <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
+    <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
+    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
+    <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;"/>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span style="font-size:12px; color:var(--muted);">Store back to normal; keeps your progress.</span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span style="font-size:12px; color:var(--muted);">Also deletes your name and mission progress.</span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button>
+    </div>
+  </div>`);
+};
+window.saveSettings = function() {
+  state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), theme: document.getElementById('set-theme').value });
+  state.taxProvince = document.getElementById('set-prov').value;
+  closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
+};
+function resetStoreData() {
+  const keep = { learner: state.learner, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
+  state = createInitialState(); Object.assign(state, keep);
+  pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
+  saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
+}
+window.confirmResetStore = function() {
+  openModal('Reset store?', `<p style="margin-top:0;">The register, back office and tools go back to their starting data. Your name and mission progress are kept.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
+};
+window.confirmResetEverything = function(step) {
+  if (step === 1) { openModal('Reset everything?', `<p style="margin-top:0;">This deletes your name and <strong>all mission progress</strong>, and resets the store.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
+  openModal('Are you sure?', `<p style="margin-top:0;">Your progress cannot be recovered after this.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Keep my progress</button><button class="lv-btn lv-btn-danger" onclick="closeModal(); state = createInitialState(); resetStoreData(); applyTheme(); showWelcome();">Delete everything</button></div>`);
+};
 document.getElementById('btn-about').addEventListener('click', () => {
   openModal('About LogiVision Training Studio', `
     <div style="display:flex; flex-direction:column; gap:10px;">
@@ -91,23 +141,15 @@ document.getElementById('btn-about').addEventListener('click', () => {
     </div>
   `);
 });
-document.getElementById('btn-reset-sim').addEventListener('click', () => {
-  if (confirm('Reset the entire L-POS & L-BOSS lab back to initial Demo defaults?')) {
-    state = createInitialState(); pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.drawerMode = null;
-    saveState(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
-    showToast('Lab reset to defaults');
-  }
-});
+document.getElementById('btn-reset-sim').addEventListener('click', () => confirmResetStore());
 
 function refreshGlobalChrome() {
-  const keyDot = document.getElementById('dot-key'), keyTxt = document.getElementById('txt-key');
-  if (state.demoMode) {
-    const hit = state.demoSalesTotal >= 100;
-    keyDot.className = 'dot ' + (hit ? 'dot-err' : 'dot-warn');
-    keyTxt.textContent = hit ? `LIMIT HIT (${fmtMoney(state.demoSalesTotal)}/$100)` : `Demo: ${fmtMoney(state.demoSalesTotal)} / $100`;
-  } else { keyDot.className = 'dot dot-ok'; keyTxt.textContent = 'Sentinel Key Active'; }
-  document.getElementById('dot-net').className = 'dot ' + (state.networkDown ? 'dot-err' : 'dot-ok');
-  document.getElementById('txt-net').textContent = state.networkDown ? 'Network: DOWN' : 'Network: Online';
+  const faults = [];
+  if (state.networkDown) faults.push('Network DOWN');
+  if (state.demoMode) faults.push(state.demoSalesTotal >= 100 ? 'Demo limit hit' : `Demo ${fmtMoney(state.demoSalesTotal)}/$100`);
+  if (!state.lbossOpen) faults.push('L-BOSS closed');
+  const trainerTxt = document.getElementById('txt-trainer');
+  if (trainerTxt) trainerTxt.textContent = faults.length ? '⚠ ' + faults.join(' · ') : 'Store normal';
   document.getElementById('lpos-serial').textContent = state.demoMode ? 'demo' : '405614';
   document.getElementById('lpos-inv').textContent = state.invoiceNum;
   document.getElementById('lpos-cashier').textContent = pos.cashier ? `${pos.cashier.name} (${pos.cashier.id})` : 'NOT SIGNED IN';
@@ -136,7 +178,6 @@ function refreshGlobalChrome() {
   openBadge.textContent = state.lbossOpen ? 'Running' : 'CLOSED';
   openBadge.style.background = state.lbossOpen ? '#16a34a' : '#dc2626';
   openBadge.style.borderColor = state.lbossOpen ? '#bbf7d0' : '#fecaca';
-  document.getElementById('btn-toggle-lboss-run').textContent = state.lbossOpen ? 'Close L-BOSS (for FileMaint)' : 'Re-Launch L-BOSS';
   document.getElementById('warn-urgent').classList.toggle('hidden', state.urgentMsgs.length === 0);
   document.getElementById('warn-unproc').classList.toggle('hidden', state.unprocessed.length === 0);
 }

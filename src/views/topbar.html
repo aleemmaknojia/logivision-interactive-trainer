@@ -2,20 +2,18 @@
   <div class="topbar-left">
     <button class="mobile-menu-btn" id="btn-mobile-nav" title="Menu">☰</button>
     <div style="min-width:0;">
-      <div class="page-title" id="page-title">Start Here</div>
-      <div class="page-subtitle" id="page-subtitle">Practicum orientation, architecture overview, and quick launch</div>
+      <div class="page-title" id="page-title">Home</div>
+      <div class="page-subtitle" id="page-subtitle">Your next step and progress</div>
     </div>
   </div>
   <div class="topbar-right">
-    <button class="lv-btn lv-btn-sm lv-btn-primary" id="btn-start-tour" onclick="startGuidedTour(0)" title="Interactive Beginner Walkthrough showing what every tab and button does">? Beginner Tour</button>
     <button class="next-mission-pill" id="comms-pill" title="Live Outbox / Inbox sync status between L-POS and L-BOSS (click to inspect Polling)" onclick="switchView('lboss'); lbossSub('polling');">
-      <span class="dot dot-ok" id="comms-dot"></span>
+      <span class="dot dot-ok" id="comms-dot" aria-hidden="true"></span>
       <span id="comms-txt">Live Sync: Out 0 • In 0</span>
     </button>
-    <button class="next-mission-pill" id="active-mission-pill" onclick="toggleMissionsDrawer(true)">
-      <span class="dot dot-warn"></span>
+    <button class="next-mission-pill" id="active-mission-pill" onclick="toggleMissionsDrawer(true)" title="Open the missions list">
+      <span class="dot dot-warn" aria-hidden="true"></span>
       <span id="next-mission-txt">Next: Mission 1</span>
     </button>
-    <button class="lv-btn lv-btn-sm" id="btn-toggle-missions">Missions (<span id="mission-count">0/12</span>)</button>
   </div>
 </header>

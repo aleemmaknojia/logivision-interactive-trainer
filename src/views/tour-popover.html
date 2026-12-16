@@ -1,8 +1,8 @@
 <!-- INTERACTIVE BEGINNER TOUR POPOVER -->
-<div id="tour-card" class="tour-card hidden">
+<div id="tour-card" class="tour-card hidden" role="dialog" aria-labelledby="tour-title" aria-live="polite">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
     <span class="badge badge-blue" id="tour-step-badge">Step 1 / 10</span>
-    <button class="lv-btn lv-btn-sm" onclick="closeGuidedTour()">Skip Tour</button>
+    <button class="lv-btn lv-btn-sm" onclick="closeGuidedTour()">Skip</button>
   </div>
   <div>
     <div id="tour-title" style="font-size:15px; font-weight:800; margin-bottom:4px;"></div>

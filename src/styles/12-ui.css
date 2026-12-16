@@ -1,0 +1,47 @@
+/* ================== PHASE 0: TRAINER AIDS, DEVICE CAPTION, ACCESSIBILITY, COMPACT REGISTER ================== */
+/* Trainer aids use a dashed style and a "Trainer" tag so they never look like part of LogiVision. */
+.trainer-tag {
+  display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 4px; padding: 0 5px; margin-right: 6px;
+}
+.trainer-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.45;
+  border: 1px dashed var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; color: var(--text-2);
+}
+.trainer-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.trainer-row:last-child { border-bottom: none; }
+.trainer-toggle { border-style: dashed !important; }
+.device-caption { font-size: 11.5px; color: var(--muted); margin: 0 0 4px 2px; }
+.device-caption::before { content: "ⓘ "; }
+
+/* Focus: visible ring on every control, including register keys. */
+:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.lv-input:focus-visible, .lv-select:focus-visible { outline: 3px solid #facc15; outline-offset: 1px; }
+.pos-btn:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Compact register: below 860 px of height, Sub Total, PLU and Cash stay on screen at 1280x720. */
+@media (max-height: 860px) {
+  .scanner-bar { padding: 8px 12px; gap: 6px; }
+  .scan-chips { gap: 4px; }
+  .scan-chip { padding: 3px 9px; font-size: 11.5px; }
+  .pos-bezel { padding: 4px; }
+  .lpos-screen { padding: 4px; }
+  .lpos-topinfo { padding: 2px 8px; margin-bottom: 4px; font-size: 11.5px; }
+  .lpos-left { gap: 3px; }
+  .lpos-item-top { grid-template-columns: 70px 1fr; }
+  .lpos-img-box { height: 52px; font-size: 10px; }
+  .lpos-receipt { height: 118px; font-size: 11.5px; padding: 4px 6px; }
+  .lpos-totals-box, .lpos-cust-box { padding: 3px 6px; font-size: 11.5px; }
+  .tot-final { font-size: 14px; }
+  .lpos-entry-box { min-height: 26px; font-size: 16px; padding: 2px 8px; }
+  .lpos-right { gap: 4px; }
+  .lpos-grid { padding: 3px; gap: 3px; }
+  .pos-btn { min-height: 29px; padding: 3px 3px; font-size: 11px; line-height: 1.1; }
+}

@@ -1,129 +1,36 @@
-<!-- VIEW 0: START HERE -->
+<!-- VIEW 0: HOME (one clear next step) -->
 <section id="view-home" class="view-section">
-  <div class="hero-card">
-    <div>
-      <span class="badge badge-blue">Practicum Training Edition (2026)</span>
-      <h1 class="hero-h1">Learn LogiVision L-POS &amp; L-BOSS by Doing</h1>
-      <p class="hero-p">
-        Built so practicum students can master checkout operations, back-office maintenance, scanner rules, and store staging without drowning in 200 pages of manuals.
-      </p>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
-        <button class="lv-btn lv-btn-primary" onclick="startGuidedTour(0)">Take Interactive Software Tour →</button>
-        <button class="lv-btn" onclick="switchView('lpos')">Jump to L-POS Register</button>
-        <button class="lv-btn" onclick="switchView('guide')">Search Complete Guide</button>
-      </div>
+  <div class="card continue-card" id="home-continue" aria-live="polite"></div>
+
+  <div class="card progress-strip">
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700;">
+      <span>Your progress</span>
+      <span id="home-mission-progress" style="color:var(--accent);">0 / 12 missions</span>
     </div>
-    <div class="hero-stats">
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700;">
-        <span>Your Progress</span>
-        <span id="home-mission-progress" style="color:var(--accent);">0 / 12 Missions</span>
-      </div>
-      <div class="progress-track"><div class="progress-fill" id="home-progress-bar" style="width:0%;"></div></div>
-      <div style="font-size:11.5px; color:var(--muted);">Author: <strong style="color:var(--text);">Aleem Maknojia</strong></div>
-    </div>
+    <div class="progress-track" role="progressbar" aria-label="Missions completed"><div class="progress-fill" id="home-progress-bar" style="width:0%;"></div></div>
   </div>
 
   <div class="card">
     <div class="card-header">
       <div>
-        <h2 class="card-title">How LogiVision Connects in 30 Seconds</h2>
-        <p class="card-desc">Every change you make in this simulator mirrors the real store data flow.</p>
+        <h2 class="card-title">How the store fits together</h2>
+        <p class="card-desc">The register and the back office are one store. Changes travel between them as files.</p>
       </div>
     </div>
     <div class="flow-strip">
       <div class="flow-node">
-        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. L-POS Lane (001)</div>
-        <div style="font-size:12px; color:var(--muted);">Runs from its own local DB so registers keep selling even if Back Office crashes.</div>
+        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. L-POS lane (register 001)</div>
+        <div style="font-size:12.5px; color:var(--muted);">Sells from its own local copy of the items, so it keeps working if the back office is down.</div>
       </div>
-      <div class="flow-arrow">⇄</div>
+      <div class="flow-arrow" aria-hidden="true">⇄</div>
       <div class="flow-node">
-        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">2. Inbox / Outbox SIL</div>
-        <div style="font-size:12px; color:var(--muted);">Completed sales sit in <code>Outbox</code>; price updates arrive via <code>Inbox</code> polling.</div>
+        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">2. Inbox / Outbox (SIL files)</div>
+        <div style="font-size:12.5px; color:var(--muted);">Finished sales wait in the lane's <code>Outbox</code>; price changes arrive in its <code>Inbox</code>.</div>
       </div>
-      <div class="flow-arrow">⇄</div>
+      <div class="flow-arrow" aria-hidden="true">⇄</div>
       <div class="flow-node">
-        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">3. L-BOSS Office (901)</div>
-        <div style="font-size:12px; color:var(--muted);">Manages PLUs, Batches, Reports, Inventory, and Target Groups (<code>PAL</code>, <code>RAL</code>, <code>XAL</code>).</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="launcher-grid">
-    <button class="launcher-card" onclick="switchView('lpos')">
-      <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
-      <div style="font-weight:700; font-size:14.5px;">L-POS Register</div>
-      <div style="font-size:12.5px; color:var(--muted); flex:1;">Sign on, scan PLUs, split-price with <code>@/for</code>, hold &amp; recall, process split tender, refunds, and drawer pickups.</div>
-      <span style="font-size:12px; font-weight:700; color:var(--accent);">Open Register →</span>
-    </button>
-
-    <button class="launcher-card" onclick="switchView('lboss')">
-      <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
-      <div style="font-weight:700; font-size:14.5px;">L-BOSS Back Office</div>
-      <div style="font-size:12.5px; color:var(--muted); flex:1;">Update PLU prices, push with Green Satellite, run batches, reset the $100 Demo Limit, import CSVs, and inspect logs.</div>
-      <span style="font-size:12px; font-weight:700; color:var(--accent);">Open Back Office →</span>
-    </button>
-
-    <button class="launcher-card" onclick="switchView('staging')">
-      <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-      <div style="font-weight:700; font-size:14.5px;">Staging Lab</div>
-      <div style="font-size:12.5px; color:var(--muted); flex:1;">Configure <code>BackOffice</code> and <code>LANE1</code> (<code>POS</code> / <code>301Weston</code>), verify shares &amp; ping, and track the full staging checklist.</div>
-      <span style="font-size:12px; font-weight:700; color:var(--accent);">Open Staging Lab →</span>
-    </button>
-
-    <button class="launcher-card" onclick="switchView('guide')">
-      <div class="launcher-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-      <div style="font-weight:700; font-size:14.5px;">Complete Guide</div>
-      <div style="font-size:12.5px; color:var(--muted); flex:1;">Instant search across all 3 manuals—buttons, 55+ DB tables, SQL &amp; <code>@</code> commands, Scanner rules, and 101 shortcuts.</div>
-      <span style="font-size:12px; font-weight:700; color:var(--accent);">Search Manual →</span>
-    </button>
-  </div>
-
-  <div class="cred-bar">
-    <span><strong>Quick Demo Credentials:</strong> Cashier <code>6</code> (Owner, no password) • Manager Override <code>5</code> (pw: <code>5</code>) • Account <code>1</code> (Logivision) • PLUs <code>1–5, 10–12, 15, 20</code></span>
-    <button class="lv-btn lv-btn-sm" onclick="switchView('missions')">View All 12 Missions</button>
-  </div>
-
-  <!-- BEGINNER SOFTWARE OVERVIEW: WHAT EVERY TAB & BUTTON DOES -->
-  <div class="card">
-    <div class="card-header">
-      <div>
-        <h2 class="card-title">Beginner Button &amp; Tab Guide (What Everything Does)</h2>
-        <p class="card-desc">New to LogiVision? Review this map once—or click <strong>Take Interactive Software Tour</strong> above for a live spotlight walkthrough.</p>
-      </div>
-      <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="startGuidedTour(0)">Start Interactive Tour</button>
-    </div>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:12px;">
-      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
-        <strong style="color:var(--accent);">1. L-POS Register Buttons</strong>
-        <ul class="tour-list" style="margin-top:6px;">
-          <li><code>Cshr ID #</code> — Sign on/off (type <code>6</code> then click it).</li>
-          <li><code>@/for</code> — Quantity or split-pricing (<code>5 @/for 3 @/for 1.00 [Produce]</code>).</li>
-          <li><code>Sub Total</code> — Opens Tender Menu (Cash, Card, WIC, Hold, Pickup).</li>
-          <li><code>Error Correc</code> — Voids the selected item on the blue receipt tape.</li>
-          <li><code>Hold &amp; Recall</code> — Suspends a basket &amp; prints a recall slip.</li>
-          <li><code>Price Check</code> — Checks item price/account balance without selling.</li>
-          <li><code>Click top "L-POS"</code> — Opens PosSetup live from the register lane!</li>
-        </ul>
-      </div>
-      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
-        <strong style="color:var(--accent);">2. L-BOSS Back Office Buttons</strong>
-        <ul class="tour-list" style="margin-top:6px;">
-          <li><code>Maintenance</code> — Edit PLU prices, add <strong>+ New PLU</strong>, Clients, Operators &amp; Groups.</li>
-          <li><code>Green Satellite Push</code> — Sends pending item/price edits live to L-POS.</li>
-          <li><code>Price Batches</code> — Runs promos (lowest overlapping batch wins!).</li>
-          <li><code>Execute Command File</code> — Runs <code>Report_Blank.sql</code> (clears $100 Demo Limit!).</li>
-          <li><code>View Log (U/S/N/Ck/Lo)</code> — Diagnoses Urgent errors, Outbox backups &amp; Ck mismatches.</li>
-          <li><code>Polling Status</code> — Watches &amp; forces lane Outbox ⇄ L-BOSS communication.</li>
-        </ul>
-      </div>
-      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
-        <strong style="color:var(--accent);">3. PosSetup, Tools &amp; Lab Controls</strong>
-        <ul class="tour-list" style="margin-top:6px;">
-          <li><code>Scanner Definition Table</code> — Strips raw scanner prefixes like <code>A0</code>.</li>
-          <li><code>Pos-Setup</code> — Sets Compulsory Tender &amp; splits terminal device files (<code>001</code> vs <code>PAL</code>).</li>
-          <li><code>FileMaint / FixSIL / KeyRdr</code> — Paradox Re-Index (close L-BOSS first!), SIL dedup &amp; Sentinel key.</li>
-          <li><code>Sidebar Key / Network Switches</code> — Simulate $100 Demo Limit or BOH server crash anytime.</li>
-        </ul>
+        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">3. L-BOSS back office (901)</div>
+        <div style="font-size:12.5px; color:var(--muted);">Where items, prices, operators and reports are managed and sent to the lanes.</div>
       </div>
     </div>
   </div>

@@ -13,18 +13,18 @@
     <button class="nav-item active" data-view="home">
       <span class="nav-item-left">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>Start Here</span>
+        <span>Home</span>
       </span>
     </button>
     <button class="nav-item" data-view="guide">
       <span class="nav-item-left">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-        <span>Complete Guide</span>
+        <span>Guide &amp; Reference</span>
       </span>
     </button>
   </div>
 
-  <div class="nav-group">
+  <div class="nav-group" id="nav-simulators">
     <div class="nav-group-label">Simulators</div>
     <button class="nav-item" data-view="lpos">
       <span class="nav-item-left">
@@ -65,20 +65,16 @@
 
   <div class="sidebar-footer">
     <div class="lab-toggles">
-      <button class="status-toggle" id="chip-key" title="Click to toggle Demo Mode vs Sentinel Hardware Key">
-        <span class="status-left"><span class="dot dot-warn" id="dot-key"></span><span id="txt-key">Demo: $0.00 / $100</span></span>
-        <span style="font-size:10px; color:var(--muted);">Switch</span>
-      </button>
-      <button class="status-toggle" id="chip-net" title="Click to simulate BOH Network Online/Offline">
-        <span class="status-left"><span class="dot dot-ok" id="dot-net"></span><span id="txt-net">Network: Online</span></span>
-        <span style="font-size:10px; color:var(--muted);">Toggle</span>
+      <button class="status-toggle trainer-toggle" id="btn-trainer" onclick="openTrainerTools()" title="Trainer tools: network, licence and test faults">
+        <span class="status-left"><span class="trainer-tag">Trainer</span><span id="txt-trainer">Store normal</span></span>
+        <span style="font-size:10px; color:var(--muted);">Open</span>
       </button>
     </div>
 
     <div class="util-row">
-      <button class="util-btn" id="btn-theme">Theme</button>
+      <button class="util-btn" id="btn-settings" onclick="openSettings()">Settings</button>
       <button class="util-btn" id="btn-about">About</button>
-      <button class="util-btn" id="btn-reset-sim">Reset</button>
+      <button class="util-btn" id="btn-reset-sim" title="Reset store (keeps your progress)">Reset store</button>
     </div>
     <div class="author-foot">Created by <strong>Aleem Maknojia</strong></div>
   </div>

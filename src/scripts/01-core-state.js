@@ -7,16 +7,32 @@ if (HAS_HOST_API) {
   });
 }
 
+// Store tax profiles. Tax 1 / Tax 2 keep their L-POS key names; captions use the province's tax names.
+// Manitoba is the default (owner decision, Dec 2026): GST 5% + RST 7%, RST charged on the price before GST.
+const TAX_PRESETS = {
+  MB: { label: 'Manitoba', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'RST', rate: 0.07 } },
+  SK: { label: 'Saskatchewan', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.06 } },
+  BC: { label: 'British Columbia', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.07 } },
+  QC: { label: 'Quebec', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'QST', rate: 0.09975 } },
+  AB: { label: 'Alberta', t1: { name: 'GST', rate: 0.05 }, t2: { name: '(none)', rate: 0 } },
+  ON: { label: 'Ontario (HST)', t1: { name: 'HST', rate: 0.13 }, t2: { name: '(none)', rate: 0 } }
+};
+function taxProfile() { return TAX_PRESETS[state.taxProvince] || TAX_PRESETS.MB; }
+// Demo item tax flags for Canada (tax1 = GST/HST, tax2 = provincial). Basic groceries are zero-rated;
+// film is fully taxable; the chocolate bar pays GST only (Manitoba grocery RST exemption from 1 July 2026). Supervisor to verify.
+const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };
+const SCHEMA_VERSION = 2;
+
 const DEFAULT_PLUS = [
-  { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '10', upc: '000000000010', desc: 'KODAK FILM 35MM BW 24 EXP.', price: 7.59, salePrice: null, cost: 4.50, dept: 'Grocery Taxable', tax1: true, tax2: true, fs: false, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: true, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: true, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: false, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
   { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
@@ -45,8 +61,9 @@ const DEFAULT_SERVDIC = [
 
 function createInitialState() {
   return {
-    demoMode: true, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
-    pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
+    schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, flags: {}, heldSales: [], holdSeq: 1,
+    demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
+    pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
     securityRules: { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } },
     securityTested: false,
     lbossDb: {
@@ -70,7 +87,7 @@ function createInitialState() {
     pendingDeployItems: [], pendingPosSetupDeploy: false,
     scannerRules: [
       { raw: 'A06489057600', keyLen: 0, pluStart: 0, pluLen: 0, priceLen: 0, type: 'UPCA' },
-      { raw: '20549000399', keyLen: 1, pluStart: 1, pluLen: 5, priceLen: 5, type: 'UPC2' }
+      { raw: '20549000399', keyLen: 1, pluStart: 1, pluLen: 6, priceLen: 4, type: 'UPC2' }
     ],
     importInboxFile: null, importedOk: false, batchBestPriceApplied: false, drawerOpsDone: false,
     posOutbox: [], localInbox: [], unprocessed: [], urgentMsgs: [], normalMsgs: ['System initialized cleanly. Ready for transactions.'],
@@ -99,6 +116,23 @@ function migrateState(s) {
   });
   if (s.lbossDb) fixPlus(s.lbossDb.plus);
   if (s.posDb) fixPlus(s.posDb.plus);
+  if ((s.schemaVersion || 1) < 2) {
+    // v2: Canadian tax flags on demo items, fixed UPC-2 rule, event flags, learner profile, saved held sales.
+    const defaults = new Set(DEFAULT_PLUS.map(p => p.plu));
+    [s.lbossDb && s.lbossDb.plus, s.posDb && s.posDb.plus].forEach(arr => (arr || []).forEach(p => {
+      if (!defaults.has(p.plu)) return;
+      const f = CANADA_TAX_FLAGS[p.plu] || [false, false]; p.tax1 = f[0]; p.tax2 = f[1];
+    }));
+    const r = (s.scannerRules || []).find(x => x.type === 'UPC2');
+    if (r && r.pluLen === 5 && r.priceLen === 5) { r.pluLen = 6; r.priceLen = 4; }
+    s.demoMode = false; // Sentinel key is the default; the demo licence is a trainer switch.
+    s.schemaVersion = 2;
+  }
+  if (!s.taxProvince) s.taxProvince = 'MB';
+  if (!s.flags || typeof s.flags !== 'object') s.flags = {};
+  if (s.learner === undefined) s.learner = null;
+  if (!Array.isArray(s.heldSales)) s.heldSales = [];
+  if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
   return s;
 }
 
@@ -109,11 +143,12 @@ try {
 } catch (e) {}
 if (HAS_HOST_API) {
   fetch('/api/load').then(r => r.ok ? r.json() : null).then(d => {
-    if (d && d.lbossDb) { state = migrateState(d); renderPosButtons(); renderLposAll(); evaluateMissions(); }
+    if (d && d.lbossDb) { state = migrateState(d); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
   }).catch(() => {});
 }
 
 function saveState() {
+  state.heldSales = pos.heldSales; state.holdSeq = pos.holdSeq;
   try { localStorage.setItem('lv_winapp_v1', JSON.stringify(state)); } catch (e) {}
   if (HAS_HOST_API) {
     fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }).catch(() => {});
@@ -126,20 +161,66 @@ let pos = {
   screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false,
   receipt: [], selectedLineId: null, nextLineId: 1, pendingQty: null, pendingFor: null,
   shifts: { tax1: false, tax2: false, fs: false }, taxExempt: false, customer: null, heldSales: [], holdSeq: 1,
-  drawerMode: null, drawerSwapAmt: 0, drawerSwapFrom: null, ejCursor: -1, mode: null, modeData: {}, lastReceiptText: ''
+  drawerMode: null, drawerSwapAmt: 0, drawerSwapFrom: null, ejCursor: -1, mode: null, modeData: {}, lastReceiptText: '', drawerOpPosted: false
 };
+// Held sales live in state so they survive a reload (pos itself is not saved).
+function restorePosFromState() { pos.heldSales = state.heldSales || []; pos.holdSeq = state.holdSeq || 1; }
+restorePosFromState();
+// Records that something happened in the store; mission checks read these flags.
+function markFlag(name) { if (!state.flags[name]) { state.flags[name] = true; } }
 
 function fmtMoney(n) { return (n < 0 ? '-' : '') + '$' + Math.abs(n).toFixed(2); }
 function nowTime() { const d = new Date(); return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'); }
 function addMailslot(msg) { state.mailslotLog.unshift(`${nowTime()} ${msg}`); if (state.mailslotLog.length > 70) state.mailslotLog.pop(); }
-function openModal(title, html) { document.getElementById('modal-title').textContent = title; document.getElementById('modal-body').innerHTML = html; document.getElementById('sim-modal').classList.remove('hidden'); }
-function closeModal() { document.getElementById('sim-modal').classList.add('hidden'); }
+// Modal: role=dialog, focus moves in and is trapped, Esc closes, focus returns to the opener.
+let modalOpener = null;
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function openModal(title, html) {
+  const m = document.getElementById('sim-modal');
+  if (m.classList.contains('hidden')) modalOpener = document.activeElement;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  m.classList.remove('hidden');
+  setTimeout(() => {
+    const body = document.getElementById('modal-body');
+    const target = body.querySelector('input, select, textarea') || body.querySelector('.lv-btn-primary') || body.querySelector(FOCUSABLE) || m.querySelector(FOCUSABLE);
+    if (target) target.focus();
+  }, 0);
+}
+function closeModal() {
+  const m = document.getElementById('sim-modal');
+  if (m.classList.contains('hidden')) return;
+  m.classList.add('hidden');
+  if (modalOpener && document.contains(modalOpener) && typeof modalOpener.focus === 'function') modalOpener.focus();
+  modalOpener = null;
+}
+document.addEventListener('keydown', (e) => {
+  const m = document.getElementById('sim-modal');
+  if (!m || m.classList.contains('hidden')) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+  if (e.key === 'Tab') {
+    const items = [...m.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// In-app replacement for window.prompt(): calls onOk(value) when the learner presses OK or Enter.
+let uiPromptCb = null;
+function uiPrompt(title, label, defaultValue, onOk, inputType) {
+  uiPromptCb = onOk;
+  openModal(title, `<label class="field-label">${label}<input id="ui-prompt-in" class="lv-input" type="${inputType || 'text'}" value="${escHtml(defaultValue)}" onkeydown="if(event.key==='Enter'){event.preventDefault();uiPromptOk();}"/></label><div id="ui-prompt-err" role="alert" style="color:var(--err); font-size:12px; min-height:16px; margin-top:4px;"></div><div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="uiPromptOk()">OK</button></div>`);
+}
+window.uiPromptOk = function() { const v = document.getElementById('ui-prompt-in').value; const cb = uiPromptCb; uiPromptCb = null; closeModal(); if (cb) cb(v); };
 function posAlert(title, msg) { openModal(title, `<div style="font-size:13px; margin-bottom:14px; line-height:1.5;">${msg}</div><div style="text-align:right;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">OK</button></div>`); }
 
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast-bar');
   el.textContent = msg;
+  el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);

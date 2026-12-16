@@ -17,7 +17,7 @@
     <div class="scan-chips">
       <span style="font-size:11.5px; font-weight:700; color:var(--muted); margin-right:2px;">Quick Hand-Scan:</span>
       <button class="scan-chip" onclick="processBarcodeScan('000000000001')">Oreo (000000000001)</button>
-      <button class="scan-chip" onclick="processBarcodeScan('000000000003')">Biscuits WIC (3)</button>
+      <button class="scan-chip" onclick="processBarcodeScan('000000000003')">Biscuits (3)</button>
       <button class="scan-chip" onclick="processBarcodeScan('000000000010')">Film (10)</button>
       <button class="scan-chip" onclick="processBarcodeScan('000000000011')">Water +Dep (11)</button>
       <button class="scan-chip" onclick="processBarcodeScan('000000000015')">Choc NoDisc (15)</button>
@@ -26,6 +26,7 @@
     </div>
   </div>
 
+  <div class="device-caption">Simulated L-POS register, based on the L-POS 2.x manuals (2007). Current screens may look different.</div>
   <div class="pos-bezel">
     <div class="lpos-screen">
       <div class="lpos-topinfo">
@@ -49,11 +50,9 @@
           <div class="lpos-totals-row">
             <div class="lpos-totals-box">
               <div class="tot-row"><span>Item count</span><span id="t-count">0</span></div>
-              <div class="tot-row"><span>F-Stamp SubTl</span><span id="t-fs">$0.00</span></div>
-              <div class="tot-row"><span>WIC SubTl</span><span id="t-wic">$0.00</span></div>
               <div class="tot-row"><span>Sub Total</span><span id="t-sub">$0.00</span></div>
-              <div class="tot-row"><span>Tax 1</span><span id="t-tax1">$0.00</span></div>
-              <div class="tot-row"><span>Tax 2</span><span id="t-tax2">$0.00</span></div>
+              <div class="tot-row"><span id="t-tax1-lbl">Tax 1</span><span id="t-tax1">$0.00</span></div>
+              <div class="tot-row"><span id="t-tax2-lbl">Tax 2</span><span id="t-tax2">$0.00</span></div>
               <div class="tot-row tot-final"><span>Total</span><span id="t-total">$0.00</span></div>
             </div>
             <div style="display:flex; flex-direction:column; gap:6px;">

@@ -1,4 +1,11 @@
 // ================== BEGINNER INTERACTIVE SOFTWARE TOUR ==================
+// Three-stop orientation shown after the Welcome screen. It stays on Home and only points at things.
+const ORIENTATION_STEPS = [
+  { title: '1. Your next step', view: 'home', target: '#home-continue', body: 'This card always shows what to do next. Press <strong>Continue</strong> to open the right screen for your current mission.' },
+  { title: '2. The store you practise on', view: 'home', target: '#nav-simulators', body: '<strong>L-POS</strong> is the register (front end). <strong>L-BOSS</strong> is the back office. <strong>PosSetup &amp; Tools</strong> configures them. They are one store: changes in L-BOSS reach the register when you send them.' },
+  { title: '3. Stuck?', view: 'home', target: '.sidebar-footer', body: '<strong>Guide</strong> has demo logins and every key explained. <strong>Settings</strong> has the province, theme and <strong>Reset store</strong>, which puts the store back to normal without losing your progress.' }
+];
+let tourSteps = null;
 const TOUR_STEPS = [
   {
     title: '1. Left Navigation Sidebar',
@@ -6,9 +13,9 @@ const TOUR_STEPS = [
     body: 'Everything is grouped by how stores work:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Start Here:</strong> Overview &amp; beginner button map.</li><li><strong>Complete Guide:</strong> Search anything across all 3 manuals.</li><li><strong>L-POS Register:</strong> Front-end cashier checkout terminal.</li><li><strong>L-BOSS Back Office:</strong> Server database, reports, batches &amp; logs.</li><li><strong>PosSetup &amp; Tools / Staging Lab / Missions:</strong> Config, store staging &amp; auto-graded exercises.</li></ul>'
   },
   {
-    title: '2. Hardware Key & Network Simulator Switches',
-    view: 'home', target: '.lab-toggles',
-    body: 'These two switches at the bottom-left control live lab conditions:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Demo Mode ($0/$100) / Sentinel Key:</strong> In Demo Mode, sales halt at $100 until you run <code>Report_Blank.sql</code> in L-BOSS.</li><li><strong>Network Online / DOWN:</strong> Click to simulate a server crash! L-POS will keep selling offline and queue receipts in its <code>Outbox</code>.</li></ul>'
+    title: '2. Trainer Tools (Network, Licence, Faults)',
+    view: 'home', target: '#btn-trainer',
+    body: 'The dashed <strong>Trainer</strong> button opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
   },
   {
     title: '3. Barcode Reader & Visual Barcode Shelf',
@@ -47,8 +54,8 @@ const TOUR_STEPS = [
   },
   {
     title: '10. Staging Lab, Complete Guide & 12 Missions',
-    view: 'home', target: '#btn-toggle-missions',
-    body: 'You are ready to practice:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Staging Lab:</strong> Test <code>BackOffice</code> / <code>POS</code> / <code>301Weston</code> / <code>LANE1</code> + complete the install checklist.</li><li><strong>Complete Guide:</strong> Search any command, database table, or keyboard shortcut.</li><li><strong>12 Missions:</strong> Click <strong>Missions (0/12)</strong> in the top bar anytime—every step auto-grades as you practice!</li></ul>'
+    view: 'home', target: '#active-mission-pill',
+    body: 'You are ready to practice:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Staging Lab:</strong> Test <code>BackOffice</code> / <code>POS</code> / <code>Training123</code> / <code>LANE1</code> + complete the install checklist.</li><li><strong>Complete Guide:</strong> Search any command, database table, or keyboard shortcut.</li><li><strong>12 Missions:</strong> Click <strong>Missions (0/12)</strong> in the top bar anytime—every step auto-grades as you practice!</li></ul>'
   }
 ];
 
@@ -56,13 +63,14 @@ let tourIdx = -1;
 function clearTourSpotlight() {
   document.querySelectorAll('.tour-spotlight').forEach(el => el.classList.remove('tour-spotlight'));
 }
-window.startGuidedTour = function(stepIndex) {
+window.startGuidedTour = function(stepIndex, which) {
+  tourSteps = which === 'full' ? TOUR_STEPS : ORIENTATION_STEPS;
   tourIdx = typeof stepIndex === 'number' ? stepIndex : 0;
   renderTourStep();
 };
 window.stepGuidedTour = function(delta) {
   const next = tourIdx + delta;
-  if (next >= TOUR_STEPS.length) { closeGuidedTour(true); return; }
+  if (next >= tourSteps.length) { closeGuidedTour(true); return; }
   if (next < 0) return;
   tourIdx = next;
   renderTourStep();
@@ -73,21 +81,22 @@ window.closeGuidedTour = function(completed) {
   document.getElementById('tour-card').classList.add('hidden');
   state.tourDone = true;
   saveState();
-  if (completed) showToast('Guided Tour complete — try Mission 1 whenever ready!');
+  if (completed) showToast(tourSteps === TOUR_STEPS ? 'Tour complete.' : 'You are ready. Press Continue to start.');
+  if (tourSteps !== TOUR_STEPS) switchView('home');
 };
 function renderTourStep() {
   clearTourSpotlight();
-  const s = TOUR_STEPS[tourIdx];
+  const s = tourSteps[tourIdx];
   if (!s) return;
   switchView(s.view);
   if (s.view === 'lboss' && s.sub) lbossSub(s.sub);
   if (s.view === 'tools' && s.tool) toolTab(s.tool);
 
-  document.getElementById('tour-step-badge').textContent = `Step ${tourIdx + 1} / ${TOUR_STEPS.length}`;
+  document.getElementById('tour-step-badge').textContent = `Step ${tourIdx + 1} / ${tourSteps.length}`;
   document.getElementById('tour-title').textContent = s.title;
   document.getElementById('tour-body').innerHTML = s.body;
   document.getElementById('tour-prev-btn').disabled = tourIdx === 0;
-  document.getElementById('tour-next-btn').textContent = tourIdx === TOUR_STEPS.length - 1 ? 'Finish Tour ✓' : 'Next →';
+  document.getElementById('tour-next-btn').textContent = tourIdx === tourSteps.length - 1 ? 'Finish ✓' : 'Next →';
   document.getElementById('tour-card').classList.remove('hidden');
 
   setTimeout(() => {

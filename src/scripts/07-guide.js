@@ -1,6 +1,20 @@
 // ================== COMPLETE SEARCHABLE GUIDE TAB ==================
 const GUIDE_SECTIONS = [
   {
+    id: 'g-start', title: '0. Beginner Map, Demo Logins & About This Simulator',
+    html: `
+      <p style="margin-top:0;"><strong>About this simulator:</strong> it is based on the L-POS 2.x / L-BOSS 1.6 manuals (2007). Today's LogiVision screens may look different, but the ideas (lanes, back office, Inbox/Outbox, deploy) are the same.</p>
+      <p><strong>Demo logins:</strong> Cashier <code>6</code> then [Cshr ID #] (Owner, no password) • Manager override <code>5</code> then [Managr ID#], password <code>5</code> • Accounts <code>1</code> (Logivision) and <code>3344556</code> (Joe Black) • PLUs <code>1–5, 10–12, 15, 20</code>.</p>
+      <p><strong>Store taxes:</strong> Manitoba by default. Tax 1 = GST 5%, Tax 2 = RST 7% (charged on the price before GST). Change the province in Settings.</p>
+      <ul>
+        <li><strong>L-POS keys:</strong> <code>Cshr ID #</code> sign on/off • <code>@/for</code> quantity or split price (<code>5 @/for 3 @/for 1.00 [Produce]</code>) • <code>Sub Total</code> opens the Tender Menu • <code>Error Correc</code> removes the selected line • <code>Hold &amp; Recall</code> parks a sale • <code>Price Check</code> shows a price without selling • the blue <code>L-POS</code> label opens PosSetup.</li>
+        <li><strong>L-BOSS:</strong> <code>Maintenance</code> edits items, clients and operators • the green <code>Satellite</code> sends posted item changes to the lanes • <code>Price Batches</code> run promotions (the lowest active price wins) • <code>Execute Command File</code> runs SQL files such as <code>Report_Blank.sql</code> • <code>View Log</code> (U/S/N/Ck/Lo) and <code>Polling Status</code> show communication problems.</li>
+        <li><strong>PosSetup &amp; tools:</strong> <code>Scanner Definition Table</code> strips scanner prefixes like <code>A0</code> • <code>Pos-Setup</code> sets tender options • <code>FileMaint</code> (Paradox only; close L-BOSS first), <code>FixSIL</code>, <code>KeyRdr</code>.</li>
+        <li><strong>Trainer tools</strong> (sidebar): network up/down, demo licence, test fault. These stand in for real causes such as a cable unplugged or a licence key missing.</li>
+      </ul>
+      <p style="margin-bottom:0;"><button class="lv-btn lv-btn-sm" onclick="startGuidedTour(0, 'full')">Take the full software tour (10 stops)</button></p>`
+  },
+  {
     id: 'g-arch', title: '1. Overview, Requirements & Databases',
     html: `
       <p style="margin-top:0;"><strong>L-BOSS</strong> (Back Office System Software) &amp; <strong>L-POS</strong> (Front-End Register) combine SQL, proprietary <code>@</code> commands, and <strong>SIL</strong> (Standard Interchange Language, Uniform Code Council format).</p>
@@ -37,10 +51,11 @@ const GUIDE_SECTIONS = [
   {
     id: 'g-staging', title: '3. POS Staging Procedure (BOH, Terminals & Gear)',
     html: `
+      <p style="background:var(--surface-2); border-left:3px solid var(--warn, #d97706); padding:6px 10px; font-size:12.5px;"><strong>Note:</strong> <code>Training123</code> is a made-up training password. Get the real staging password from your supervisor; never write it in shared files.</p>
       <ul>
-        <li><strong>BOH PC:</strong> Windows Pro; Offline User <code>POS</code> / Password &amp; 3 Security Questions <code>"301Weston"</code>; Privacy OFF; Cortana Not now; disable startup shortcuts; Windows Update + outside business hours; Guest OFF; UAC Never notify; Sleep Never (monitor 2h); Firewall OFF; Computer Name <code>BackOffice</code>; Share data folder <code>Everyone full permissions</code>; test read/write from lanes.</li>
-        <li><strong>Logi Terminals (Posiflex):</strong> Unbox, test boot, Windows Update, check all USB ports; Offline User <code>POS</code> / <code>"301Weston"</code>; Privacy OFF; Cortana Not now; Computer Name <code>LANE1, LANE2, LANE3...</code>; default workgroup; <code>ping BackOffice</code>; load starter &amp; L-POS.</li>
-        <li><strong>NCR / Veloce / Aloha:</strong> Uninstall RAL; default <code>Aloha / "hello"</code> &rarr; create <code>POS / "301Weston"</code>; Name <code>TERM1, TERM2...</code>; Aloha workgroup = <code>IBERTECH</code>; install latest RAL (test/nothing more).</li>
+        <li><strong>BOH PC:</strong> Windows Pro; Offline User <code>POS</code> / Password &amp; 3 Security Questions <code>"Training123"</code>; Privacy OFF; Cortana Not now; disable startup shortcuts; Windows Update + outside business hours; Guest OFF; UAC Never notify; Sleep Never (monitor 2h); Firewall OFF; Computer Name <code>BackOffice</code>; Share data folder <code>Everyone full permissions</code>; test read/write from lanes.</li>
+        <li><strong>Logi Terminals (Posiflex):</strong> Unbox, test boot, Windows Update, check all USB ports; Offline User <code>POS</code> / <code>"Training123"</code>; Privacy OFF; Cortana Not now; Computer Name <code>LANE1, LANE2, LANE3...</code>; default workgroup; <code>ping BackOffice</code>; load starter &amp; L-POS.</li>
+        <li><strong>NCR / Veloce / Aloha:</strong> Uninstall RAL; default <code>Aloha / "hello"</code> &rarr; create <code>POS / "Training123"</code>; Name <code>TERM1, TERM2...</code>; Aloha workgroup = <code>IBERTECH</code>; install latest RAL (test/nothing more).</li>
         <li><strong>Peripherals, Support &amp; Docs:</strong> Receipt printer (+ logo), kitchen printer, customer display, scanners &rarr; print sample receipts &amp; chits; TeamViewer on BOH &amp; lanes + add to TeamViewer account; guides on Desktop/My Docs; <code>POS Installer Folder</code> in My Docs; Customer Cheat Sheet.</li>
         <li><strong>Equipment Checklist:</strong> Switch, Router, Patch cables, <code>RJ45-to-DB9</code> (Receipt), <code>RJ45-to-DB25</code> (Kitchen), Access Point, UPS (<code>350va</code> Terminals / <code>650va</code> BOH), Office printer, Monitor(s), Keyboard, POS Stickers, Paper/ribbon, signed Proof of Install.</li>
       </ul>`
@@ -116,7 +131,7 @@ const GUIDE_SECTIONS = [
   }
 ];
 
-const QUICK_GUIDE_CHIPS = ['Report_Blank', '301Weston', 'Archive bit', 'A06489057600', 'PAL', '@EXEC', 'Clk_tab', 'FileMaint'];
+const QUICK_GUIDE_CHIPS = ['Report_Blank', 'Staging', 'Archive bit', 'A06489057600', 'PAL', '@EXEC', 'Clk_tab', 'FileMaint'];
 
 function renderGuide() {
   const toc = document.getElementById('guide-toc');

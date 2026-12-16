@@ -17,15 +17,15 @@ const LPOS_TOP_MAIN = [
   { l: 'Rcpt Copy', c: 'c-blue', act: reprintReceipt },
   { l: 'Passw Chng', c: 'c-red', act: startPasswordChange },
   { l: 'Meat', c: 'c-brown span-2', act: () => ringSubDept('Meat', false, true) },
-  { l: 'Confectionary', c: 'c-yellow span-2', act: () => ringSubDept('Confectionary', true, false) },
+  { l: 'Confectionary', c: 'c-yellow span-2', act: () => ringSubDept('Confectionary', true, false, false) },
   { l: 'Item Dsc%', c: 'c-red', act: applyItemDiscount },
   { l: 'Error Correc', c: 'c-red', act: errorCorrect },
   { l: 'Produce', c: 'c-green span-2', act: () => ringSubDept('Produce', false, true) },
-  { l: 'Cigarette Tobacco', c: 'c-brown span-2', act: () => ringSubDept('Cigarette Tobacco', true, false) },
+  { l: 'Cigarette Tobacco', c: 'c-brown span-2', act: () => ringSubDept('Cigarette Tobacco', true, false, true) },
   { l: 'Store Cpn', c: 'c-red', act: () => applyCoupon('Store Coupon', true) },
   { l: 'Vendor Cpn', c: 'c-red', act: () => applyCoupon('Vendor Coupon', false) },
   { l: 'Grocery', c: 'c-yellow span-2', act: () => ringSubDept('Grocery', false, true) },
-  { l: 'Grocery Taxable', c: 'c-orange span-2', act: () => ringSubDept('Grocery Taxable', true, false) },
+  { l: 'Grocery Taxable', c: 'c-orange span-2', act: () => ringSubDept('Grocery Taxable', true, false, true) },
   { l: 'Price Modify', c: 'c-blue', act: () => { pos.mode = 'price_modify_scan'; renderLposAll(); } },
   { l: 'Option Menu', c: 'c-blue', act: () => posAlert('Option Menu', 'Management options: Reports, Cleanup, Price Verify, or Training.') }
 ];
@@ -58,13 +58,20 @@ const LPOS_TENDER = [
   { l: 'Cash', c: 'c-green span-2', act: () => tenderPayment('Cash') }, { l: '$5', c: 'c-green', act: () => quickCash(5) }, { l: '$10', c: 'c-green', act: () => quickCash(10) }, { l: '$20', c: 'c-green', act: () => quickCash(20) }, { l: '$50', c: 'c-green', act: () => quickCash(50) }
 ];
 
+// US-only keys (WIC, food stamps) are not used in Canadian stores, so the Canada profile hides them.
+const US_ONLY_KEYS = new Set(['WIC', 'FS Shift', 'Food Stamp']);
+function visibleKeys(list) { return list.filter(b => !US_ONLY_KEYS.has(b.l)); }
 function renderPosButtons() {
   const top = document.getElementById('pos-top-grid'), bot = document.getElementById('pos-bot-grid');
   top.innerHTML = ''; bot.innerHTML = '';
-  if (pos.screen === 'main') { bot.classList.remove('hidden'); LPOS_TOP_MAIN.forEach(b => top.appendChild(createPosBtn(b))); LPOS_BOT_MAIN.forEach(b => bot.appendChild(createPosBtn(b))); }
-  else { bot.classList.add('hidden'); LPOS_TENDER.forEach(b => top.appendChild(createPosBtn(b))); }
+  if (pos.screen === 'main') { bot.classList.remove('hidden'); visibleKeys(LPOS_TOP_MAIN).forEach(b => top.appendChild(createPosBtn(b))); visibleKeys(LPOS_BOT_MAIN).forEach(b => bot.appendChild(createPosBtn(b))); }
+  else { bot.classList.add('hidden'); visibleKeys(LPOS_TENDER).forEach(b => top.appendChild(createPosBtn(b))); }
 }
-function createPosBtn(b) { const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.textContent = b.l; el.addEventListener('click', b.act); return el; }
+function createPosBtn(b) {
+  const el = document.createElement('button'); el.type = 'button'; el.className = `pos-btn ${b.c}`; el.textContent = b.l;
+  el.addEventListener('mousedown', e => e.preventDefault()); // mouse clicks keep focus on the page so typing + Enter still rings
+  el.addEventListener('click', b.act); return el;
+}
 function requireCashier() {
   if (pos.lockedBy) { posAlert('Keyboard Locked', `Locked by Operator ${pos.lockedBy}. Enter ${pos.lockedBy} and press [Cshr ID #].`); return false; }
   if (!pos.cashier) { posAlert('Sign In Required', 'Sign in first! Type <strong>6</strong> and press <strong>[Cshr ID #]</strong>.'); return false; }
@@ -100,16 +107,16 @@ function pressManagerId() {
   const val = pos.buffer.trim(), mgr = state.posDb.ops.find(o => o.id === val && o.level >= 5);
   if (!mgr) { pos.buffer = ''; posAlert('Manager ID#', 'Enter a Manager # (e.g. <strong>5</strong>) then press [Managr ID#].'); return; }
   pos.buffer = '';
-  openModal('Manager Override (Shift-F2)', `<div style="margin-bottom:8px;">Operator: <strong>${mgr.name} (Level ${mgr.level})</strong></div><label class="field-label">Password (default for 5 is 5)<input id="mgr-pw-in" type="password" class="lv-input"/></label><div style="display:flex; gap:8px; margin-top:12px;"><button class="lv-btn lv-btn-primary" onclick="confirmMgrOverride('${mgr.pass}', 1)">1 - Next function</button><button class="lv-btn" onclick="confirmMgrOverride('${mgr.pass}', 2)">2 - Rest of sale</button></div>`);
+  openModal('Manager Override (Shift-F2)', `<div style="margin-bottom:8px;">Operator: <strong>${mgr.name} (Level ${mgr.level})</strong></div><label class="field-label">Password (default for 5 is 5)<input id="mgr-pw-in" type="password" class="lv-input"/></label><div id="mgr-pw-err" role="alert" style="color:var(--err); font-size:12px; min-height:16px;"></div><div style="display:flex; gap:8px; margin-top:8px;"><button class="lv-btn lv-btn-primary" onclick="confirmMgrOverride('${mgr.pass}', 1)">1 - Next function</button><button class="lv-btn" onclick="confirmMgrOverride('${mgr.pass}', 2)">2 - Rest of sale</button></div>`);
 }
-window.confirmMgrOverride = function(pw, scope) { if (document.getElementById('mgr-pw-in').value !== pw) { alert('Incorrect password!'); return; } pos.managerOverride = { scope }; closeModal(); renderLposAll(); };
+window.confirmMgrOverride = function(pw, scope) { if (document.getElementById('mgr-pw-in').value !== pw) { const err = document.getElementById('mgr-pw-err'); if (err) err.textContent = 'Incorrect password.'; return; } pos.managerOverride = { scope }; closeModal(); renderLposAll(); };
 function pressAtFor() { if (!requireCashier()) return; const num = parseFloat(pos.buffer); if (isNaN(num) || num <= 0) { posAlert('@/for Help', 'Enter a quantity first, then press [@/for].'); return; } if (pos.pendingQty === null) pos.pendingQty = num; else pos.pendingFor = num; pos.buffer = ''; renderLposAll(); }
 function pressPriceCheck() {
   if (!requireCashier()) return;
   if (pos.buffer.trim() !== '') { const code = pos.buffer.trim(); pos.buffer = ''; const item = findPlu(code); if (item) showPriceCheckItem(item); else posAlert('Price Check', `PLU "${code}" not found.`); return; }
   pos.mode = pos.mode === 'price_check_once' ? 'price_check_lock' : (pos.mode === 'price_check_lock' ? null : 'price_check_once'); renderLposAll();
 }
-function showPriceCheckItem(item) { const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${item.wic ? 'W' : ''} ${item.fs ? 'FS' : ''}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
+function showPriceCheckItem(item) { const p = item.salePrice !== null ? item.salePrice : item.price; document.getElementById('lpos-detail-box').innerHTML = `<div><strong>${item.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(p)}</span></div><div style="font-size:11px;">${item.upc} • ${taxCaption(item.tax1, item.tax2)}</div><div style="font-size:11px;">PRICE CHECK ONLY</div><div class="info-badge">i</div>`; }
 let audioCtx = null;
 function playScanBeep(ok) {
   if (!state.scannerBeep) return;
@@ -264,7 +271,7 @@ function pressPLU(fromScanner) {
     const newP = parseFloat(code), item = pos.modeData.item;
     if (!isNaN(newP) && newP >= 0) {
       addItemToReceipt(item, 1, newP, false);
-      if (confirm('Price Modify: Also update L-BOSS Master File & deploy to all lanes?')) { const master = state.lbossDb.plus.find(p => p.plu === item.plu); if (master) master.price = newP; item.price = newP; addMailslot(`Price Modify -> Synced PLU ${item.plu} (${fmtMoney(newP)}) to L-BOSS`); }
+      if (state.priceModifyUpdatesBackOffice && !state.networkDown) { const master = state.lbossDb.plus.find(p => p.plu === item.plu); if (master) master.price = newP; item.price = newP; addMailslot(`Price Modify -> Synced PLU ${item.plu} (${fmtMoney(newP)}) to L-BOSS`); }
       pos.mode = null; pos.buffer = ''; saveState(); renderLposAll();
     }
     return;
@@ -277,9 +284,9 @@ function pressPLU(fromScanner) {
       <div style="margin-bottom:12px;">Barcode / PLU <strong>"${code}"</strong> is not in Register 001's local database.${prefixHint}<br/><br/>How would you like to handle it?</div>
       <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
         <button class="lv-btn" onclick="closeModal()">0 - Abort</button>
-        <button class="lv-btn" onclick="sellOpenFromNotFound('${code}')">1 - Sell Open Sub-Dept</button>
-        <button class="lv-btn lv-btn-primary" onclick="openCreatePluFromScan('${code.replace(/'/g, '')}')">2 - Create Item in L-BOSS →</button>
-      </div>`);
+        <button class="lv-btn lv-btn-primary" onclick="sellOpenFromNotFound('${escHtml(code.replace(/'/g, ''))}')">1 - Sell Open Sub-Dept</button>
+      </div>
+      <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Trainer</span> <span>Shortcut, not on a real lane: on a real system you add the item in L-BOSS Maintenance, then send it to the lanes.</span> <button class="lv-btn lv-btn-sm" onclick="openCreatePluFromScan('${escHtml(code.replace(/'/g, ''))}')">Create item in L-BOSS →</button></div>`);
     return;
   }
   if (item.notForSale) { playScanBeep(false); posAlert('Not For Sale', `PLU ${item.plu} (${item.desc}) is flagged <strong>Not For Sale</strong>.`); return; }
@@ -291,7 +298,8 @@ function pressPLU(fromScanner) {
   const qty = pos.pendingQty !== null ? pos.pendingQty : 1; pos.pendingQty = null; pos.pendingFor = null;
   addItemToReceipt(item, qty, null, false); renderLposAll();
 }
-window.sellOpenFromNotFound = function(code) { closeModal(); const amt = prompt(`Enter price for open Grocery item (${code}):`, '1.99'); if (amt && !isNaN(parseFloat(amt))) { pos.buffer = amt; ringSubDept('Grocery', false, true); } };
+// DG 3.1: option 1 sells the item to an open sub-department; the cashier types the price, then presses a department key.
+window.sellOpenFromNotFound = function(code) { closeModal(); pos.mode = 'open_dept'; pos.buffer = ''; renderLposAll(); showToast(`Item ${code} not on file: type the price, then press a department key.`); };
 function addItemToReceipt(item, qty, overridePrice, isRefund) {
   let unit = overridePrice !== null ? overridePrice : (item.salePrice !== null ? item.salePrice : item.price);
   if (overridePrice === null && item.lqdQty > 0 && qty >= item.lqdQty && item.lqdPrice !== null) unit = item.lqdPrice;
@@ -304,16 +312,18 @@ function addItemToReceipt(item, qty, overridePrice, isRefund) {
   if (item.bottle > 0 && !isRefund) pos.receipt.push({ lineId: pos.nextLineId++, type: 'dept', desc: 'BOTTLE DEPOSIT', qty, unitPrice: item.bottle, total: +(item.bottle * qty).toFixed(2), tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
   updateItemDetailCard(line); evaluateMissions();
 }
-function ringSubDept(deptName, tax1Def, fsDef) {
+function ringSubDept(deptName, tax1Def, fsDef, tax2Def) {
   if (!requireCashier()) return;
   const raw = parseFloat(pos.buffer); if (isNaN(raw) || raw <= 0) { posAlert(deptName, `Enter a dollar amount first, then press [${deptName}].`); return; }
   pos.buffer = ''; let qty = pos.pendingQty !== null ? pos.pendingQty : 1, total = raw * qty, desc = deptName.toUpperCase();
   if (pos.pendingFor !== null) { total = +((qty / pos.pendingFor) * raw).toFixed(2); desc = `${deptName.toUpperCase()} (${qty} @ ${pos.pendingFor}/${fmtMoney(raw)})`; qty = 1; }
   else if (pos.mode === 'scale') { qty = 1.50; total = +(raw * qty).toFixed(2); desc = `${deptName.toUpperCase()} (1.50lb @ ${fmtMoney(raw)})`; pos.mode = null; }
   if (pos.mode === 'refund') { total = -Math.abs(total); pos.mode = null; desc = 'REFUND: ' + desc; }
+  if (pos.mode === 'open_dept') pos.mode = null;
   pos.pendingQty = null; pos.pendingFor = null;
-  const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false };
-  const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: false, fs, wic: false, disc: true, voided: false };
+  const t2Def = !!tax2Def;
+  const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false };
+  const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: t2, fs, wic: false, disc: true, voided: false };
   pos.receipt.push(line); pos.selectedLineId = line.lineId; updateItemDetailCard(line); renderLposAll();
 }
 function ringCredit(label) {
@@ -358,18 +368,22 @@ function pressHoldRecall() {
     pos.heldSales.push({ holdId, items: JSON.parse(JSON.stringify(pos.receipt)), customer: pos.customer, total: tot });
     pos.lastReceiptText = `*** HOLD RECEIPT ***\nHold ID: ${holdId}\nTotal: ${fmtMoney(tot)}\n[ |||| ||| ||||| |||| ]`;
     document.getElementById('pos-last-receipt').textContent = pos.lastReceiptText;
-    pos.receipt = []; pos.customer = null; pos.screen = 'main'; renderPosButtons(); renderLposAll(); showToast(`Sale placed on hold (${holdId})`); return;
+    pos.receipt = []; pos.customer = null; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); showToast(`Sale placed on hold (${holdId})`); return;
   }
   if (!pos.heldSales.length) { posAlert('Hold & Recall', 'No transactions on hold.'); return; }
-  if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; renderLposAll(); }
+  if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); saveState(); renderLposAll(); }
   else openModal('Recall Held Transaction', pos.heldSales.map((h, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border);"><span><strong>${h.holdId}</strong> — ${fmtMoney(h.total)}</span><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="recallHoldIdx(${i})">Recall</button></div>`).join(''));
 }
-window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; closeModal(); renderLposAll(); };
+window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); closeModal(); saveState(); renderLposAll(); };
 
 function toggleDrawerOp(kind) {
   if (!requireCashier()) return;
-  if (pos.drawerMode === kind) { pos.drawerMode = null; state.drawerOpsDone = true; saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return; }
-  pos.drawerMode = kind; posAlert(`${kind.toUpperCase()} Mode`, `Enter amount, press tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll();
+  if (pos.drawerMode === kind) {
+    pos.drawerMode = null;
+    if (!pos.drawerOpPosted) { posAlert(`${kind.toUpperCase()} Cancelled`, `No amount was posted. Enter an amount, press a tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll(); return; }
+    pos.drawerOpPosted = false; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return;
+  }
+  pos.drawerMode = kind; pos.drawerOpPosted = false; posAlert(`${kind.toUpperCase()} Mode`, `Enter amount, press tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll();
 }
 function startMediaSwap() {
   if (!requireCashier()) return;
@@ -381,7 +395,7 @@ function doCheckCash() {
   const amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert('Check Cash', 'Enter check amount first.'); return; }
   const fee = 1.50, payout = Math.max(0, +(amt - fee).toFixed(2)); pos.buffer = '';
   state.drawerTotals.Check = +(state.drawerTotals.Check + amt).toFixed(2); state.drawerTotals.Cash = +(state.drawerTotals.Cash - payout).toFixed(2);
-  state.drawerOpsDone = true; saveState(); posAlert('Check Cashed', `Check: ${fmtMoney(amt)} | Fee: ${fmtMoney(fee)}<br/><strong>Cash Given: ${fmtMoney(payout)}</strong>`); renderLposAll();
+  state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert('Check Cashed', `Check: ${fmtMoney(amt)} | Fee: ${fmtMoney(fee)}<br/><strong>Cash Given: ${fmtMoney(payout)}</strong>`); renderLposAll();
 }
 function startTransReversal() {
   if (!requireCashier()) return;
@@ -419,6 +433,8 @@ function receiveOnAccount() {
   pos.customer.balance = Math.max(0, +(pos.customer.balance - amt).toFixed(2)); pos.screen = 'tender'; renderPosButtons(); renderLposAll();
 }
 function quickCash(bill) { if (!requireCashier()) return; const qty = parseFloat(pos.buffer) || 1; pos.buffer = String((bill * qty).toFixed(2)); tenderPayment('Cash'); }
+// DG 2.2: most stores do not allow change on a credit card payment; debit over-tender is off by default.
+const NO_CHANGE_TENDERS = new Set(['MC/Visa', 'Debit', 'House Charge']);
 function tenderPayment(method) {
   if (!requireCashier()) return;
   if (pos.drawerMode === 'pickup' || pos.drawerMode === 'loan') {
@@ -426,6 +442,7 @@ function tenderPayment(method) {
     const key = method === 'Cash' ? 'Cash' : (method === 'Check' ? 'Check' : 'MC/Visa');
     if (pos.drawerMode === 'pickup') { state.drawerTotals[key] = +((state.drawerTotals[key] || 0) - amt).toFixed(2); state.drawerTotals.Pickups = +(state.drawerTotals.Pickups + amt).toFixed(2); }
     else { state.drawerTotals[key] = +((state.drawerTotals[key] || 0) + amt).toFixed(2); state.drawerTotals.Loans = +(state.drawerTotals.Loans + amt).toFixed(2); }
+    pos.drawerOpPosted = true;
     pos.lastReceiptText = `*** ${pos.drawerMode.toUpperCase()} SLIP ***\nMedia: ${method}\nAmount: ${fmtMoney(amt)}`;
     document.getElementById('pos-last-receipt').textContent = pos.lastReceiptText; saveState(); renderLposAll(); return;
   }
@@ -434,7 +451,7 @@ function tenderPayment(method) {
     const amt = pos.drawerSwapAmt, fromM = pos.drawerSwapFrom;
     if (state.drawerTotals[fromM] !== undefined) state.drawerTotals[fromM] = +(state.drawerTotals[fromM] - amt).toFixed(2);
     if (state.drawerTotals[method] !== undefined) state.drawerTotals[method] = +(state.drawerTotals[method] + amt).toFixed(2);
-    pos.drawerMode = null; state.drawerOpsDone = true; saveState(); posAlert('Media Swap Complete', `Moved <strong>${fmtMoney(amt)}</strong> from <strong>${fromM}</strong> to <strong>${method}</strong>.`); renderLposAll(); return;
+    pos.drawerMode = null; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert('Media Swap Complete', `Moved <strong>${fmtMoney(amt)}</strong> from <strong>${fromM}</strong> to <strong>${method}</strong>.`); renderLposAll(); return;
   }
   const tots = calcTotals();
   if (tots.itemCount === 0 && !pos.receipt.some(r => r.type === 'ra' && !r.voided)) { posAlert(method, 'No open sale to tender.'); return; }
@@ -446,6 +463,7 @@ function tenderPayment(method) {
     amt = tots.balanceDue;
   }
   if (method === 'WIC' && amt > tots.wicSub + 0.001) { posAlert('WIC Limit', `WIC payment (${fmtMoney(amt)}) cannot exceed WIC Subtotal (${fmtMoney(tots.wicSub)}).`); return; }
+  if (NO_CHANGE_TENDERS.has(method) && amt > tots.balanceDue + 0.005) { posAlert(`${method}: No Change`, `${method} cannot be more than the balance due (${fmtMoney(tots.balanceDue)}). Stores do not give cash change on card or account payments. Enter the balance or less, or press the key with no amount to pay the exact balance.`); pos.buffer = ''; renderLposAll(); return; }
   if (method === 'House Charge' && pos.customer && (pos.customer.balance + amt > pos.customer.limit)) { posAlert('Credit Limit Exceeded', `Exceeds credit limit (${fmtMoney(pos.customer.limit)}).`); return; }
   pos.buffer = '';
   if (state.drawerTotals[method] !== undefined) state.drawerTotals[method] = +(state.drawerTotals[method] + Math.min(amt, tots.balanceDue)).toFixed(2);
@@ -460,6 +478,7 @@ function runPollingCycle(isManual) {
   let count = 0;
   while (state.posOutbox.length) {
     const rec = state.posOutbox.shift();
+    if (rec.offline) markFlag('offlineSaleRecovered');
     state.ejLog.unshift(rec);
     state.demoSalesTotal = +(state.demoSalesTotal + rec.total).toFixed(2);
     (rec.items || []).forEach(it => {
@@ -491,13 +510,14 @@ function finalizeSale(tots, lastMethod) {
   let changeNote = '';
   if (lastMethod === 'Food Stamp' && change > 0) { const paper = Math.floor(change), coins = +(change - paper).toFixed(2); changeNote = `FS CHANGE: Paper Stamps ${fmtMoney(paper)} + Cash Coins ${fmtMoney(coins)}`; }
   const linesText = pos.receipt.filter(r => !r.voided).map(r => `${r.desc.padEnd(28,' ').slice(0,28)} ${fmtMoney(r.total).padStart(8,' ')}`).join('\n');
-  const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: 001  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}  TAX: ${fmtMoney(tots.tax1 + tots.tax2)}`, `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
+  const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: 001  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}`, `${taxProfile().t1.name}: ${fmtMoney(tots.tax1)}` + (taxProfile().t2.rate ? `  ${taxProfile().t2.name}: ${fmtMoney(tots.tax2)}` : ''), `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
   pos.lastReceiptText = rcptStr; document.getElementById('pos-last-receipt').textContent = rcptStr;
   if (!pos.trainingMode) {
-    const silRec = { inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
+    const silRec = { offline: !!state.networkDown, inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
     const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
     state.posOutbox.push(silRec);
     addMailslot(`Lane 001 wrote EJ000${inv}.sil -> Outbox`);
+    if (demoBlocked) markFlag('demoLimitHit');
     if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
     else if (!state.networkDown && !state.pollingStopped && state.autoPoll) {
       setTimeout(() => runPollingCycle(false), 350);
@@ -509,26 +529,29 @@ function finalizeSale(tots, lastMethod) {
 }
 function calcTotals() {
   let itemCount = 0, sub = 0, fsSub = 0, wicSub = 0, tax1 = 0, tax2 = 0, paid = 0;
+  const tp = taxProfile(); // Tax 2 is charged on the price before Tax 1 (not compounded), as in Manitoba.
   pos.receipt.filter(r => !r.voided).forEach(r => {
     if (r.type === 'tender') paid += r.total;
-    else { if (r.type === 'item' || r.type === 'dept') itemCount += (r.qty >= 1 ? Math.round(r.qty) : 1); sub += r.total; if (r.fs) fsSub += r.total; if (r.wic) wicSub += r.total; if (!pos.taxExempt) { if (r.tax1) tax1 += r.total * 0.05; if (r.tax2) tax2 += r.total * 0.08; } }
+    else { if (r.type === 'item' || r.type === 'dept') itemCount += (r.qty >= 1 ? Math.round(r.qty) : 1); sub += r.total; if (r.fs) fsSub += r.total; if (r.wic) wicSub += r.total; if (!pos.taxExempt) { if (r.tax1) tax1 += r.total * tp.t1.rate; if (r.tax2) tax2 += r.total * tp.t2.rate; } }
   });
   sub = +sub.toFixed(2); tax1 = +Math.max(0, tax1).toFixed(2); tax2 = +Math.max(0, tax2).toFixed(2);
   const total = +(sub + tax1 + tax2).toFixed(2);
   return { itemCount, sub, fsSub: +fsSub.toFixed(2), wicSub: +wicSub.toFixed(2), tax1, tax2, total, paid: +paid.toFixed(2), balanceDue: +(total - paid).toFixed(2) };
 }
+function taxCaption(t1, t2) { const tp = taxProfile(); const parts = []; if (t1) parts.push(`T1 ${tp.t1.name}`); if (t2 && tp.t2.rate) parts.push(`T2 ${tp.t2.name}`); return parts.join(' + ') || 'No tax'; }
 function updateItemDetailCard(line) {
   const img = document.getElementById('lpos-img-box'), det = document.getElementById('lpos-detail-box');
   if (!line) { img.innerHTML = `<span style="color:#475569;">No Item</span>`; det.innerHTML = `<div><strong>Ready</strong></div><div style="font-size:11px; color:#334155;">${pos.cashier ? 'Scan item, enter PLU, or use sub-dept.' : 'Enter 6 -> [Cshr ID #].'}</div>`; return; }
   img.innerHTML = `<div style="background:#b45309; color:#fef3c7; width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:4px; border-radius:3px;">${line.desc.slice(0,18)}</div>`;
-  det.innerHTML = `<div><strong>${line.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(line.total)}</span></div><div style="font-size:11px;">${line.upc || 'OPEN DEPT'} • ${line.wic ? 'W' : ''} ${line.fs ? 'FS' : ''} ${line.tax1 ? 'T1' : ''}</div><div style="font-size:11px;">Qty: ${line.qty} ${line.promo || ''}</div>`;
+  det.innerHTML = `<div><strong>${line.desc}</strong> <span style="float:right; font-weight:700;">${fmtMoney(line.total)}</span></div><div style="font-size:11px;">${line.upc || 'OPEN DEPT'} • ${taxCaption(line.tax1, line.tax2)}</div><div style="font-size:11px;">Qty: ${line.qty} ${line.promo || ''}</div>`;
 }
 function renderLposAll() {
   const rcptEl = document.getElementById('lpos-receipt');
   if (!pos.receipt.length) rcptEl.innerHTML = `<div style="color:#93c5fd; text-align:center; margin-top:78px;">${pos.cashier ? 'Ready — Scan or enter PLU' : 'Press 6 then [Cshr ID #] to Sign In'}</div>`;
   else { rcptEl.innerHTML = pos.receipt.map(r => `<div class="rcpt-line ${r.lineId === pos.selectedLineId ? 'selected' : ''} ${r.voided ? 'voided' : ''}" onclick="selectReceiptLine(${r.lineId})"><span>${r.qty !== 1 ? r.qty + 'x ' : ''}${r.desc}</span><span>${fmtMoney(r.total)}</span></div>`).join(''); rcptEl.scrollTop = rcptEl.scrollHeight; }
   const t = calcTotals();
-  document.getElementById('t-count').textContent = t.itemCount; document.getElementById('t-fs').textContent = fmtMoney(t.fsSub); document.getElementById('t-wic').textContent = fmtMoney(t.wicSub);
+  document.getElementById('t-count').textContent = t.itemCount;
+  const tp = taxProfile(); document.getElementById('t-tax1-lbl').textContent = `Tax 1 (${tp.t1.name})`; document.getElementById('t-tax2-lbl').textContent = `Tax 2 (${tp.t2.name})`;
   document.getElementById('t-sub').textContent = fmtMoney(t.sub); document.getElementById('t-tax1').textContent = fmtMoney(t.tax1); document.getElementById('t-tax2').textContent = fmtMoney(t.tax2);
   document.getElementById('t-total').textContent = fmtMoney(t.paid > 0 && t.balanceDue > 0 ? t.balanceDue : t.total);
   document.getElementById('c-id').textContent = pos.customer ? pos.customer.id : '—'; document.getElementById('c-name').textContent = pos.customer ? pos.customer.name : '—';
@@ -547,6 +570,7 @@ function renderLposAll() {
   else if (pos.mode === 'price_modify_new') promptTxt = `NEW PRICE for ${pos.modeData.item.desc}:`;
   else if (pos.mode === 'refund') promptTxt = 'REFUND MODE: Scan PLU or Dept';
   else if (pos.mode === 'bottle_scan') promptTxt = 'BOTTLE RETURN: Scan bottle';
+  else if (pos.mode === 'open_dept') promptTxt = 'OPEN DEPT: Enter price, press dept key';
   else if (pos.pendingQty !== null && pos.pendingFor !== null) promptTxt = `${pos.pendingQty} @ ${pos.pendingFor} for:`;
   else if (pos.pendingQty !== null) promptTxt = `QTY ${pos.pendingQty} x`;
   else if (t.paid > 0 && t.balanceDue > 0) promptTxt = `DUE ${fmtMoney(t.balanceDue)}`;
@@ -554,7 +578,7 @@ function renderLposAll() {
   document.getElementById('lpos-buffer').textContent = pos.mode === 'cshr_pw' ? '*'.repeat(pos.buffer.length) : (pos.buffer || '0');
   const icons = [];
   if (state.receiptOn) icons.push('Receipt ON'); if (pos.heldSales.length) icons.push(`Hold (${pos.heldSales.length})`); if (pos.trainingMode) icons.push('TRAINING');
-  if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.fs) icons.push('FS-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
+  if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
   document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
   document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
   refreshGlobalChrome(); evaluateMissions();
@@ -580,9 +604,10 @@ function openAlphaSearch(title, items, onPick) {
 }
 function openFlipChart() { if (!requireCashier()) return; openModal('Flip Chart (Non-Barcoded Produce & Staples)', `<div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;"><button class="pos-btn c-green" onclick="closeModal(); simScan('12')">Bananas $0.69/lb</button><button class="pos-btn c-yellow" onclick="closeModal(); simScan('3')">Soda Biscuits $2.19</button><button class="pos-btn c-orange" onclick="closeModal(); simScan('20')">2% Milk 4L $5.49</button><button class="pos-btn c-green" onclick="closeModal(); simScan('5')">Cream Corn $1.29</button><button class="pos-btn c-yellow" onclick="closeModal(); simScan('1')">Oreo Cookies $2.99</button><button class="pos-btn c-brown" onclick="closeModal(); simScan('11')">Water 24pk $4.99</button></div>`); }
 function openSubDeptList() { if (!requireCashier()) return; const depts = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco', 'Lotto Ticket']; openModal('Sub-Department List', `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${depts.map((d, i) => `<button class="lv-btn" style="justify-content:flex-start;" onclick="pickSubDept('${d}')">${i + 1} — ${d}</button>`).join('')}</div>`); }
-window.pickSubDept = function(d) { closeModal(); const amt = prompt(`Enter dollar amount for ${d}:`, '2.50'); if (amt && !isNaN(parseFloat(amt))) { pos.buffer = amt; ringSubDept(d, d.includes('Tax'), !d.includes('Tax')); } };
+const DEPT_TAX = { 'Grocery Taxable': [true, true], 'Confectionary': [true, false], 'Cigarette Tobacco': [true, true] };
+window.pickSubDept = function(d) { closeModal(); const ring = (amt) => { if (amt && !isNaN(parseFloat(amt))) { pos.buffer = String(amt); const t = DEPT_TAX[d] || [false, false]; ringSubDept(d, t[0], !t[0], t[1]); } }; if (parseFloat(pos.buffer) > 0) ring(pos.buffer); else uiPrompt(`Sub-Dept: ${d}`, 'Dollar amount', '2.50', ring); };
 function reprintReceipt() { if (!pos.lastReceiptText) { posAlert('Rcpt Copy', 'No previous receipt.'); return; } posAlert('Receipt Copy (F11)', `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${pos.lastReceiptText}</pre>`); }
-function startPasswordChange() { if (!requireCashier()) return; const np = prompt(`Change password for ${pos.cashier.name}:`, pos.cashier.pass); if (np !== null) { pos.cashier.pass = np; const op = state.posDb.ops.find(o => o.id === pos.cashier.id); if (op) op.pass = np; saveState(); posAlert('Password Changed', 'Updated on L-POS.'); } }
+function startPasswordChange() { if (!requireCashier()) return; uiPrompt('Password Change', `New password for ${escHtml(pos.cashier.name)}`, '', (np) => { pos.cashier.pass = np; const op = state.posDb.ops.find(o => o.id === pos.cashier.id); if (op) op.pass = np; saveState(); posAlert('Password Changed', 'Updated on L-POS.'); }, 'password'); }
 document.getElementById('lpos-top-menu-btn').addEventListener('click', openPosMenuModal);
 function openPosMenuModal() { openModal('L-POS Top Bar Menu', `<div style="margin-bottom:12px; font-size:13px;">Launching <strong>PosSetup</strong> from the live L-POS top bar applies changes on the <strong>very next transaction</strong>!</div><div style="display:flex; flex-direction:column; gap:8px;"><button class="lv-btn lv-btn-primary" onclick="closeModal(); switchView('tools'); toolTab('possetup');">Open PosSetup -> Buttons &amp; Forms</button><button class="lv-btn" onclick="closeModal(); switchView('lboss');">Switch to L-BOSS Back Office</button></div>`); }
 
@@ -591,6 +616,7 @@ let wedgeBuf = '', wedgeLastTs = 0;
 document.addEventListener('keydown', (e) => {
   if (document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
   const now = Date.now();
   if (now - wedgeLastTs > 90) wedgeBuf = '';
   if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
