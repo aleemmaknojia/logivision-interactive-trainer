@@ -213,14 +213,14 @@ const COURSE = [
       {
         id: '2.3', title: 'Price Modify', minutes: 5, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
         why: 'The shelf tag is lower than the lane price. [Price Modify] changes the price of this entry only (the usual setting, DG §2.2).',
-        setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); },
+        setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); lessonResetItems({ plus: ['1', '5'] }); saveState(); },
         steps: [
           { text: 'Press <strong>[Price Modify]</strong>.', target: 'key:Price Modify', on: e => e.type === 'mode' && e.mode === 'price_modify_scan' },
           { text: 'Enter the item: PLU <strong>1</strong> (Oreo, $2.99), then <strong>[PLU]</strong>.', target: 'key:PLU', on: e => e.type === 'mode' && e.mode === 'price_modify_new', show: ['key:1', 'key:PLU'] },
           { text: 'Type the shelf price <strong>2.49</strong> and press <strong>[PLU]</strong>. (Press [Clear] first if the old price is showing.)', target: 'key:PLU', on: e => e.type === 'price_modify' && Math.abs(e.price - 2.49) < 0.001, show: ['key:Clear', 'key:2', 'key:.', 'key:4', 'key:9', 'key:PLU'] },
           { text: 'Check: ring PLU <strong>1</strong> again normally. It is still $2.99: only the one entry changed.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '1' && Math.abs(l.unitPrice - 2.99) < 0.001), show: ['key:1', 'key:PLU'], tick: 'The master price did not change, so the office and other lanes are untouched.' }
         ],
-        solo: { goal: 'Sell PLU 5 for $1.00 with Price Modify, then pay cash.', setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); },
+        solo: { goal: 'Sell PLU 5 for $1.00 with Price Modify, then pay cash.', setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); lessonResetItems({ plus: ['1', '5'] }); saveState(); },
           steps: [ { text: 'PLU 5 at $1.00', on: e => e.type === 'price_modify' && e.plu === '5' && Math.abs(e.price - 1) < 0.001 }, { text: 'Paid', on: e => e.type === 'sale_complete' } ] },
         debrief: { did: ['Changed the price of one entry without touching the item file.'], matters: 'Some stores program [Price Modify] to update the back office too, which sends the new price to every lane. Ticket T10 (Module 3) is about that setting.', mistake: 'Forgetting the old price is pre-filled: press [Clear], then type the new price.' }
       },

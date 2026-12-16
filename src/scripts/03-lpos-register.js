@@ -168,13 +168,15 @@ function findPlu(code) {
   const clean = raw.replace(/^0+/, '') || raw;
   const noCheck = raw.length >= 11 ? raw.slice(0, -1) : '';
   const noCheckClean = noCheck ? (noCheck.replace(/^0+/, '') || noCheck) : '';
-  const demo = state.posDb.plus.find(p => {
-    if (p.cat === 1 && !catalogActive()) return false;   // changed catalog items are hidden while the demo store is used
-    if (p.plu === raw || p.plu === clean || p.upc === raw || p.upc === clean) return true;
-    if (noCheck && (p.plu === noCheck || p.plu === noCheckClean || p.upc === noCheck)) return true;
-    return Array.isArray(p.aliases) && p.aliases.some(a => a === raw || a === clean || (a.replace(/^0+/, '') === clean));
-  });
-  return demo || (typeof catalogFind === 'function' ? catalogFind(raw) : null) || undefined;
+  const items = state.posDb.plus.filter(p => p.cat !== 1 || catalogActive());   // changed catalog items are hidden while the demo store is used
+  // Exact PLU / UPC / alias matches always win. Only then try the code without its check digit: otherwise
+  // 000000000010 (film) became 00000000001 -> PLU 1 and rang Oreo.
+  const exact = items.find(p => p.plu === raw || p.plu === clean || p.upc === raw || p.upc === clean
+    || (Array.isArray(p.aliases) && p.aliases.some(a => a === raw || a === clean || (a.replace(/^0+/, '') === clean))));
+  if (exact) return exact;
+  const cat = typeof catalogFind === 'function' ? catalogFind(raw) : null;
+  if (cat) return cat;
+  return (noCheck && items.find(p => p.plu === noCheck || p.plu === noCheckClean || p.upc === noCheck)) || undefined;
 }
 function simScan(pluCode) { if (!requireCashier()) return; pos.buffer = pluCode; pressPLU(true); }
 window.simScan = simScan;
