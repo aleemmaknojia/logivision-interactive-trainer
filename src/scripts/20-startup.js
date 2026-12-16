@@ -29,4 +29,5 @@ renderPosButtons();
 renderLposAll();
 evaluateMissions();
 applyTheme();
-if (!state.learner) setTimeout(() => { if (!state.learner) showWelcome(); }, HAS_HOST_API ? 600 : 150);
+// Every start opens on the sign-in screen (Student / Trainer, or the local admin); see 19-class.js.
+classGateStart();

@@ -11,3 +11,5 @@ catalog*.json
 *.dump.csv
 /samples-private/
 claude-chat/redact.txt
+
+classserver.txt

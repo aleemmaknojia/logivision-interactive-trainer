@@ -150,11 +150,11 @@ try {
   const localRaw = localStorage.getItem('lv_winapp_v1');
   if (localRaw) state = migrateState(JSON.parse(localRaw));
 } catch (e) {}
-if (HAS_HOST_API) {
+// The sign-in screen waits for this before it touches progress (class accounts, 19-class.js).
+window.LV_STATE_READY = !HAS_HOST_API ? Promise.resolve() :
   fetch('/api/load').then(r => r.ok ? r.json() : null).then(d => {
     if (d && d.lbossDb) { state = migrateState(d); if (typeof rehydrateDeltas === 'function') rehydrateDeltas(); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
   }).catch(() => {});
-}
 
 function saveState() {
   state.heldSales = pos.heldSales; state.holdSeq = pos.holdSeq;

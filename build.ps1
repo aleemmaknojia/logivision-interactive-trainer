@@ -53,10 +53,14 @@ $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { throw "C# compiler not found at $csc" }
 
 & $csc /nologo /target:winexe /optimize+ /win32icon:app.ico /resource:app.html,app.html `
-    /r:System.dll,System.Windows.Forms.dll,System.Drawing.dll /out:LogiVisionTrainer.exe Program.cs
+    /r:System.dll,System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll,System.Data.dll /out:LogiVisionTrainer.exe Program.cs ClassServer.cs
 if ($LASTEXITCODE -ne 0) { throw "Build failed (csc exit code $LASTEXITCODE)" }
 
 # winexe has no console, so check the smoke test by exit code (0 = passed).
-$p = Start-Process .\LogiVisionTrainer.exe -ArgumentList '--smoke-test' -Wait -PassThru -WindowStyle Hidden
+# The class test uses SQL Server LocalDB when it is installed (or LV_SMOKE_SQL); without either it is skipped.
+# WaitForExit, not -Wait: LocalDB may start its database process as a child, and -Wait would wait for that too.
+$p = Start-Process .\LogiVisionTrainer.exe -ArgumentList '--smoke-test' -PassThru -WindowStyle Hidden
+$null = $p.Handle   # keep the handle, or ExitCode comes back empty
+$p.WaitForExit()
 if ($p.ExitCode -ne 0) { throw "Smoke test FAILED (exit code $($p.ExitCode))" }
 Write-Host "Built LogiVisionTrainer.exe - smoke test passed." -ForegroundColor Green

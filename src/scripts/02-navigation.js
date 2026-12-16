@@ -104,11 +104,11 @@ window.openSettings = function() {
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
       <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span style="font-size:12px; color:var(--muted);">Store back to normal; keeps your progress.</span>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+    <div class="trainer-only" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
       <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span style="font-size:12px; color:var(--muted);">Also deletes your name and mission progress.</span>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-      <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm" onclick="closeModal(); openClassResults()">Instructor: class results</button>
+      <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm trainer-only" onclick="closeModal(); openClassResults()">Instructor: class results</button>
     </div>
   </div>`);
 };
@@ -118,7 +118,7 @@ window.saveSettings = function() {
   closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
 };
 function resetStoreData() {
-  const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags, catalogOn: state.catalogOn, catalogRef: state.catalogRef };
+  const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags, catalogOn: state.catalogOn, catalogRef: state.catalogRef, classOwner: state.classOwner, classDirty: state.classDirty, classPending: state.classPending };
   state = createInitialState(); Object.assign(state, keep);
   pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
   saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();

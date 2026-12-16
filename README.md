@@ -27,6 +27,7 @@ A Windows desktop training simulator and searchable reference manual built for p
 - **Load a store catalog (Trainer tools):** a 5-step wizard reads an `.xlsx` report export or CSV of a store's items in the browser (nothing is uploaded) so free practice uses that store's items. It finds a shifted price column, sets tax by sub-department, and runs checks named after the real L-BOSS Tests. The catalog is kept in `catalog.json` next to `progress.json` (or the browser's IndexedDB), never inside progress. Lessons always use the demo items. Try it with **Use the sample catalog** (made-up items). Remove it in Settings.
 - **Make L-BOSS import file (draft):** from a loaded catalog, saves `STOREPLU.csv` + `STOREPLU.hdr` in the shape L-BOSS imports (PG p.107–110), including edits made in Maintenance. Fields F01, F02, F04, F30, F31 come from the manuals; POS description, vendor SKU, Tax 1, Tax 2 and scale are `TBC_…` placeholders until the supervisor confirms the ServDic field numbers, so **do not load it into a real L-BOSS yet**.
 - **Results (no server needed):** on the Course page, **Save my results** writes a small results file (lessons, stars, hints, tickets; no store data) for the trainee to send in, and **Print certificate / report** shows a progress report, or a certificate once every module is done, to print or save as PDF. **Instructor: class results** opens many results files at once and shows the class side by side (per-module progress, who needs a look, a CSV summary). Files opened there stay in memory on that PC. A live shared view would need a hosted server and logins; it is not built.
+- **Class accounts (live progress):** every start opens on a sign-in screen: **Student** (left) or **Trainer** (right), username + password only. Trainers add and remove accounts, reset passwords and send each student a login slip (Copy / Email…); new accounts must change the temporary password at first sign-in. Students' course progress (not store data) is saved to the class server's SQL Server database as they work, follows them to any PC, and shows live on **Instructor: class results**. A per-PC **local admin** (set up the first time the app runs) opens everything without the server. The server runs on a site server: `class-server-setup.ps1` sets it up. See `docs/class-accounts-plan.md`.
 - **Trainer tools** (sidebar, dashed): network up/down, the L-POS program closed/started, demo licence, close L-BOSS, inject an import error, load a store catalog. They are not part of LogiVision; each names the real cause it stands for.
 - **Settings:** your name, province, theme, **Reset store** (keeps progress) and **Reset everything**.
 
@@ -58,6 +59,7 @@ src/
     16-catalog-io.js       reads .xlsx (built-in unzip) and CSV files in the browser
     17-catalog.js          store catalog: wizard, checks, lookup, storage, PLU list Find + pages, L-BOSS import file export
     18-results.js          results file, certificate / progress report, instructor class results
+    19-class.js            class accounts: start-up sign-in screen, local admin, progress sync, live dashboard
     20-startup.js          Welcome screen on first run; runs once the page has loaded
   data/sample-catalog.js   made-up sample catalog (messy report layout) for trying the wizard
 ```
@@ -66,6 +68,8 @@ src/
 |------|------------|
 | `build.ps1` | Combines `src/` into `app.html`, copies it to `index.html`, then compiles `LogiVisionTrainer.exe` and runs its smoke test. |
 | `app.html` / `index.html` | **Generated.** The whole trainer as one self-contained file (open directly in Edge, or embedded in the exe). |
+| `ClassServer.cs` | Class server (`--class-server`): accounts (PBKDF2 password hashes), sign-ins and course progress in SQL Server; plain HTTP on port 7400. |
+| `class-server-setup.ps1` | Sets up the class server on a site server: database, admin account, firewall, start at boot, `classserver.txt` for the training PCs. |
 | `Program.cs` | Small Windows wrapper: embeds `app.html`, serves it from a local-only web server (`127.0.0.1`, random port), opens it in an Edge/Chrome app window, and saves progress via `/api/load` and `/api/save`, and a loaded store catalog via `/api/catalog` (its own `catalog.json`). |
 | `app.ico` | App / tray icon. |
 | `LogiVisionTrainer.exe` | The built app. Commit it after rebuilding so others can just download and run it. |
