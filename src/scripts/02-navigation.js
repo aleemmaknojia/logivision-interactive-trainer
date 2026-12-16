@@ -1,6 +1,7 @@
 // ================== NAVIGATION ==================
 const VIEW_META = {
   catalog: ['Load a store catalog', 'Trainer aid: the file stays on this PC'],
+  results: ['Class results', 'Instructor: open the trainees\' results files'],
   home: ['Home', 'Your next step and progress'],
   lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
   lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
@@ -73,7 +74,7 @@ window.openTrainerTools = function() {
     ${row('L-POS program on Lane 001', 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
     ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
     ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
-    ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>')}
+    ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
     ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
 };
 window.toggleNetwork = function() {
@@ -107,7 +108,7 @@ window.openSettings = function() {
       <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span style="font-size:12px; color:var(--muted);">Also deletes your name and mission progress.</span>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-      <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button>
+      <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm" onclick="closeModal(); openClassResults()">Instructor: class results</button>
     </div>
   </div>`);
 };

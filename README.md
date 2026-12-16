@@ -25,6 +25,8 @@ A Windows desktop training simulator and searchable reference manual built for p
 - **12 Practice challenges** (on the Course page): auto-graded hands-on tasks. Checks require the real steps (for example, challenge 7 only passes after a sale made while offline is collected).
 - **Store bar (Trainer view, dashed):** above the register, L-BOSS and Tools. Shows the network, changes waiting to be sent, sales waiting to be collected and whether the L-POS program is running; each count opens the real screen (View Log → Status, Tasks). **Timeline** explains what just moved between the office and the lane. The store model follows the real one: Satellite sends PLU, client and operator changes; everything else waits for Deploy all changes; offline changes wait in the L-BOSS Local Outbox, and sales wait in the register Outbox.
 - **Load a store catalog (Trainer tools):** a 5-step wizard reads an `.xlsx` report export or CSV of a store's items in the browser (nothing is uploaded) so free practice uses that store's items. It finds a shifted price column, sets tax by sub-department, and runs checks named after the real L-BOSS Tests. The catalog is kept in `catalog.json` next to `progress.json` (or the browser's IndexedDB), never inside progress. Lessons always use the demo items. Try it with **Use the sample catalog** (made-up items). Remove it in Settings.
+- **Make L-BOSS import file (draft):** from a loaded catalog, saves `STOREPLU.csv` + `STOREPLU.hdr` in the shape L-BOSS imports (PG p.107–110), including edits made in Maintenance. Fields F01, F02, F04, F30, F31 come from the manuals; POS description, vendor SKU, Tax 1, Tax 2 and scale are `TBC_…` placeholders until the supervisor confirms the ServDic field numbers, so **do not load it into a real L-BOSS yet**.
+- **Results (no server needed):** on the Course page, **Save my results** writes a small results file (lessons, stars, hints, tickets; no store data) for the trainee to send in, and **Print certificate / report** shows a progress report, or a certificate once every module is done, to print or save as PDF. **Instructor: class results** opens many results files at once and shows the class side by side (per-module progress, who needs a look, a CSV summary). Files opened there stay in memory on that PC. A live shared view would need a hosted server and logins; it is not built.
 - **Trainer tools** (sidebar, dashed): network up/down, the L-POS program closed/started, demo licence, close L-BOSS, inject an import error, load a store catalog. They are not part of LogiVision; each names the real cause it stands for.
 - **Settings:** your name, province, theme, **Reset store** (keeps progress) and **Reset everything**.
 
@@ -54,7 +56,8 @@ src/
     12-lessons.js          lesson player: rail, hints, Show me, quizzes, read-only L-BOSS, course map, Home continue
     14-store.js            store model: lane inbox/outbox, Satellite and Deploy all, Store bar, timeline, ticket setup helpers
     16-catalog-io.js       reads .xlsx (built-in unzip) and CSV files in the browser
-    17-catalog.js          store catalog: wizard, checks, lookup, storage, PLU list Find + pages
+    17-catalog.js          store catalog: wizard, checks, lookup, storage, PLU list Find + pages, L-BOSS import file export
+    18-results.js          results file, certificate / progress report, instructor class results
     20-startup.js          Welcome screen on first run; runs once the page has loaded
   data/sample-catalog.js   made-up sample catalog (messy report layout) for trying the wizard
 ```

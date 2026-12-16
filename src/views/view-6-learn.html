@@ -1,5 +1,13 @@
 <!-- VIEW 6: LEARN (course map + practice challenges) -->
 <section id="view-learn" class="view-section hidden">
+  <div class="card results-card">
+    <div><h2 class="card-title">My results</h2><p class="card-desc">Send your instructor a results file, or print a progress report (a certificate once every module is done).</p></div>
+    <div class="results-actions">
+      <button class="lv-btn lv-btn-primary" onclick="saveResultsFile()">Save my results</button>
+      <button class="lv-btn" onclick="printCertificate()">Print certificate / report</button>
+      <button class="lv-btn lv-btn-sm" onclick="openClassResults()" title="For instructors: open many trainees' results files">Instructor: class results</button>
+    </div>
+  </div>
   <div id="course-map"></div>
 
   <div class="card" style="margin-top:16px;">

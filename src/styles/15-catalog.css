@@ -42,3 +42,13 @@
 .plu-find .win-input { flex: 1; min-width: 0; }
 .plu-pager { font-size: 11px; color: #334155; padding: 4px 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .plu-pager.trainer-aid { border: 1px dashed #64748b; border-radius: 4px; padding: 3px 6px; margin-top: 4px; }
+
+/* ---------- Results card + instructor class results ---------- */
+.results-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.results-card .card-title { margin: 0; }
+.results-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cls-table td, .cls-table th { white-space: nowrap; }
+.cls-cell { text-align: center; font-variant-numeric: tabular-nums; }
+.cls-cell.part { background: color-mix(in srgb, var(--warning, #d9a400) 18%, transparent); }
+.cls-cell.full { background: color-mix(in srgb, var(--success, #22a06b) 22%, transparent); font-weight: 700; }
+.cls-warn { color: var(--danger, #d9534f); font-size: 11.5px; }

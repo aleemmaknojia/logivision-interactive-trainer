@@ -1313,6 +1313,16 @@
     .plu-find .win-input { flex: 1; min-width: 0; }
     .plu-pager { font-size: 11px; color: #334155; padding: 4px 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .plu-pager.trainer-aid { border: 1px dashed #64748b; border-radius: 4px; padding: 3px 6px; margin-top: 4px; }
+
+    /* ---------- Results card + instructor class results ---------- */
+    .results-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .results-card .card-title { margin: 0; }
+    .results-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .cls-table td, .cls-table th { white-space: nowrap; }
+    .cls-cell { text-align: center; font-variant-numeric: tabular-nums; }
+    .cls-cell.part { background: color-mix(in srgb, var(--warning, #d9a400) 18%, transparent); }
+    .cls-cell.full { background: color-mix(in srgb, var(--success, #22a06b) 22%, transparent); font-weight: 700; }
+    .cls-warn { color: var(--danger, #d9534f); font-size: 11.5px; }
   </style>
 </head>
 <body>
@@ -1712,6 +1722,14 @@
 
           <!-- VIEW 6: LEARN (course map + practice challenges) -->
           <section id="view-learn" class="view-section hidden">
+            <div class="card results-card">
+              <div><h2 class="card-title">My results</h2><p class="card-desc">Send your instructor a results file, or print a progress report (a certificate once every module is done).</p></div>
+              <div class="results-actions">
+                <button class="lv-btn lv-btn-primary" onclick="saveResultsFile()">Save my results</button>
+                <button class="lv-btn" onclick="printCertificate()">Print certificate / report</button>
+                <button class="lv-btn lv-btn-sm" onclick="openClassResults()" title="For instructors: open many trainees' results files">Instructor: class results</button>
+              </div>
+            </div>
             <div id="course-map"></div>
 
             <div class="card" style="margin-top:16px;">
@@ -1729,6 +1747,10 @@
           <!-- ===================== TRAINER AID: LOAD A STORE CATALOG (not in the sidebar) ===================== -->
           <section id="view-catalog" class="view-section hidden">
             <div id="catalog-wizard"></div>
+          </section>
+          <!-- ===================== INSTRUCTOR: CLASS RESULTS (opened from the Course page or Settings) ===================== -->
+          <section id="view-results" class="view-section hidden">
+            <div id="class-results"></div>
           </section>
 
         </div>
@@ -2012,6 +2034,7 @@
     // ================== NAVIGATION ==================
     const VIEW_META = {
       catalog: ['Load a store catalog', 'Trainer aid: the file stays on this PC'],
+      results: ['Class results', 'Instructor: open the trainees\' results files'],
       home: ['Home', 'Your next step and progress'],
       lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
       lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
@@ -2084,7 +2107,7 @@
         ${row('L-POS program on Lane 001', 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
         ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
         ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
-        ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>')}
+        ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
         ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
     };
     window.toggleNetwork = function() {
@@ -2118,7 +2141,7 @@
           <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span style="font-size:12px; color:var(--muted);">Also deletes your name and mission progress.</span>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button>
+          <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm" onclick="closeModal(); openClassResults()">Instructor: class results</button>
         </div>
       </div>`);
     };
@@ -5306,7 +5329,7 @@
       } else {
         body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
           ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
-          <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lpos')">Open L-POS and scan an item</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
+          <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lpos')">Open L-POS and scan an item</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
       }
       box.innerHTML = `<div class="wz-card-frame">
         <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="closeCatalogWizard()">◄ Back</button><span class="trainer-tag">Trainer</span><strong>Load a store catalog</strong></div>
@@ -5323,6 +5346,87 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = 'catalog-check-report.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
 
+    // ---------- L-BOSS import file export (.csv + .hdr) ----------
+    // Writes the loaded catalog as a data file plus a matching header, in the shape PG p.107-110 describes.
+    // Field numbers marked Verified come from the manuals (item-import-plan-expert.md §1.4). The rest are
+    // PLACEHOLDERS until the supervisor sends the ServDic rows; the header says so and must not be loaded yet.
+    const LB_EXPORT_NAME = 'STOREPLU';
+    const LB_EXPORT_FIELDS = [   // [column, field in the header, verified?, value]
+      ['PLU / UPC',        'F01',  true,  r => r.f01],
+      ['Description',      'F02',  true,  r => r.desc],
+      ['Sub-department',   'F04',  true,  r => r.sdp || 99],
+      ['Price',            'F30',  true,  r => r.price.toFixed(2)],
+      ['Price quantity',   'F31',  true,  r => r.qty],
+      ['POS description',  'TBC_POS_DESC',   false, r => r.posDesc],
+      ['Vendor SKU',       'TBC_VENDOR_SKU', false, r => r.sku],
+      ['Tax 1',            'TBC_TAX1',       false, r => r.tax1 ? 1 : 0],
+      ['Tax 2',            'TBC_TAX2',       false, r => r.tax2 ? 1 : 0],
+      ['Scale item',       'TBC_SCALE',      false, r => r.scale ? 1 : 0]
+    ];
+    function csvCell(v) { const t = String(v == null ? '' : v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
+    // Catalog rows with the trainees' L-BOSS edits (price, description, tax) applied on top.
+    function lbossExportRows() {
+      const edits = new Map(state.lbossDb.plus.filter(p => p.cat === 1).map(p => [p.plu, p]));
+      return CAT.rows.map((row, i) => {
+        const it = catalogItemAt(i), e = edits.get(it.plu), sd = CAT.subDepts.get(String(it.sdp)) || {};
+        const src = e || it, qty = src.lqdQty > 1 ? src.lqdQty : 1;
+        return { f01: String(row[0]), desc: (e && e.desc) || it.desc, posDesc: (e && e.posDesc) || it.posDesc, sdp: src.sdp, sku: it.vendorSku,
+          qty, price: qty > 1 && src.lqdPrice != null ? +src.lqdPrice : +src.price, tax1: !!src.tax1, tax2: !!src.tax2, scale: !!(src.scalable || sd.scale) };
+      });
+    }
+    function lbossExportFiles() {
+      const rows = lbossExportRows(), today = new Date().toISOString().slice(0, 10);
+      const csv = rows.map(r => LB_EXPORT_FIELDS.map(f => csvCell(f[3](r))).join(',')).join('\r\n') + '\r\n';
+      const width = { F01: 'CHAR(20)@STRIP(\' \')', F02: 'CHAR(40)', F04: 'NUMBER(4)@DEF(\'99\')', F30: 'NUMBER(8)', F31: 'NUMBER(5)' };
+      const cols = LB_EXPORT_FIELDS.map(f => '  ' + f[1] + ' ' + (width[f[1]] || 'CHAR(40)') + ',' + (f[2] ? '' : '   /* PLACEHOLDER: real field number not confirmed */'));
+      const hdr = [
+        `/* ${LB_EXPORT_NAME}.hdr  made by LogiVision Training Studio on ${today}`,
+        `   Data file: ${LB_EXPORT_NAME}.csv, ${rows.length} items, price level 1.`,
+        '',
+        '   !!! DRAFT: DO NOT LOAD INTO A REAL L-BOSS YET !!!',
+        '   Fields named TBC_... are placeholders. Replace them with the real field numbers',
+        '   from this store\'s \\LBOSS\\ServDic.csv (ask the supervisor), or delete those',
+        '   columns from both files. Also to confirm: whether F30 takes dollars (2.49) or',
+        '   cents (249), whether CSV text in "quotes" is accepted, and the HEADER_DCT line.',
+        '',
+        '   Rule (PG p.107): put the .csv in \\LBOSS\\Office\\Inbox and this .hdr in',
+        '   \\LBOSS\\Office\\Import, then clear the archive bit on the .csv.',
+        '   Adds new items and updates existing ones by PLU (F01). Nothing is deleted. */',
+        '@STYLE(\'CSV\');',
+        'CREATE TABLE ITEM_CHG(',
+        cols.join('\r\n'),
+        '  F126 CHAR(0)@VAL(\'1\'),',
+        '  F1001 CHAR(0)@VAL(\'1\'),',
+        '  PRIMARY KEY(F01));',
+        'INSERT INTO ITEM_CHG VALUES',
+        '@FILEDATA',
+        ';',
+        '@UPDATE_VIEW(ADD,obj_tab,ITEM_CHG);',
+        '@UPDATE_VIEW(ADD,pos_tab,ITEM_CHG);',
+        '@UPDATE_VIEW(ADD,price_tab,ITEM_CHG);',
+        'DROP TABLE ITEM_CHG;'
+      ].join('\r\n') + '\r\n';
+      return { csv, hdr, count: rows.length, placeholders: LB_EXPORT_FIELDS.filter(f => !f[2]).length };
+    }
+    function saveTextFile(name, text) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    window.openLbossExport = function() {
+      if (!CAT) return showToast('Load a store catalog first.');
+      const ph = LB_EXPORT_FIELDS.filter(f => !f[2]);
+      openModal('Make an L-BOSS import file', `<p style="margin-top:0;">Saves <strong>${LB_EXPORT_NAME}.csv</strong> (${CAT.rows.length.toLocaleString()} items) and <strong>${LB_EXPORT_NAME}.hdr</strong> to your Downloads folder. Edits made in L-BOSS Maintenance are included.</p>
+        <div class="wz-error" role="alert"><strong>Draft: do not load it into a real L-BOSS yet.</strong> ${ph.length} columns use placeholder field names (${ph.map(f => escHtml(f[0])).join(', ')}). They need the real field numbers from the store's ServDic.csv, which we are waiting on from the supervisor.</div>
+        <table class="wz-table" style="margin:10px 0;"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>${f[2] ? '✓ From the manual' : '⚠ Placeholder'}</td></tr>`).join('')}</table>
+        <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveLbossExport()">Save both files</button></div>`);
+    };
+    window.saveLbossExport = function() {
+      const x = lbossExportFiles();
+      saveTextFile(LB_EXPORT_NAME + '.csv', x.csv);
+      setTimeout(() => saveTextFile(LB_EXPORT_NAME + '.hdr', x.hdr), 300);
+      closeModal(); showToast(`Saved ${LB_EXPORT_NAME}.csv (${x.count.toLocaleString()} items) and ${LB_EXPORT_NAME}.hdr. Draft: placeholder field names.`);
+    };
+
     // ---------- Settings block + switching + removing (UX2) ----------
     function catalogSettingsHtml() {
       if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div style="font-size:12.5px; color:var(--muted);">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
@@ -5331,7 +5435,7 @@
         <label><input type="radio" name="set-cat" ${on ? '' : 'checked'} onchange="setCatalogOn(false)"/> Demo store</label>
         <label><input type="radio" name="set-cat" ${on ? 'checked' : ''} onchange="setCatalogOn(true)"/> ${escHtml(CAT.meta.name)}: ${CAT.rows.length.toLocaleString()} items, loaded ${escHtml(CAT.meta.loadedAt)}</label>
         <div style="font-size:12px; color:var(--muted);">Lessons always use the demo store.</div>
-        <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></fieldset>`;
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></div></fieldset>`;
     }
     window.setCatalogOn = function(on) { state.catalogOn = on; saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
     window.confirmRemoveCatalog = function() {
@@ -5377,6 +5481,165 @@
 
     // Start-up: bring back a stored catalog.
     loadStoredCatalog();
+    // ================== RESULTS: FILE, CERTIFICATE, INSTRUCTOR DASHBOARD ==================
+    // No server: each trainee saves a small results file; an instructor opens one or many of them here.
+    // The file is plain JSON. Its check value catches accidental damage, not deliberate editing.
+    const RESULTS_KIND = 'logivision-trainer-results';
+
+    function resultsTodayIso() { return new Date().toISOString().slice(0, 10); }
+    function resultsCheck(obj) {
+      const s = JSON.stringify(obj); let h = 7;
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000000007;
+      return 'c' + h.toString(36);
+    }
+    function lessonStatus(id) {
+      const r = lessonResult(id);
+      return r.done ? (r.help ? 'help' : 'star') : r.started ? 'progress' : 'new';
+    }
+    // Everything an instructor needs, nothing from the store (no catalog, no sales).
+    function buildResults() {
+      const l = state.learner || {};
+      const modules = COURSE.filter(m => (m.lessons || []).length).map(m => {
+        const lessons = m.lessons.filter(x => !x.optional).map(x => {
+          const r = lessonResult(x.id);
+          return { id: x.id, title: x.title, kind: x.kind === 'ticket' ? 'ticket' : 'lesson', status: lessonStatus(x.id),
+            doneAt: r.doneAt || '', attempts: r.attempts || 0, hints: r.hints || 0, quizMisses: r.quizMisses || 0 };
+        });
+        return { id: m.id, num: m.num, title: m.title, lessons };
+      });
+      const all = modules.flatMap(m => m.lessons);
+      const body = {
+        kind: RESULTS_KIND, v: 1, exportedAt: new Date().toISOString(),
+        learner: { name: l.name || '', track: l.track || '', startedAt: l.startedAt || '', lastVisit: l.lastVisit || resultsTodayIso() },
+        totals: { lessons: all.length, done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length,
+          tickets: all.filter(x => x.kind === 'ticket').length, ticketsDone: all.filter(x => x.kind === 'ticket' && x.status !== 'new' && x.status !== 'progress').length,
+          challenges: (typeof MISSIONS !== 'undefined' ? MISSIONS.length : 0), challengesDone: Object.keys(state.missionsDone || {}).filter(k => state.missionsDone[k]).length },
+        modules
+      };
+      body.check = resultsCheck(body);
+      return body;
+    }
+    function countFrom(r) { const all = r.modules.flatMap(m => m.lessons); return { done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length, lessons: all.length }; }
+    function moduleDone(m) { return m.lessons.length && m.lessons.every(x => x.status === 'star' || x.status === 'help'); }
+    function safeFilePart(s) { return String(s || 'trainee').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'trainee'; }
+
+    // ---------- Trainee: save results file ----------
+    window.saveResultsFile = function() {
+      if (!state.learner || !state.learner.name) {
+        return uiPrompt('Your name for the results file', 'First and last name', '', v => { if (!String(v || '').trim()) return; state.learner = Object.assign({}, state.learner || {}, { name: v.trim() }); saveState(); saveResultsFile(); });
+      }
+      const r = buildResults();
+      saveTextFile(`results-${safeFilePart(r.learner.name)}-${resultsTodayIso()}.json`, JSON.stringify(r, null, 2));
+      showToast(`Results saved to your Downloads folder: ${r.totals.done} of ${r.totals.lessons} done. Send the file to your instructor.`);
+    };
+
+    // ---------- Trainee: printable certificate / progress report ----------
+    window.printCertificate = function() {
+      const r = buildResults(), done = r.modules.filter(moduleDone), complete = done.length === r.modules.length;
+      const name = r.learner.name || 'Trainee';
+      const rows = r.modules.map(m => {
+        const d = m.lessons.filter(x => x.status === 'star' || x.status === 'help').length, st = m.lessons.filter(x => x.status === 'star').length;
+        const last = m.lessons.map(x => x.doneAt).filter(Boolean).sort().pop() || '';
+        return `<tr><td>Module ${escHtml(m.num)}: ${escHtml(m.title)}</td><td>${d} / ${m.lessons.length}</td><td>${st}</td><td>${moduleDone(m) ? '✓ Complete' : d ? 'In progress' : 'Not started'}</td><td>${escHtml(last)}</td></tr>`;
+      }).join('');
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${complete ? 'Certificate' : 'Progress report'}: ${escHtml(name)}</title>
+    <style>
+      body { font-family: Segoe UI, Arial, sans-serif; color: #1a2233; margin: 0; padding: 32px; }
+      .frame { border: 3px double #2b4c7e; padding: 32px 40px; max-width: 760px; margin: 0 auto; }
+      h1 { font-size: 26px; margin: 0 0 4px; color: #2b4c7e; letter-spacing: .02em; }
+      .sub { color: #5a6578; margin: 0 0 22px; }
+      .name { font-size: 30px; font-weight: 700; margin: 6px 0 4px; }
+      table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13px; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #d5dbe5; }
+      th { font-size: 11px; text-transform: uppercase; color: #5a6578; }
+      .tot { display: flex; gap: 28px; font-size: 13px; margin: 10px 0 0; }
+      .sign { display: flex; gap: 40px; margin-top: 46px; font-size: 12px; color: #5a6578; }
+      .sign div { flex: 1; border-top: 1px solid #1a2233; padding-top: 4px; }
+      .note { font-size: 11px; color: #7a8496; margin-top: 18px; }
+      @media print { body { padding: 0; } }
+    </style></head><body>
+    <div class="frame">
+      <h1>${complete ? 'Certificate of completion' : 'Training progress report'}</h1>
+      <p class="sub">LogiVision Training Studio: POS support technician course</p>
+      <div>${complete ? 'This certifies that' : 'Progress for'}</div>
+      <div class="name">${escHtml(name)}</div>
+      <div>${complete ? 'has completed every lesson and ticket in the course.' : `has completed ${r.totals.done} of ${r.totals.lessons} lessons and tickets.`}</div>
+      <table><thead><tr><th>Module</th><th>Done</th><th>★ Without help</th><th>Status</th><th>Last finished</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="tot"><span>Tickets solved: <strong>${r.totals.ticketsDone} / ${r.totals.tickets}</strong></span><span>Practice challenges: <strong>${r.totals.challengesDone} / ${r.totals.challenges}</strong></span><span>Started: <strong>${escHtml(r.learner.startedAt || '-')}</strong></span></div>
+      <div class="sign"><div>Instructor signature</div><div>Date</div></div>
+      <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the instructor should open the trainee's results file in Instructor: class results.</p>
+    </div></body></html>`;
+      // Shown inside the app (no pop-up to block); Print sends only the certificate frame to the printer.
+      openModal(complete ? 'Certificate' : 'Progress report', `<iframe id="cert-frame" title="Certificate preview" style="width:100%; height:62vh; border:1px solid var(--border); border-radius:8px; background:#fff;"></iframe>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;"><button class="lv-btn" onclick="saveCertificateHtml()">Save as file</button><button class="lv-btn lv-btn-primary" onclick="document.getElementById('cert-frame').contentWindow.print()">Print or save as PDF</button></div>`);
+      const fr = document.getElementById('cert-frame'); fr.srcdoc = html; certHtml = html;
+    };
+    let certHtml = '';
+    window.saveCertificateHtml = function() { if (certHtml) saveTextFile(`certificate-${safeFilePart((state.learner || {}).name)}-${resultsTodayIso()}.html`, certHtml); };
+
+    // ---------- Instructor: class results (files opened here stay in memory only) ----------
+    let CLASS = [];   // [{ file, r, ok }]
+    window.openClassResults = function() { switchView('results'); renderClassResults(); };
+    window.classPick = () => document.getElementById('cls-file').click();
+    window.classFiles = async function(list) {
+      const bad = [];
+      for (const f of [...list]) {
+        try {
+          const r = JSON.parse(await f.text());
+          if (!r || r.kind !== RESULTS_KIND) { bad.push(f.name); continue; }
+          const { check, ...rest } = r, ok = resultsCheck(rest) === check;
+          const key = (r.learner.name || f.name).toLowerCase(), old = CLASS.findIndex(c => (c.r.learner.name || c.file).toLowerCase() === key);
+          const entry = { file: f.name, r, ok };
+          if (old >= 0) { if ((r.exportedAt || '') >= (CLASS[old].r.exportedAt || '')) CLASS[old] = entry; } else CLASS.push(entry);
+        } catch (e) { bad.push(f.name); }
+      }
+      CLASS.sort((a, b) => (a.r.learner.name || a.file).localeCompare(b.r.learner.name || b.file));
+      renderClassResults();
+      if (bad.length) showToast(`Not a trainer results file: ${bad.join(', ')}`);
+    };
+    window.classDrop = function(ev) { ev.preventDefault(); classFiles(ev.dataTransfer.files); };
+    window.classAddMine = function() {
+      const r = buildResults(); if (!r.learner.name) r.learner.name = 'This PC';
+      const { check, ...rest } = r; CLASS = CLASS.filter(c => c.file !== '(this PC)'); CLASS.push({ file: '(this PC)', r, ok: resultsCheck(rest) === check }); renderClassResults();
+    };
+    window.classClear = function() { CLASS = []; renderClassResults(); };
+    window.classDetail = function(i) {
+      const c = CLASS[i]; if (!c) return;
+      const sym = { star: '★', help: '●', progress: '◐', new: '○' };
+      openModal(`${escHtml(c.r.learner.name || c.file)}: lesson detail`, c.r.modules.map(m => `<div class="field-label" style="margin-top:8px;">Module ${escHtml(m.num)}: ${escHtml(m.title)}</div>
+        <table class="wz-table"><thead><tr><th></th><th>Lesson</th><th>Finished</th><th>Attempts</th><th>Hints</th><th>Quiz misses</th></tr></thead><tbody>${m.lessons.map(x =>
+          `<tr><td>${sym[x.status]}</td><td>${escHtml(x.id)} ${escHtml(x.title)}</td><td>${escHtml(x.doneAt)}</td><td>${x.attempts || ''}</td><td>${x.hints || ''}</td><td>${x.quizMisses || ''}</td></tr>`).join('')}</tbody></table>`).join(''));
+    };
+    window.classSaveCsv = function() {
+      if (!CLASS.length) return;
+      const mods = CLASS[0].r.modules.map(m => 'Module ' + m.num);
+      const head = ['Name', 'Last visit', 'Results saved', 'Done', 'Lessons', 'Stars', 'Tickets solved', 'Challenges', ...mods, 'File check'];
+      const lines = CLASS.map(c => { const r = c.r, t = countFrom(r); return [r.learner.name, r.learner.lastVisit, (r.exportedAt || '').slice(0, 10), t.done, t.lessons, t.stars,
+        `${r.totals.ticketsDone}/${r.totals.tickets}`, `${r.totals.challengesDone}/${r.totals.challenges}`,
+        ...r.modules.map(m => `${m.lessons.filter(x => x.status === 'star' || x.status === 'help').length}/${m.lessons.length}`), c.ok ? 'OK' : 'CHANGED'].map(csvCell).join(','); });
+      saveTextFile(`class-results-${resultsTodayIso()}.csv`, [head.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n');
+    };
+    function renderClassResults() {
+      const box = document.getElementById('class-results'); if (!box) return;
+      const mods = CLASS.length ? CLASS[0].r.modules : COURSE.filter(m => (m.lessons || []).length).map(m => ({ num: m.num, title: m.title }));
+      const cell = m => { const d = m.lessons.filter(x => x.status === 'star' || x.status === 'help').length, n = m.lessons.length, pct = n ? d / n : 0;
+        return `<td class="cls-cell ${pct === 1 ? 'full' : pct ? 'part' : ''}" title="${d} of ${n} done">${d}/${n}</td>`; };
+      const stuck = c => { const all = c.r.modules.flatMap(m => m.lessons).filter(x => x.status === 'progress' || x.hints >= 3 || x.quizMisses >= 2); return all.slice(0, 3).map(x => x.id).join(', '); };
+      const rows = CLASS.map((c, i) => `<tr><td><button class="lv-btn lv-btn-sm" onclick="classDetail(${i})">${escHtml(c.r.learner.name || c.file)}</button>${c.ok ? '' : ' <span class="cls-warn" title="The file was changed after it was saved">⚠ changed</span>'}</td>
+        <td>${countFrom(c.r).done} / ${countFrom(c.r).lessons}</td><td>${countFrom(c.r).stars}</td>${c.r.modules.map(cell).join('')}<td>${escHtml(stuck(c))}</td><td>${escHtml(c.r.learner.lastVisit || '')}</td></tr>`).join('');
+      box.innerHTML = `<div class="wz-card-frame" style="max-width:none;">
+        <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="switchView('learn')">◄ Back</button><span class="trainer-tag">Instructor</span><strong>Class results</strong></div>
+        <div class="wz-body">
+          <p class="wz-lead" style="margin-top:0;">Each trainee saves a results file from the Course page (<strong>Save my results</strong>) and sends it to you. Open all of them here to see the class side by side.</p>
+          <div class="wz-drop" ondragover="event.preventDefault()" ondrop="classDrop(event)" onclick="classPick()" role="button" tabindex="0">Drop results files here, or <u>choose files</u> (you can pick several)</div>
+          <input id="cls-file" type="file" accept=".json,application/json" multiple class="hidden" onchange="classFiles(this.files); this.value=''"/>
+          <div class="wz-row" style="margin:10px 0;"><button class="lv-btn lv-btn-sm" onclick="classAddMine()">Add this PC's progress</button>${CLASS.length ? `<button class="lv-btn lv-btn-sm" onclick="classSaveCsv()">Save class summary (.csv)</button><button class="lv-btn lv-btn-sm" onclick="classClear()">Clear list</button>` : ''}</div>
+          ${CLASS.length ? `<div style="overflow-x:auto;"><table class="wz-table cls-table"><thead><tr><th>Trainee</th><th>Done</th><th>★</th>${mods.map(m => `<th title="${escHtml(m.title)}">M${escHtml(m.num)}</th>`).join('')}<th>Needs a look</th><th>Last visit</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <p class="wz-tip">★ = done without help. "Needs a look" lists lessons still in progress, or with 3+ hints or 2+ quiz misses. Click a name for every lesson.</p>` : '<p class="wz-tip">No files opened yet.</p>'}
+          <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Privacy</span><span>Files opened here stay on this PC and are forgotten when you close the app. Nothing is uploaded. A results file can be edited by hand; "⚠ changed" means it no longer matches its check value.</span></div>
+        </div></div>`;
+    }
+    window.renderClassResults = renderClassResults;
 
     // ================== STARTUP (always the last script): Welcome (first run) then a 3-stop orientation ==================
     guardLbossActions();

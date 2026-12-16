@@ -358,7 +358,7 @@ function renderCatalogWizard() {
   } else {
     body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
       ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
-      <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lpos')">Open L-POS and scan an item</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
+      <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lpos')">Open L-POS and scan an item</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
   }
   box.innerHTML = `<div class="wz-card-frame">
     <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="closeCatalogWizard()">◄ Back</button><span class="trainer-tag">Trainer</span><strong>Load a store catalog</strong></div>
@@ -375,6 +375,87 @@ window.wzSaveReport = function() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = 'catalog-check-report.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 
+// ---------- L-BOSS import file export (.csv + .hdr) ----------
+// Writes the loaded catalog as a data file plus a matching header, in the shape PG p.107-110 describes.
+// Field numbers marked Verified come from the manuals (item-import-plan-expert.md §1.4). The rest are
+// PLACEHOLDERS until the supervisor sends the ServDic rows; the header says so and must not be loaded yet.
+const LB_EXPORT_NAME = 'STOREPLU';
+const LB_EXPORT_FIELDS = [   // [column, field in the header, verified?, value]
+  ['PLU / UPC',        'F01',  true,  r => r.f01],
+  ['Description',      'F02',  true,  r => r.desc],
+  ['Sub-department',   'F04',  true,  r => r.sdp || 99],
+  ['Price',            'F30',  true,  r => r.price.toFixed(2)],
+  ['Price quantity',   'F31',  true,  r => r.qty],
+  ['POS description',  'TBC_POS_DESC',   false, r => r.posDesc],
+  ['Vendor SKU',       'TBC_VENDOR_SKU', false, r => r.sku],
+  ['Tax 1',            'TBC_TAX1',       false, r => r.tax1 ? 1 : 0],
+  ['Tax 2',            'TBC_TAX2',       false, r => r.tax2 ? 1 : 0],
+  ['Scale item',       'TBC_SCALE',      false, r => r.scale ? 1 : 0]
+];
+function csvCell(v) { const t = String(v == null ? '' : v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
+// Catalog rows with the trainees' L-BOSS edits (price, description, tax) applied on top.
+function lbossExportRows() {
+  const edits = new Map(state.lbossDb.plus.filter(p => p.cat === 1).map(p => [p.plu, p]));
+  return CAT.rows.map((row, i) => {
+    const it = catalogItemAt(i), e = edits.get(it.plu), sd = CAT.subDepts.get(String(it.sdp)) || {};
+    const src = e || it, qty = src.lqdQty > 1 ? src.lqdQty : 1;
+    return { f01: String(row[0]), desc: (e && e.desc) || it.desc, posDesc: (e && e.posDesc) || it.posDesc, sdp: src.sdp, sku: it.vendorSku,
+      qty, price: qty > 1 && src.lqdPrice != null ? +src.lqdPrice : +src.price, tax1: !!src.tax1, tax2: !!src.tax2, scale: !!(src.scalable || sd.scale) };
+  });
+}
+function lbossExportFiles() {
+  const rows = lbossExportRows(), today = new Date().toISOString().slice(0, 10);
+  const csv = rows.map(r => LB_EXPORT_FIELDS.map(f => csvCell(f[3](r))).join(',')).join('\r\n') + '\r\n';
+  const width = { F01: 'CHAR(20)@STRIP(\' \')', F02: 'CHAR(40)', F04: 'NUMBER(4)@DEF(\'99\')', F30: 'NUMBER(8)', F31: 'NUMBER(5)' };
+  const cols = LB_EXPORT_FIELDS.map(f => '  ' + f[1] + ' ' + (width[f[1]] || 'CHAR(40)') + ',' + (f[2] ? '' : '   /* PLACEHOLDER: real field number not confirmed */'));
+  const hdr = [
+    `/* ${LB_EXPORT_NAME}.hdr  made by LogiVision Training Studio on ${today}`,
+    `   Data file: ${LB_EXPORT_NAME}.csv, ${rows.length} items, price level 1.`,
+    '',
+    '   !!! DRAFT: DO NOT LOAD INTO A REAL L-BOSS YET !!!',
+    '   Fields named TBC_... are placeholders. Replace them with the real field numbers',
+    '   from this store\'s \\LBOSS\\ServDic.csv (ask the supervisor), or delete those',
+    '   columns from both files. Also to confirm: whether F30 takes dollars (2.49) or',
+    '   cents (249), whether CSV text in "quotes" is accepted, and the HEADER_DCT line.',
+    '',
+    '   Rule (PG p.107): put the .csv in \\LBOSS\\Office\\Inbox and this .hdr in',
+    '   \\LBOSS\\Office\\Import, then clear the archive bit on the .csv.',
+    '   Adds new items and updates existing ones by PLU (F01). Nothing is deleted. */',
+    '@STYLE(\'CSV\');',
+    'CREATE TABLE ITEM_CHG(',
+    cols.join('\r\n'),
+    '  F126 CHAR(0)@VAL(\'1\'),',
+    '  F1001 CHAR(0)@VAL(\'1\'),',
+    '  PRIMARY KEY(F01));',
+    'INSERT INTO ITEM_CHG VALUES',
+    '@FILEDATA',
+    ';',
+    '@UPDATE_VIEW(ADD,obj_tab,ITEM_CHG);',
+    '@UPDATE_VIEW(ADD,pos_tab,ITEM_CHG);',
+    '@UPDATE_VIEW(ADD,price_tab,ITEM_CHG);',
+    'DROP TABLE ITEM_CHG;'
+  ].join('\r\n') + '\r\n';
+  return { csv, hdr, count: rows.length, placeholders: LB_EXPORT_FIELDS.filter(f => !f[2]).length };
+}
+function saveTextFile(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+window.openLbossExport = function() {
+  if (!CAT) return showToast('Load a store catalog first.');
+  const ph = LB_EXPORT_FIELDS.filter(f => !f[2]);
+  openModal('Make an L-BOSS import file', `<p style="margin-top:0;">Saves <strong>${LB_EXPORT_NAME}.csv</strong> (${CAT.rows.length.toLocaleString()} items) and <strong>${LB_EXPORT_NAME}.hdr</strong> to your Downloads folder. Edits made in L-BOSS Maintenance are included.</p>
+    <div class="wz-error" role="alert"><strong>Draft: do not load it into a real L-BOSS yet.</strong> ${ph.length} columns use placeholder field names (${ph.map(f => escHtml(f[0])).join(', ')}). They need the real field numbers from the store's ServDic.csv, which we are waiting on from the supervisor.</div>
+    <table class="wz-table" style="margin:10px 0;"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>${f[2] ? '✓ From the manual' : '⚠ Placeholder'}</td></tr>`).join('')}</table>
+    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveLbossExport()">Save both files</button></div>`);
+};
+window.saveLbossExport = function() {
+  const x = lbossExportFiles();
+  saveTextFile(LB_EXPORT_NAME + '.csv', x.csv);
+  setTimeout(() => saveTextFile(LB_EXPORT_NAME + '.hdr', x.hdr), 300);
+  closeModal(); showToast(`Saved ${LB_EXPORT_NAME}.csv (${x.count.toLocaleString()} items) and ${LB_EXPORT_NAME}.hdr. Draft: placeholder field names.`);
+};
+
 // ---------- Settings block + switching + removing (UX2) ----------
 function catalogSettingsHtml() {
   if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div style="font-size:12.5px; color:var(--muted);">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
@@ -383,7 +464,7 @@ function catalogSettingsHtml() {
     <label><input type="radio" name="set-cat" ${on ? '' : 'checked'} onchange="setCatalogOn(false)"/> Demo store</label>
     <label><input type="radio" name="set-cat" ${on ? 'checked' : ''} onchange="setCatalogOn(true)"/> ${escHtml(CAT.meta.name)}: ${CAT.rows.length.toLocaleString()} items, loaded ${escHtml(CAT.meta.loadedAt)}</label>
     <div style="font-size:12px; color:var(--muted);">Lessons always use the demo store.</div>
-    <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></fieldset>`;
+    <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></div></fieldset>`;
 }
 window.setCatalogOn = function(on) { state.catalogOn = on; saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
 window.confirmRemoveCatalog = function() {
