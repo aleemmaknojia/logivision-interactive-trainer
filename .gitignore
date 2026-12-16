@@ -1,0 +1,7 @@
+# Build scratch / editor files
+*.tmp
+*.pdb
+Thumbs.db
+desktop.ini
+.vs/
+.vscode/
