@@ -1,13 +1,49 @@
-# Rebuilds LogiVisionTrainer.exe from Program.cs + app.html using the C# compiler built into Windows (.NET Framework 4.x).
-# Usage:  powershell -ExecutionPolicy Bypass -File .\build.ps1
+# Builds the trainer from the source files in src\.
+#
+#   1. Combines src\index.html and every file it includes into one self-contained app.html
+#      (plus an identical index.html), so the app still works as a single file.
+#   2. Compiles LogiVisionTrainer.exe (Program.cs + app.html embedded) with the C# compiler
+#      built into Windows (.NET Framework 4.x) and runs its smoke test.
+#
+# Usage (from this folder):
+#   powershell -ExecutionPolicy Bypass -File .\build.ps1             # full build
+#   powershell -ExecutionPolicy Bypass -File .\build.ps1 -HtmlOnly   # just app.html, for quick testing in a browser
+param([switch]$HtmlOnly)
+
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
+function Read-SourceText([string]$path) {
+    if (-not (Test-Path $path)) { throw "Included file not found: $path" }
+    # Normalize line endings so the output is identical whatever Git does to CRLF/LF on checkout.
+    return ([IO.File]::ReadAllText((Resolve-Path $path), $utf8NoBom)) -replace "`r`n", "`n"
+}
+
+# ---- Step 1: combine src\ into app.html ----
+# A line like   "    <!-- @include scripts/03-lpos-register.js -->"   is replaced by that file's
+# contents, with every non-empty line indented by the marker's leading spaces.
+$includePattern = '^( *)<!-- @include (\S+) -->\s*$'
+$out = New-Object System.Collections.Generic.List[string]
+foreach ($line in (Read-SourceText 'src\index.html').Split("`n")) {
+    $m = [regex]::Match($line, $includePattern)
+    if (-not $m.Success) { $out.Add($line); continue }
+    $indent = $m.Groups[1].Value
+    $text = Read-SourceText (Join-Path 'src' $m.Groups[2].Value)
+    $text = $text -replace "`n$", ''   # drop the file's final newline
+    foreach ($partLine in $text.Split("`n")) {
+        if ($partLine.Length -gt 0) { $out.Add($indent + $partLine) } else { $out.Add('') }
+    }
+}
+$html = [string]::Join("`n", $out)
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'app.html'), $html, $utf8NoBom)
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'index.html'), $html, $utf8NoBom)
+Write-Host ("Combined src\ into app.html ({0:N0} bytes)." -f $utf8NoBom.GetByteCount($html))
+if ($HtmlOnly) { return }
+
+# ---- Step 2: compile LogiVisionTrainer.exe ----
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { throw "C# compiler not found at $csc" }
-
-# index.html is kept as an identical copy of app.html for opening directly in a browser.
-Copy-Item app.html index.html -Force
 
 & $csc /nologo /target:winexe /optimize+ /win32icon:app.ico /resource:app.html,app.html `
     /r:System.dll,System.Windows.Forms.dll,System.Drawing.dll /out:LogiVisionTrainer.exe Program.cs

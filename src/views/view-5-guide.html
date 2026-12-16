@@ -1,0 +1,21 @@
+<!-- VIEW 5: COMPLETE SEARCHABLE GUIDE -->
+<section id="view-guide" class="view-section hidden">
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+      <div>
+        <h2 class="card-title" style="font-size:16px;">Complete LogiVision &amp; Staging Reference</h2>
+        <p class="card-desc">Search across all 3 source manuals with instant highlighting.</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
+        <input id="guide-search" class="lv-input" placeholder="Search keyword (e.g. A06489057600, Archive bit, @EXEC, 301Weston)..." style="width:100%;" oninput="filterGuide()"/>
+        <button class="lv-btn lv-btn-sm" onclick="document.getElementById('guide-search').value=''; filterGuide();">Clear</button>
+      </div>
+    </div>
+    <div id="guide-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;"></div>
+    <div id="guide-match-count" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
+  </div>
+  <div class="guide-layout">
+    <nav class="guide-toc" id="guide-toc"></nav>
+    <div id="guide-sections"></div>
+  </div>
+</section>

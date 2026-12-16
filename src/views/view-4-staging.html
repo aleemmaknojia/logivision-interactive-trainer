@@ -1,0 +1,52 @@
+<!-- VIEW 4: STAGING LAB & CHECKLIST -->
+<section id="view-staging" class="view-section hidden">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Store Staging Verification Lab</h2>
+        <p class="card-desc">Enter the exact standard values from the <strong>General Staging Procedure</strong> to verify BackOffice and Lane 1.</p>
+      </div>
+      <button class="lv-btn lv-btn-primary" onclick="verifyStagingLab()">Run Ping &amp; Share Test</button>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
+      <div style="background:var(--surface-2); border:1px solid var(--border); padding:14px; border-radius:10px; display:flex; flex-direction:column; gap:10px;">
+        <div style="font-weight:700; font-size:13px;">BackOffice PC (BOH)</div>
+        <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label>
+        <label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label>
+        <label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="e.g. 301Weston"/></label>
+        <label class="field-label">Data Folder Share Permission
+          <select id="stg-share" class="lv-select"><option value="">-- Select permission --</option><option value="readonly">Read Only</option><option value="everyone">Everyone Full Permissions</option></select>
+        </label>
+        <label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-fw"/> Firewall Off, Guest Off, UAC Never, Sleep Never</label>
+      </div>
+
+      <div style="background:var(--surface-2); border:1px solid var(--border); padding:14px; border-radius:10px; display:flex; flex-direction:column; gap:10px;">
+        <div style="font-weight:700; font-size:13px;">POS Terminal &amp; Hardware</div>
+        <label class="field-label">Terminal Platform
+          <select id="stg-type" class="lv-select"><option value="logi">Logi Terminal (Posiflex)</option><option value="aloha">NCR / Veloce / Aloha</option></select>
+        </label>
+        <label class="field-label">Terminal 1 Computer Name<input id="stg-term-name" class="lv-input" placeholder="LANE1 or TERM1"/></label>
+        <label class="field-label">Workgroup Name<input id="stg-wg" class="lv-input" placeholder="Default or IBERTECH"/></label>
+        <label class="field-label">Serial Cables &amp; UPS Sizing
+          <select id="stg-hw" class="lv-select"><option value="">-- Select hardware kit --</option><option value="ok">RJ45-to-DB9 Rcpt / RJ45-to-DB25 Kitch / 650VA BOH / 350VA Term</option><option value="wrong">RJ45-to-DB25 Rcpt &amp; 350VA BOH</option></select>
+        </label>
+        <label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-tv"/> TeamViewer + POS Installer Folder in My Docs</label>
+      </div>
+    </div>
+    <div id="stg-lab-result" style="margin-top:14px; padding:12px 14px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); font-family:Consolas,monospace; font-size:12.5px;">Ready. Fill in both cards above and click <strong>Run Ping &amp; Share Test</strong>.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div style="flex:1; min-width:220px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <h3 class="card-title">Complete Staging Checklist</h3>
+          <span class="badge badge-blue" id="chk-progress">0/0</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="chk-progress-bar" style="width:0%;"></div></div>
+      </div>
+      <button class="lv-btn lv-btn-sm" onclick="resetStagingChecks()">Reset Checklist</button>
+    </div>
+    <div id="staging-checklist-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:12px;"></div>
+  </div>
+</section>

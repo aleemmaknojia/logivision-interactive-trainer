@@ -1,0 +1,44 @@
+<!-- VIEW 2: AUTHENTIC LOGIVISION L-BOSS BACK OFFICE -->
+<section id="view-lboss" class="view-section hidden">
+  <div class="win-frame" style="overflow:hidden;">
+    <div class="win-title">
+      <span>L-BOSS (001-901) — [<span id="lboss-user-badge">7 - Programmer</span>]</span>
+      <span id="lboss-open-state" style="background:#16a34a; padding:1px 8px; border:1px solid #bbf7d0; font-size:11px;">Running</span>
+    </div>
+    <div class="lboss-toolbar" id="lboss-top-toolbar">
+      <button class="win-btn" onclick="lbossAction('login')">File: Login/Out</button>
+      <button class="win-btn" onclick="lbossSub('exec')">File: Execute Command File</button>
+      <button class="win-btn" onclick="lbossSub('vip')">File: View Internal Process</button>
+      <button class="win-btn" onclick="lbossSub('polling')">File: View Polling Status</button>
+      <button class="win-btn" onclick="lbossSub('config')">File: Configuration</button>
+      <span style="margin-left:auto; font-weight:700; color:#1e3a8a; font-size:12px;">Pending Deploy: <span id="lboss-pending-cnt">0</span></span>
+    </div>
+
+    <div class="lboss-split">
+      <nav style="display:flex; flex-direction:column; gap:5px;" id="lboss-nav">
+        <div class="lboss-logo-card">👁️ LOGIVISION L-BOSS</div>
+        <button class="win-btn win-btn-active" style="text-align:left;" data-lboss="maint" onclick="lbossSub('maint')">🛠️ Maintenance</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="batches" onclick="lbossSub('batches')">🏷️ Price Batches / Mix</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="report" onclick="lbossSub('report')">📊 Report &amp; SQL Editor</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="entry" onclick="lbossSub('entry')">📦 Entry (RPT_ITM_D)</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="impexp" onclick="lbossSub('impexp')">🔁 Import / Export (.hdr)</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="tasks" onclick="lbossSub('tasks')">⏱️ Tasks / Deploy</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="viewlog" onclick="lbossSub('viewlog')">📋 View Log (U/S/N/Ck/Lo)</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="ej" onclick="lbossSub('ej')">🧾 Journal (EJ)</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="formmgr" onclick="lbossSub('formmgr')">🎨 Form Manager &amp; Labels</button>
+        <hr style="width:100%; border:none; border-top:1px solid #94a3b8; margin:4px 0;" />
+        <button class="win-btn" id="btn-toggle-lboss-run" onclick="toggleLbossOpen()">Close L-BOSS (for FileMaint)</button>
+        <button class="win-btn" onclick="injectFault()">⚡ Inject Test Fault</button>
+      </nav>
+      <div id="lboss-workspace" class="win-frame" style="padding:12px; background:#e2e8f0; overflow:auto;"></div>
+    </div>
+
+    <div class="lboss-statusbar">
+      <span id="lboss-statusbar">System ready (901 901) | Paradox / BDE | ServDic.csv loaded</span>
+      <div style="display:flex; gap:6px;">
+        <button id="warn-urgent" class="hidden flash-alert" style="background:#dc2626; color:#fff; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('U')">⚠ Urgent Message</button>
+        <button id="warn-unproc" class="hidden flash-alert" style="background:#f59e0b; color:#111; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('S')">⚠ Unprocessed</button>
+      </div>
+    </div>
+  </div>
+</section>

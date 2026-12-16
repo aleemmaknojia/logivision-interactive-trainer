@@ -1,0 +1,105 @@
+<!-- VIEW 1: L-POS REGISTER -->
+<section id="view-lpos" class="view-section hidden">
+  <div class="card scanner-bar">
+    <div class="scanner-top-row">
+      <div class="scanner-input-wrap">
+        <span class="scanner-laser-dot" id="scanner-laser-dot" title="Hardware USB/Keyboard-Wedge Barcode Scanner Ready"></span>
+        <input id="pos-scanner-input" class="lv-input" style="flex:1; font-family:Consolas,monospace;" placeholder="Scan USB barcode or type UPC / PLU (e.g. 000000000001, A06489057600, 20549000399) + Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();scanFromInput();}"/>
+        <button class="lv-btn lv-btn-primary lv-btn-sm" onclick="scanFromInput()">Scan Barcode</button>
+        <button class="lv-btn lv-btn-sm" id="btn-scan-beep" onclick="toggleScanBeep()" title="Toggle POS Scanner Beep Sound">Beep: ON</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button class="lv-btn lv-btn-sm" onclick="openBarcodeCatalogModal()">Visual Barcode Shelf</button>
+        <button class="lv-btn lv-btn-sm" onclick="openPosShortcutsModal()">Shortcuts</button>
+        <button class="lv-btn lv-btn-sm" onclick="openModal('Demo Credentials', '<div style=\'display:flex;flex-direction:column;gap:6px;\'><div><strong>Cashier Sign-On:</strong> Enter <code>6</code> then press <strong>Cshr ID #</strong> (Owner, no password)</div><div><strong>Manager Override:</strong> Enter <code>5</code>, press <strong>Managr ID#</strong>, password <code>5</code></div><div><strong>Account #:</strong> <code>1</code> (Logivision) or <code>3344556</code> (Joe Black)</div><div><strong>Active PLUs:</strong> <code>1–5</code>, <code>10–12</code>, <code>15</code>, <code>20</code> (plus any PLUs created in L-BOSS!)</div></div>')">Credentials</button>
+      </div>
+    </div>
+    <div class="scan-chips">
+      <span style="font-size:11.5px; font-weight:700; color:var(--muted); margin-right:2px;">Quick Hand-Scan:</span>
+      <button class="scan-chip" onclick="processBarcodeScan('000000000001')">Oreo (000000000001)</button>
+      <button class="scan-chip" onclick="processBarcodeScan('000000000003')">Biscuits WIC (3)</button>
+      <button class="scan-chip" onclick="processBarcodeScan('000000000010')">Film (10)</button>
+      <button class="scan-chip" onclick="processBarcodeScan('000000000011')">Water +Dep (11)</button>
+      <button class="scan-chip" onclick="processBarcodeScan('000000000015')">Choc NoDisc (15)</button>
+      <button class="scan-chip" onclick="processBarcodeScan('A06489057600')">Raw A06489057600</button>
+      <button class="scan-chip" onclick="processBarcodeScan('20549000399')">Meat UPC2 (20549000399)</button>
+    </div>
+  </div>
+
+  <div class="pos-bezel">
+    <div class="lpos-screen">
+      <div class="lpos-topinfo">
+        <button class="lpos-menu-trigger" id="lpos-top-menu-btn" title="Click L-POS to open PosSetup directly from the lane!">L-POS <span id="lpos-serial">demo</span></button>
+        <span>Reg: 001-001</span>
+        <span>Inv#: <span id="lpos-inv">70</span></span>
+        <span>Cashier: <span id="lpos-cashier">NOT SIGNED IN</span></span>
+        <span id="lpos-date"></span>
+        <span id="lpos-time"></span>
+      </div>
+      <div class="lpos-body">
+        <div class="lpos-left">
+          <div class="lpos-item-top">
+            <div class="lpos-img-box" id="lpos-img-box"><span style="color:#475569;">No Item</span></div>
+            <div class="lpos-detail-box" id="lpos-detail-box">
+              <div><strong>Ready</strong></div>
+              <div style="font-size:11px; color:#334155;">Sign in: press <code>6</code> then <code>[Cshr ID #]</code></div>
+            </div>
+          </div>
+          <div class="lpos-receipt" id="lpos-receipt"></div>
+          <div class="lpos-totals-row">
+            <div class="lpos-totals-box">
+              <div class="tot-row"><span>Item count</span><span id="t-count">0</span></div>
+              <div class="tot-row"><span>F-Stamp SubTl</span><span id="t-fs">$0.00</span></div>
+              <div class="tot-row"><span>WIC SubTl</span><span id="t-wic">$0.00</span></div>
+              <div class="tot-row"><span>Sub Total</span><span id="t-sub">$0.00</span></div>
+              <div class="tot-row"><span>Tax 1</span><span id="t-tax1">$0.00</span></div>
+              <div class="tot-row"><span>Tax 2</span><span id="t-tax2">$0.00</span></div>
+              <div class="tot-row tot-final"><span>Total</span><span id="t-total">$0.00</span></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div class="lpos-cust-box">
+                <div><strong>Accnt:</strong> <span id="c-id">—</span></div>
+                <div><strong>Name:</strong> <span id="c-name">—</span></div>
+                <div style="font-size:11px;"><strong>Contact:</strong> <span id="c-contact">—</span></div>
+              </div>
+              <div class="lpos-cust-box" style="flex:1;">
+                <div class="tot-row"><span>Points</span><span id="c-pts">0</span></div>
+                <div class="tot-row"><span>Balance</span><span id="c-bal">$0.00</span></div>
+                <div class="tot-row"><span>Limit</span><span id="c-lim">—</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="lpos-entry-box">
+            <span id="lpos-prompt-label" style="font-family:Tahoma,sans-serif; font-size:11.5px; font-weight:700; color:#1e3a8a;"></span>
+            <span id="lpos-buffer">0</span>
+          </div>
+          <div class="lpos-icons-box">
+            <span id="lpos-icons-left">L-POS Ready</span>
+            <span id="lpos-icons-right"></span>
+          </div>
+        </div>
+        <div class="lpos-right">
+          <div class="lpos-grid" id="pos-top-grid"></div>
+          <div class="lpos-grid" id="pos-bot-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" style="margin-bottom:10px;">
+      <div class="seg-tabs">
+        <button class="seg-tab active" id="pos-tab-btn-receipt" onclick="setPosBottomTab('receipt')">Last Receipt / Hold Slip</button>
+        <button class="seg-tab" id="pos-tab-btn-outbox" onclick="setPosBottomTab('outbox')">Outbox &amp; Cash Drawer Totals</button>
+      </div>
+      <button class="lv-btn lv-btn-sm" onclick="openPosMenuModal()">Lane Top-Bar Menu</button>
+    </div>
+    <div id="pos-panel-receipt">
+      <pre id="pos-last-receipt" style="margin:0; padding:12px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; font-family:Consolas,monospace; font-size:12px; max-height:190px; overflow:auto;">No receipt printed yet. Complete a sale or Hold a basket to inspect the printed slip.</pre>
+    </div>
+    <div id="pos-panel-outbox" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+      <div id="pos-outbox-info" style="font-size:13px; color:var(--text-2); font-weight:600;">Outbox empty (0 pending SIL files).</div>
+      <div id="pos-drawer-summary" style="font-size:12.5px; color:var(--muted);"></div>
+    </div>
+  </div>
+</section>

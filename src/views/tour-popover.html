@@ -1,0 +1,17 @@
+<!-- INTERACTIVE BEGINNER TOUR POPOVER -->
+<div id="tour-card" class="tour-card hidden">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+    <span class="badge badge-blue" id="tour-step-badge">Step 1 / 10</span>
+    <button class="lv-btn lv-btn-sm" onclick="closeGuidedTour()">Skip Tour</button>
+  </div>
+  <div>
+    <div id="tour-title" style="font-size:15px; font-weight:800; margin-bottom:4px;"></div>
+    <div id="tour-body" style="font-size:13px; color:var(--text-2); line-height:1.5;"></div>
+  </div>
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+    <button class="lv-btn lv-btn-sm" id="tour-prev-btn" onclick="stepGuidedTour(-1)">← Back</button>
+    <div style="display:flex; gap:6px;">
+      <button class="lv-btn lv-btn-sm lv-btn-primary" id="tour-next-btn" onclick="stepGuidedTour(1)">Next →</button>
+    </div>
+  </div>
+</div>

@@ -24,21 +24,50 @@ A Windows desktop training simulator and searchable reference manual built for p
 
 ## Project Layout (for the next student maintaining this)
 
+**Edit the files in `src/`, then run `build.ps1`.** `app.html` is generated — changes made directly to it are overwritten on the next build.
+
+```
+src/
+  index.html        Page skeleton. Lines like  <!-- @include views/topbar.html -->  pull in the files below.
+  styles/           CSS, one file per area (base colours/theme, app shell, L-POS, classic Win32 look, L-BOSS, tour, guide, drawer/modals)
+  views/            HTML markup: sidebar, top bar, one file per view (view-0-home … view-6-missions), missions drawer, modal, tour popover
+  scripts/          JavaScript, loaded in numbered order:
+    01-core-state.js       saved state, desktop-host save/load bridge, toast messages
+    02-navigation.js       switching views, sidebar, theme
+    03-lpos-register.js    L-POS register engine (keys, scanning, tenders, reads)
+    04-lboss.js            L-BOSS back office screens
+    05-tools.js            PosSetup & utilities tab
+    06-staging.js          Staging Lab checklist
+    07-guide.js            Complete Guide content + search
+    08-missions.js         the 12 missions and their auto-grading checks
+    09-tour.js             beginner guided tour steps
+    10-startup.js          runs once the page has loaded
+```
+
 | File | What it is |
 |------|------------|
-| `app.html` | **The whole trainer** — UI, simulator logic, missions, and guide content in one self-contained HTML file. This is the file you edit. |
-| `index.html` | Identical copy of `app.html` (kept in sync automatically by `build.ps1`). |
+| `build.ps1` | Combines `src/` into `app.html`, copies it to `index.html`, then compiles `LogiVisionTrainer.exe` and runs its smoke test. |
+| `app.html` / `index.html` | **Generated.** The whole trainer as one self-contained file (open directly in Edge, or embedded in the exe). |
 | `Program.cs` | Small Windows wrapper: embeds `app.html`, serves it from a local-only web server (`127.0.0.1`, random port), opens it in an Edge/Chrome app window, and saves progress via `/api/load` and `/api/save`. |
 | `app.ico` | App / tray icon. |
-| `build.ps1` | Rebuilds `LogiVisionTrainer.exe` and runs its smoke test. |
-| `LogiVisionTrainer.exe` | The built app. Rebuild it after every change to `app.html` or `Program.cs`. |
+| `LogiVisionTrainer.exe` | The built app. Commit it after rebuilding so others can just download and run it. |
 
-## Rebuilding `LogiVisionTrainer.exe`
+Notes:
+- All scripts end up in **one** `<script>` block in that order, so they share variables and functions just like before the split. Keep plain scripts (no `import`/`export`).
+- Include markers must be alone on their line; the marker's indentation is added to every line of the included file.
 
-No Visual Studio or SDK needed — it uses the C# compiler that ships with Windows (.NET Framework 4.x). From this folder run:
+## Building
+
+No Visual Studio or SDK needed — it uses the C# compiler that ships with Windows (.NET Framework 4.x). From this folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The script copies `app.html` to `index.html`, compiles the exe with `app.html` embedded, and runs `LogiVisionTrainer.exe --smoke-test` (checks the embedded page and the save/load round trip). It prints a green "smoke test passed" line on success.
+While working on the page, skip the exe step and just refresh `app.html` in your browser:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -HtmlOnly
+```
+
+The full build prints a green "smoke test passed" line on success (the smoke test checks the embedded page and the save/load round trip).
