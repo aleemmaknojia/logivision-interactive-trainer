@@ -1,4 +1,5 @@
-// ================== STARTUP: Welcome (first run) then a 3-stop orientation ==================
+// ================== STARTUP (always the last script): Welcome (first run) then a 3-stop orientation ==================
+guardLbossActions();
 function isWelcomeOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Welcome'; }
 window.showWelcome = function() {
   openModal('Welcome', `<div style="display:flex; flex-direction:column; gap:12px;">

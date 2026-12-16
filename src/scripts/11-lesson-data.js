@@ -9,6 +9,7 @@
 
 const M1_KEYS = ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery',
   'Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu'];
+const M2_KEYS = [...M1_KEYS, 'Hold & Recall', 'Refund', 'Price Modify', 'Training', 'Pickup', 'Loan', 'Rcpt Copy', 'No Sale', 'Error Correc'];
 const isKey = (e, label) => e.type === 'key' && e.label === label;
 const lineOf = (e, test) => e.type === 'line_added' && test(e.line, e);
 
@@ -179,7 +180,113 @@ const COURSE = [
     ]
   },
   // Later modules: lessons arrive in Phases 2–4. Until then the course map links the matching practice challenges.
-  { id: 'M2', num: 2, title: 'Exceptions and the drawer', blurb: 'Hold & Recall, refunds, Training mode, pickups and loans.', soon: 'Phase 2', missions: ['m2', 'm11'] },
+  {
+    id: 'M2', num: 2, title: 'Exceptions and the drawer', blurb: 'Hold & Recall, refunds, Price Modify, Training mode, pickups and loans, and your first two tickets.', missions: ['m2', 'm11'],
+    lessons: [
+      {
+        id: '2.1', title: 'Hold & Recall', minutes: 5, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+        why: 'A customer forgot something: park their sale, serve the next person, then bring the first sale back (DG §2.2).',
+        setup: () => presetStore({ signedIn: true, items: ['1', '4'] }),
+        steps: [
+          { text: 'The customer ran back for milk. Press <strong>[Hold & Recall]</strong> to park this sale.', target: 'key:Hold & Recall', on: e => e.type === 'sale_held', tick: 'Sale parked. The lane prints a hold slip and the screen is empty.' },
+          { text: 'Serve the next customer: ring PLU <strong>5</strong>.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '5'), show: ['key:5', 'key:PLU'] },
+          { text: 'Pay it: <strong>[Sub Total]</strong>, then <strong>[Cash]</strong> for the exact amount.', target: 'key:Sub Total', allow: ['Cash', 'Tender Menu'], on: e => e.type === 'sale_complete', show: ['key:Sub Total', 'key:Cash'], hint: 'Sub Total opens the payment keys; Cash with nothing typed pays the exact balance.' },
+          { text: 'The first customer is back. Press <strong>[Hold & Recall]</strong> with the screen empty to bring their sale back.', target: 'key:Hold & Recall', on: e => e.type === 'sale_recalled', tick: 'Recalled: the Oreos and dressing are back on the screen.' }
+        ],
+        solo: { goal: 'Ring PLU 10, hold it, ring and pay PLU 2 for another customer, then recall the held sale and pay it.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'Hold a sale with PLU 10', on: e => e.type === 'sale_held' }, { text: 'Pay another sale', on: e => e.type === 'sale_complete' }, { text: 'Recall the held sale', on: e => e.type === 'sale_recalled' }, { text: 'Pay the recalled sale', on: e => e.type === 'sale_complete' && e.plus.includes('10') } ] },
+        debrief: { did: ['Parked a sale, served another customer, and brought the first sale back.'], matters: 'Lines move faster when one slow customer does not block everyone behind them.', mistake: 'Pressing Hold & Recall with items on screen when you meant to recall: that parks the current sale instead.' }
+      },
+      {
+        id: '2.2', title: 'Refund an item', minutes: 4, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+        why: 'Returns are rung as a refund line, then the money goes back to the customer.',
+        setup: () => presetStore({ signedIn: true }),
+        steps: [
+          { text: 'Press <strong>[Refund]</strong>. The prompt changes to REFUND MODE.', target: 'key:Refund', on: e => e.type === 'mode' && e.mode === 'refund' },
+          { text: 'Ring the returned item: PLU <strong>4</strong>. It shows as a minus line.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '4' && l.total < 0), show: ['key:4', 'key:PLU'] },
+          { text: 'Give the money back: <strong>[Sub Total]</strong>, then <strong>[Cash]</strong>.', target: 'key:Sub Total', allow: ['Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && e.total < 0, show: ['key:Sub Total', 'key:Cash'] }
+        ],
+        solo: { goal: 'Refund PLU 5 in cash.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'Refund line for PLU 5', on: e => lineOf(e, l => l.plu === '5' && l.total < 0) }, { text: 'Paid out in cash', on: e => e.type === 'sale_complete' && e.total < 0 } ] },
+        debrief: { did: ['Rang a refund line and paid the customer back.'], matters: 'Refunds count against the drawer at end of day, so they must be rung, not paid from the till by hand.', mistake: 'Pressing [Refund] after ringing the item: Refund comes first, then the item.' }
+      },
+      {
+        id: '2.3', title: 'Price Modify', minutes: 5, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+        why: 'The shelf tag is lower than the lane price. [Price Modify] changes the price of this entry only (the usual setting, DG §2.2).',
+        setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); },
+        steps: [
+          { text: 'Press <strong>[Price Modify]</strong>.', target: 'key:Price Modify', on: e => e.type === 'mode' && e.mode === 'price_modify_scan' },
+          { text: 'Enter the item: PLU <strong>1</strong> (Oreo, $2.99), then <strong>[PLU]</strong>.', target: 'key:PLU', on: e => e.type === 'mode' && e.mode === 'price_modify_new', show: ['key:1', 'key:PLU'] },
+          { text: 'Type the shelf price <strong>2.49</strong> and press <strong>[PLU]</strong>. (Press [Clear] first if the old price is showing.)', target: 'key:PLU', on: e => e.type === 'price_modify' && Math.abs(e.price - 2.49) < 0.001, show: ['key:Clear', 'key:2', 'key:.', 'key:4', 'key:9', 'key:PLU'] },
+          { text: 'Check: ring PLU <strong>1</strong> again normally. It is still $2.99: only the one entry changed.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '1' && Math.abs(l.unitPrice - 2.99) < 0.001), show: ['key:1', 'key:PLU'], tick: 'The master price did not change, so the office and other lanes are untouched.' }
+        ],
+        solo: { goal: 'Sell PLU 5 for $1.00 with Price Modify, then pay cash.', setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); },
+          steps: [ { text: 'PLU 5 at $1.00', on: e => e.type === 'price_modify' && e.plu === '5' && Math.abs(e.price - 1) < 0.001 }, { text: 'Paid', on: e => e.type === 'sale_complete' } ] },
+        debrief: { did: ['Changed the price of one entry without touching the item file.'], matters: 'Some stores program [Price Modify] to update the back office too, which sends the new price to every lane. Ticket T10 (Module 3) is about that setting.', mistake: 'Forgetting the old price is pre-filled: press [Clear], then type the new price.' }
+      },
+      {
+        id: '2.4', title: 'Training mode', minutes: 4, kind: 'sim', views: ['lpos', 'lboss'], keys: M2_KEYS,
+        why: 'L-POS has its own Training mode: sales ring and print but are not saved to the sales files (PG §16.1). Use it to train a new cashier on a live lane.',
+        setup: () => presetStore({ signedIn: true }),
+        steps: [
+          { text: 'Open <strong>[Tender Menu]</strong> and press <strong>[Training]</strong>. (On a real keyboard: <kbd>Ctrl</kbd>+<kbd>T</kbd>; this browser keeps that key for a new tab.)', target: 'key:Training', allow: ['Tender Menu'], on: e => e.type === 'training_mode' && e.on, show: ['key:Tender Menu', 'key:Training'], tick: 'TRAINING shows in the status line.' },
+          { text: 'Go back with <strong>[Dept Menu]</strong> and ring PLU <strong>10</strong>, then pay with <strong>[Sub Total]</strong>, <strong>[Cash]</strong>.', target: 'key:Dept Menu', allow: ['PLU', 'Sub Total', 'Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && e.training, show: ['key:Dept Menu', 'key:1', 'key:0', 'key:PLU', 'key:Sub Total', 'key:Cash'] },
+          { text: 'Turn Training mode off: <strong>[Tender Menu]</strong> → <strong>[Training]</strong>.', target: 'key:Training', allow: ['Tender Menu'], on: e => e.type === 'training_mode' && !e.on, show: ['key:Tender Menu', 'key:Training'] },
+          { text: 'Check the office: open <strong>L-BOSS</strong> → <strong>EJ</strong>. The training sale is not there. Then press the button below.', target: '#lesson-screen-lboss', confirm: 'I checked: it is not in the journal', on: e => e.type === 'lesson_confirm' }
+        ],
+        solo: { goal: 'In Training mode, ring and pay PLU 2, then turn Training mode off.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'Training mode on', on: e => e.type === 'training_mode' && e.on }, { text: 'A training sale', on: e => e.type === 'sale_complete' && e.training }, { text: 'Training mode off', on: e => e.type === 'training_mode' && !e.on } ] },
+        debrief: { did: ['Rang a practice sale that the store does not count.'], matters: 'Leaving a lane in Training mode means real sales are not recorded: always check the status line.', mistake: 'Forgetting to switch Training mode off before the next real customer.' }
+      },
+      {
+        id: '2.5', title: 'Pickup and Loan', minutes: 6, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+        why: 'A pickup takes extra cash out of the drawer to the office; a loan adds change to it. Amount first, then the key (DG §2.2).',
+        setup: () => presetStore({ signedIn: true }),
+        steps: [
+          { text: 'Type the amount <strong>100</strong> on the number keys.', target: 'key:1', done: () => pos.buffer === '100', show: ['key:1', 'key:0', 'key:0'], hint: 'Amount first: type 1, 0, 0.' },
+          { text: 'Open <strong>[Tender Menu]</strong> and press <strong>[Pickup]</strong>.', target: 'key:Pickup', allow: ['Tender Menu'], done: () => pos.drawerMode === 'pickup', show: ['key:Tender Menu', 'key:Pickup'] },
+          { text: 'Say what is being taken: press <strong>[Cash]</strong>.', target: 'key:Cash', done: () => pos.drawerOpPosted },
+          { text: 'Press <strong>[Pickup]</strong> again to finish.', target: 'key:Pickup', on: e => e.type === 'drawer_op' && e.kind === 'pickup', tick: 'Pickup slip printed: $100.00 cash out of the drawer.' }
+        ],
+        solo: { goal: 'Do a $50 cash Loan into the drawer.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'Loan of $50 cash finished', on: e => e.type === 'drawer_op' && e.kind === 'loan' } ] },
+        debrief: { did: ['Took cash out of the drawer with a pickup and put the amount on record.'], matters: 'Pickups and loans keep the drawer total right for the end-of-day count.', mistake: 'Pressing the key before typing the amount: L-POS is amount first, then key.' }
+      },
+      {
+        id: 'T1', title: 'Office sees no sales from Lane 1', minutes: 8, kind: 'ticket', views: ['lboss', 'lpos'],
+        ticket: { from: 'Store manager, by phone', priority: 'High', text: 'Our lane is ringing sales all morning, but the office shows nothing from Lane 1.' },
+        why: 'Your first support ticket. Find where the sales are, fix the cause, and check the office has them.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get Lane 1 sales into the office.', steps: [
+          { text: 'Find where the sales are waiting (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → the <strong>S</strong> (Status) tab lists the register Outbox.' },
+          { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site you check the network cable or switch. Here: the ⚙ Trainer button → Network → Restore.' },
+          { text: 'Get the waiting sales collected', done: () => !state.networkDown && state.posOutbox.length === 0, hint: 'Polling collects them on its next cycle. In L-BOSS you can also press <strong>Communicate Now</strong>.' },
+          { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && state.posOutbox.length === 0, hint: 'View Log → <strong>Ck</strong>: the $ Difference column should be $0.00.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The network to Lane 1 was down, so its sales stayed in the register Outbox.', ok: true, why: 'Right. The lane kept selling offline and saved each sale in its Outbox until L-BOSS could reach it.' },
+          { t: 'The sales were lost when the network went down.', ok: false, why: 'No: the lane keeps every sale in its Outbox. Nothing is lost while it is offline.' },
+          { t: 'Someone forgot to press Deploy all changes.', ok: false, why: 'Deploy sends changes from the office to the lane. Sales travel the other way, by polling.' } ] } ],
+        debrief: { did: ['Found the sales waiting in the register Outbox, restored the link, and checked Ck.'], matters: 'Lanes keep selling when the network is down. Your job is to find the cause and confirm the sales arrive.', mistake: 'Telling the store the sales are lost before checking View Log → Status.', real: 'Check the cable, switch and that the lane PC is on the network (ping it). Polling then collects the Outbox by itself.' }
+      },
+      {
+        id: 'T2', title: 'Sales missing from reports', minutes: 6, kind: 'ticket', views: ['lboss', 'tools', 'lpos'],
+        ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Sales ring fine, but nothing new appears in the Journal or the reports.' },
+        why: 'Some problems are not yours to fix. Recognise this one and pass it to the right person.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Find out why sales are not reaching the reports.', steps: [
+          { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> (Urgent) tab.' },
+          { text: 'Check the licence in KeyRdr', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong> shows whether a hardware key is present or the install is in demo mode.' },
+          { text: 'Escalate to your supervisor', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The software is running as a demo install and reached its $100 sales limit.', ok: true, why: 'Right. A demo install stops processing sales after $100 (DG §6.1). The store needs its licence key sorted out.' },
+          { t: 'The network was down.', ok: false, why: 'View Log shows the lane reachable; the urgent message names the demo limit.' },
+          { t: 'The Journal file is full and needs deleting.', ok: false, why: 'Never delete store files to fix a report. The urgent message names the cause.' } ] } ],
+        debrief: { did: ['Read the urgent message, checked the licence, and escalated.'], matters: 'Knowing when to escalate saves time and avoids making things worse on a live store.', mistake: 'Running the demo reset on a customer site: it is for demo and training installs only (Module 7).', real: 'Your supervisor checks the hardware key or licence with the store. The reset procedure is covered in Module 7.' }
+      }
+    ]
+  },
   { id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items in L-BOSS and send them to the lanes.', soon: 'Phase 3', missions: ['m3', 'm9', 'm10'] },
   { id: 'M4', num: 4, title: 'End of day', blurb: 'Cashier reports, pick-up and media declaration, L-BOSS reports.', soon: 'Phase 3', missions: [] },
   { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },

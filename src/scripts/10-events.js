@@ -47,7 +47,8 @@ const KEY_CAPTIONS = {
   'Sub Total': 'go to payment', 'Tender Menu': 'payment keys', 'Dept Menu': 'back to items', 'Price Check': 'look up a price', 'Lock Keybd': 'lock the lane',
   'Produce': 'department', 'Grocery': 'department', 'Item List': 'find an item', 'Up': 'select line', 'Down': 'select line',
   'Cash': 'pay cash', '$5': 'cash: $5 bill', '$10': 'cash: $10 bill', '$20': 'cash: $20 bill', '$50': 'cash: $50 bill', 'MC Visa': 'card: no change',
-  'Debit': 'debit card', 'Cancel Sale': 'void whole sale'
+  'Debit': 'debit card', 'Cancel Sale': 'void whole sale',
+  'Hold & Recall': 'park / bring back', 'Refund': 'return an item', 'Price Modify': 'this entry only', 'Training': 'practice mode', 'Pickup': 'cash out of drawer', 'Loan': 'cash into drawer'
 };
 // Which module teaches a key (app-flow plan §4.3). Used for the "covered in Module n" tooltip.
 const KEY_MODULE = (() => {

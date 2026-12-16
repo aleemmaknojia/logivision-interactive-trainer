@@ -85,6 +85,11 @@ function createInitialState() {
     posDb: { plus: JSON.parse(JSON.stringify(DEFAULT_PLUS)), ops: JSON.parse(JSON.stringify(DEFAULT_OPS)), clients: JSON.parse(JSON.stringify(DEFAULT_CLIENTS)), cashCompulsoryTender: false },
     drawerTotals: { Cash: 200.00, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 },
     pendingDeployItems: [], pendingPosSetupDeploy: false,
+    // Phase 2 store model (plan §5.2): records posted in L-BOSS wait here until Send to register / Deploy all.
+    pendingOps: [], pendingClients: [], pendingBatchPlus: [],
+    localOutbox: [],                            // L-BOSS Local Outbox: packages for a lane it cannot reach (PG §13.1.1)
+    lane: { posRunning: true, inbox: [] },      // Lane 001: register Inbox fills while the L-POS program is not running
+    laneJournal: [],                            // the lane's own journal; ejLog is the copy L-BOSS collected
     scannerRules: [
       { raw: 'A06489057600', keyLen: 0, pluStart: 0, pluLen: 0, priceLen: 0, type: 'UPCA' },
       { raw: '20549000399', keyLen: 1, pluStart: 1, pluLen: 6, priceLen: 4, type: 'UPC2' }
@@ -133,6 +138,9 @@ function migrateState(s) {
   if (s.learner === undefined) s.learner = null;
   if (!s.learning || !s.learning.results) s.learning = { current: null, results: {} };
   if (!Array.isArray(s.heldSales)) s.heldSales = [];
+  ['pendingOps', 'pendingClients', 'pendingBatchPlus', 'localOutbox'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  if (!s.lane || !Array.isArray(s.lane.inbox)) s.lane = { posRunning: true, inbox: [] };
+  if (!Array.isArray(s.laneJournal)) s.laneJournal = JSON.parse(JSON.stringify(s.ejLog || []));
   if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
   return s;
 }
@@ -144,15 +152,17 @@ try {
 } catch (e) {}
 if (HAS_HOST_API) {
   fetch('/api/load').then(r => r.ok ? r.json() : null).then(d => {
-    if (d && d.lbossDb) { state = migrateState(d); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
+    if (d && d.lbossDb) { state = migrateState(d); if (typeof rehydrateDeltas === 'function') rehydrateDeltas(); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
   }).catch(() => {});
 }
 
 function saveState() {
   state.heldSales = pos.heldSales; state.holdSeq = pos.holdSeq;
-  try { localStorage.setItem('lv_winapp_v1', JSON.stringify(state)); } catch (e) {}
+  // Changed store-catalog items are saved without their descriptions (progress.json stays catalog-free).
+  const json = JSON.stringify(state, typeof catalogSaveReplacer === 'function' ? catalogSaveReplacer : undefined);
+  try { localStorage.setItem('lv_winapp_v1', json); } catch (e) {}
   if (HAS_HOST_API) {
-    fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }).catch(() => {});
+    fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json }).catch(() => {});
   }
   refreshGlobalChrome();
   evaluateMissions();

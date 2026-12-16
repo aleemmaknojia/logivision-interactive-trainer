@@ -1228,6 +1228,91 @@
     .course-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
     .course-divider::before, .course-divider::after { content: ""; flex: 1; border-top: 1px dashed var(--border-strong); }
     .stretch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+
+    /* Tickets (Phase 2): brief card and goals-only checklist */
+    .ticket-card { border: 1px solid var(--border-strong); border-left: 4px solid var(--warn); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: var(--surface); }
+    .ticket-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .ticket-no { font-weight: 800; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--warn); }
+    .ticket-from { font-size: 11.5px; color: var(--muted); }
+    .ticket-text { font-size: 13.5px; margin-top: 4px; font-style: italic; }
+    .rail-steps.ticket li .rail-tick { font-weight: 700; }
+
+    /* ================== PHASE 2: STORE BAR, TIMELINE, L-POS NOT RUNNING ================== */
+    /* Store bar: one compact line so the register still fits at 1280×720 (plan §5.3). Dashed = trainer aid. */
+    .store-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      border: 1.5px dashed var(--border-strong); border-radius: 8px; padding: 4px 8px; margin-bottom: 8px;
+      font-size: 12px; color: var(--text-2); background: var(--surface-2);
+    }
+    .store-bar.hidden { display: none; }
+    .sb-node { font-weight: 700; color: var(--text); white-space: nowrap; }
+    .sb-chip { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text-2); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+    .sb-chip:hover { border-color: var(--accent); color: var(--text); }
+    .sb-chip.warn { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+    .sb-ok { color: var(--ok); } .sb-warn { color: var(--warn); } .sb-bad { color: var(--err); }
+    .sb-spacer { flex: 1; }
+
+    /* Timeline modal */
+    .tl-list { display: flex; flex-direction: column; gap: 2px; max-height: 60vh; overflow-y: auto; }
+    .tl-row { display: grid; grid-template-columns: 76px 58px 1fr auto; gap: 8px; align-items: start; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .tl-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 1px; }
+    .tl-src { font-size: 10.5px; font-weight: 800; border-radius: 4px; padding: 1px 4px; text-align: center; background: var(--surface-3); color: var(--text-2); }
+    .tl-src.tl-lboss { background: var(--accent-soft); color: var(--accent); }
+    .tl-src.tl-lane { background: var(--ok-soft); color: var(--ok); }
+    .tl-src.tl-link { background: var(--warn-soft); color: var(--warn); }
+    .tl-why summary { cursor: pointer; font-size: 11.5px; color: var(--accent); }
+    .tl-why { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* L-POS program not running: covers the register screen */
+    .pos-bezel { position: relative; }
+    .lpos-notrunning { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.92); border-radius: inherit; }
+    .lpos-notrunning.hidden { display: none; }
+    .lpos-notrunning-box { max-width: 440px; text-align: center; color: #e2e8f0; font-size: 13.5px; line-height: 1.45; padding: 16px; }
+
+    /* ================== STORE CATALOG WIZARD (TRAINER AID) ================== */
+    .wz-card-frame { border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; max-width: 1040px; max-height: calc(100vh - 130px); }
+    .wz-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .wz-steps { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+    .wz-steps li.current { color: var(--text); font-weight: 700; }
+    .wz-steps li.done { color: var(--ok); }
+    .wz-steplink { background: none; border: none; color: inherit; cursor: pointer; text-decoration: underline; font: inherit; padding: 0; }
+    .wz-body { padding: 12px 16px; overflow-y: auto; flex: 1; min-height: 0; }
+    .wz-body h3 { margin: 0 0 6px; }
+    .wz-lead { margin: 0 0 10px; color: var(--text-2); }
+    .wz-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--border); }
+    .wz-privacy { font-size: 12px; color: var(--muted); }
+    .wz-actions { display: flex; gap: 8px; }
+    .wz-drop { display: block; width: 100%; padding: 26px 16px; border: 2px dashed var(--border-strong); border-radius: 10px; background: var(--surface-2); color: var(--text); cursor: pointer; font-size: 14px; line-height: 1.6; }
+    .wz-drop span { font-size: 12px; color: var(--muted); }
+    .wz-drop:hover, .wz-drop:focus-visible { border-color: var(--accent); }
+    .wz-card { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--ok); border-radius: 8px; font-size: 13px; }
+    .wz-error { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--err); border-radius: 8px; color: var(--err); font-size: 13px; }
+    .wz-tip { font-size: 12px; color: var(--muted); }
+    .wz-label { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; text-align: left; }
+    .wz-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .wz-table th, .wz-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .wz-table thead th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .wz-table .lv-select, .wz-table .lv-input { padding: 3px 6px; font-size: 12.5px; }
+    .wz-need th, .wz-need td { background: var(--warn-soft); }
+    .wz-unset td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+    .wz-flag { font-size: 11px; color: var(--warn); font-weight: 700; white-space: nowrap; }
+    .wz-name { width: 150px; }
+    .wz-scroll { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .wz-scroll.tall { max-height: 300px; }
+    .wz-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+    .wz-confirm { display: block; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; font-size: 13px; }
+    .wz-mode { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .wz-mode legend { font-weight: 700; padding: 0 4px; }
+    .wz-mode span { font-size: 12px; color: var(--muted); }
+    .wz-mode.compact { gap: 6px; margin: 0; }
+    .wz-list { margin: 4px 0 10px; padding-left: 20px; font-size: 13px; }
+    .wz-codes { display: inline; font-size: 11.5px; color: var(--muted); }
+    .wz-codes summary { display: inline; cursor: pointer; color: var(--accent); }
+    /* L-BOSS PLU list Find + pages */
+    .plu-find { display: flex; gap: 4px; margin-bottom: 4px; }
+    .plu-find .win-input { flex: 1; min-width: 0; }
+    .plu-pager { font-size: 11px; color: #334155; padding: 4px 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .plu-pager.trainer-aid { border: 1px dashed #64748b; border-radius: 4px; padding: 3px 6px; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -1341,6 +1426,7 @@
 
       <main class="content-scroll">
         <div class="view-container">
+          <div id="store-bar" class="store-bar hidden" role="region" aria-label="Trainer view of the store"></div>
 
           <!-- VIEW 0: HOME (one clear next step) -->
           <section id="view-home" class="view-section">
@@ -1410,6 +1496,14 @@
 
             <div class="device-caption">Simulated L-POS register, based on the L-POS 2.x manuals (2007). Current screens may look different.</div>
             <div class="pos-bezel">
+              <div class="lpos-notrunning hidden" id="lpos-notrunning" role="alert">
+                <div class="lpos-notrunning-box">
+                  <div style="font-size:18px; font-weight:800;">L-POS is not running on this PC</div>
+                  <div style="margin:6px 0 12px;">The register PC is on, but the L-POS program was closed. Files sent from L-BOSS wait in its Inbox until it starts.</div>
+                  <button class="lv-btn lv-btn-primary" onclick="setPosRunning(true)">Start L-POS</button>
+                  <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Trainer</span><span>On a real lane you start L-POS from its desktop icon (or restart the PC if it starts automatically).</span></div>
+                </div>
+              </div>
               <div class="lpos-screen">
                 <div class="lpos-topinfo">
                   <button class="lpos-menu-trigger" id="lpos-top-menu-btn" title="Click L-POS to open PosSetup directly from the lane!">L-POS <span id="lpos-serial">demo</span></button>
@@ -1632,6 +1726,11 @@
             </div>
           </section>
 
+          <!-- ===================== TRAINER AID: LOAD A STORE CATALOG (not in the sidebar) ===================== -->
+          <section id="view-catalog" class="view-section hidden">
+            <div id="catalog-wizard"></div>
+          </section>
+
         </div>
       </main>
     </div>
@@ -1758,6 +1857,11 @@
         posDb: { plus: JSON.parse(JSON.stringify(DEFAULT_PLUS)), ops: JSON.parse(JSON.stringify(DEFAULT_OPS)), clients: JSON.parse(JSON.stringify(DEFAULT_CLIENTS)), cashCompulsoryTender: false },
         drawerTotals: { Cash: 200.00, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 },
         pendingDeployItems: [], pendingPosSetupDeploy: false,
+        // Phase 2 store model (plan §5.2): records posted in L-BOSS wait here until Send to register / Deploy all.
+        pendingOps: [], pendingClients: [], pendingBatchPlus: [],
+        localOutbox: [],                            // L-BOSS Local Outbox: packages for a lane it cannot reach (PG §13.1.1)
+        lane: { posRunning: true, inbox: [] },      // Lane 001: register Inbox fills while the L-POS program is not running
+        laneJournal: [],                            // the lane's own journal; ejLog is the copy L-BOSS collected
         scannerRules: [
           { raw: 'A06489057600', keyLen: 0, pluStart: 0, pluLen: 0, priceLen: 0, type: 'UPCA' },
           { raw: '20549000399', keyLen: 1, pluStart: 1, pluLen: 6, priceLen: 4, type: 'UPC2' }
@@ -1806,6 +1910,9 @@
       if (s.learner === undefined) s.learner = null;
       if (!s.learning || !s.learning.results) s.learning = { current: null, results: {} };
       if (!Array.isArray(s.heldSales)) s.heldSales = [];
+      ['pendingOps', 'pendingClients', 'pendingBatchPlus', 'localOutbox'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+      if (!s.lane || !Array.isArray(s.lane.inbox)) s.lane = { posRunning: true, inbox: [] };
+      if (!Array.isArray(s.laneJournal)) s.laneJournal = JSON.parse(JSON.stringify(s.ejLog || []));
       if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
       return s;
     }
@@ -1817,15 +1924,17 @@
     } catch (e) {}
     if (HAS_HOST_API) {
       fetch('/api/load').then(r => r.ok ? r.json() : null).then(d => {
-        if (d && d.lbossDb) { state = migrateState(d); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
+        if (d && d.lbossDb) { state = migrateState(d); if (typeof rehydrateDeltas === 'function') rehydrateDeltas(); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
       }).catch(() => {});
     }
 
     function saveState() {
       state.heldSales = pos.heldSales; state.holdSeq = pos.holdSeq;
-      try { localStorage.setItem('lv_winapp_v1', JSON.stringify(state)); } catch (e) {}
+      // Changed store-catalog items are saved without their descriptions (progress.json stays catalog-free).
+      const json = JSON.stringify(state, typeof catalogSaveReplacer === 'function' ? catalogSaveReplacer : undefined);
+      try { localStorage.setItem('lv_winapp_v1', json); } catch (e) {}
       if (HAS_HOST_API) {
-        fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }).catch(() => {});
+        fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json }).catch(() => {});
       }
       refreshGlobalChrome();
       evaluateMissions();
@@ -1902,6 +2011,7 @@
 
     // ================== NAVIGATION ==================
     const VIEW_META = {
+      catalog: ['Load a store catalog', 'Trainer aid: the file stays on this PC'],
       home: ['Home', 'Your next step and progress'],
       lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
       lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
@@ -1931,6 +2041,7 @@
       if (v === 'guide') renderGuide();
       if (v === 'learn') { evaluateMissions(); renderCourseMap(); }
       if (typeof emit === 'function') emit('view', { name: v });
+      if (typeof renderStoreBar === 'function') renderStoreBar();
     }
     window.switchView = switchView;
 
@@ -1970,17 +2081,21 @@
       const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div style="font-size:12px; color:var(--muted);">Real cause: ${real}</div></div>${btn}</div>`;
       openModal('Trainer tools', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
         ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
+        ${row('L-POS program on Lane 001', 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
         ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
         ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
+        ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>')}
         ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
     };
     window.toggleNetwork = function() {
       state.networkDown = !state.networkDown;
-      if (!state.networkDown && state.posOutbox.length > 0) autoPollHoldUntil = Date.now() + 20000;
+      if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
       addMailslot(state.networkDown ? 'Network LINK LOST to BackOffice' : 'Network LINK RESTORED to BackOffice');
+      emit('network', { up: !state.networkDown });
       saveState(); renderLposAll();
       if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
-      showToast(state.networkDown ? 'Simulated BOH Network DOWN' : (state.posOutbox.length ? 'BOH Network Restored — Outbox waiting for Polling' : 'BOH Network Restored'));
+      renderStoreBar();
+      showToast(state.networkDown ? 'Trainer: network to Lane 001 is down' : (state.posOutbox.length || state.localOutbox.length ? 'Network restored. Files move at the next polling cycle (or Communicate Now).' : 'Network restored'));
       if (trainerOpen()) openTrainerTools();
     };
 
@@ -1992,6 +2107,7 @@
       openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
         <label class="field-label">Your name (for the supervisor report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
         <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
+        ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
         <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
         <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
         <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;"/>
@@ -2012,13 +2128,13 @@
       closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
     };
     function resetStoreData() {
-      const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
+      const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags, catalogOn: state.catalogOn, catalogRef: state.catalogRef };
       state = createInitialState(); Object.assign(state, keep);
       pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
       saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
     }
     window.confirmResetStore = function() {
-      openModal('Reset store?', `<p style="margin-top:0;">The register, back office and tools go back to their starting data. Your name and mission progress are kept.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
+      openModal('Reset store?', `<p style="margin-top:0;">The register, back office and tools go back to their starting data. Your name and mission progress are kept. A loaded store catalog stays loaded.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
     };
     window.confirmResetEverything = function(step) {
       if (step === 1) { openModal('Reset everything?', `<p style="margin-top:0;">This deletes your name and <strong>all mission progress</strong>, and resets the store.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
@@ -2049,6 +2165,7 @@
       if (state.networkDown) faults.push('Network DOWN');
       if (state.demoMode) faults.push(state.demoSalesTotal >= 100 ? 'Demo limit hit' : `Demo ${fmtMoney(state.demoSalesTotal)}/$100`);
       if (!state.lbossOpen) faults.push('L-BOSS closed');
+      if (!state.lane.posRunning) faults.push('L-POS not running');
       const trainerTxt = document.getElementById('txt-trainer');
       if (trainerTxt) trainerTxt.textContent = faults.length ? '⚠ ' + faults.join(' · ') : 'Store normal';
       document.getElementById('lpos-serial').textContent = state.demoMode ? 'demo' : '405614';
@@ -2056,8 +2173,9 @@
       document.getElementById('lpos-cashier').textContent = pos.cashier ? `${pos.cashier.name} (${pos.cashier.id})` : 'NOT SIGNED IN';
       document.getElementById('pos-outbox-info').textContent = state.posOutbox.length ? `${state.posOutbox.length} uncollected SIL file(s) waiting in Register 001 Outbox!` : 'Outbox empty (0 pending SIL files).';
       document.getElementById('pos-drawer-summary').textContent = `Cash: ${fmtMoney(state.drawerTotals.Cash)}  •  Check: ${fmtMoney(state.drawerTotals.Check)}  •  Card: ${fmtMoney(state.drawerTotals['MC/Visa'])}  •  Pickups: ${fmtMoney(state.drawerTotals.Pickups)}  •  Loans: ${fmtMoney(state.drawerTotals.Loans)}`;
-      document.getElementById('lboss-pending-cnt').textContent = state.pendingDeployItems.length + (state.pendingPosSetupDeploy ? 1 : 0);
-      const pendingIn = state.pendingDeployItems.length + (state.pendingPosSetupDeploy ? 1 : 0);
+      const sc = storeCounts();
+      document.getElementById('lboss-pending-cnt').textContent = sc.posted + sc.deployOnly;
+      const pendingIn = changesWaiting();
       const outCnt = state.posOutbox.length;
       const commsDot = document.getElementById('comms-dot'), commsTxt = document.getElementById('comms-txt');
       if (commsDot && commsTxt) {
@@ -2081,6 +2199,8 @@
       openBadge.style.borderColor = state.lbossOpen ? '#bbf7d0' : '#fecaca';
       document.getElementById('warn-urgent').classList.toggle('hidden', state.urgentMsgs.length === 0);
       document.getElementById('warn-unproc').classList.toggle('hidden', state.unprocessed.length === 0);
+      renderStoreBar();
+      if (typeof lessonCheckState === 'function') lessonCheckState(); // store-state goals (tickets) tick from L-BOSS too
     }
     function tickClock() { const d = new Date(); document.getElementById('lpos-date').textContent = 'Date: ' + d.toLocaleDateString(); document.getElementById('lpos-time').textContent = 'Time: ' + d.toLocaleTimeString(); }
     setInterval(tickClock, 1000); tickClock();
@@ -2134,7 +2254,7 @@
       { l: 'Print Invoice', c: 'c-blue', act: reprintReceipt }, { l: 'Rcpt Copy', c: 'c-blue', act: reprintReceipt }, { l: 'Dept Menu', c: 'c-silver', act: () => { pos.screen = 'main'; renderPosButtons(); } },
       { l: 'Disc Senior', c: 'c-red', act: applySeniorDiscount }, { l: 'Refund', c: 'c-red', act: () => { pos.mode = 'refund'; pos.screen = 'main'; renderPosButtons(); renderLposAll(); } },
       { l: 'P/O', c: 'c-red', act: () => ringCredit('Paid Out (P/O)') }, { l: 'Cancel Sale', c: 'c-red', act: cancelEntireSale },
-      { l: 'Training', c: 'c-red', act: () => { pos.trainingMode = !pos.trainingMode; renderLposAll(); } }, { l: 'Media Swap', c: 'c-red', act: startMediaSwap },
+      { l: 'Training', c: 'c-red', act: toggleTrainingMode }, { l: 'Media Swap', c: 'c-red', act: startMediaSwap },
       { l: 'WIC', c: 'c-green', act: () => tenderPayment('WIC') }, { l: 'Food Stamp', c: 'c-green', act: () => tenderPayment('Food Stamp') },
       { l: 'Tax Exmpt', c: 'c-blue', act: () => { pos.taxExempt = true; renderLposAll(); } }, { l: 'Prev Trans', c: 'c-green', act: () => browseEJ(1) },
       { l: 'Next Trans', c: 'c-green', act: () => browseEJ(-1) }, { l: 'Trans Revers', c: 'c-green', act: startTransReversal },
@@ -2166,7 +2286,7 @@
       return true;
     }
     function pressDigit(d) { if (pos.buffer.length <= 16 && !(d === '.' && pos.buffer.includes('.'))) { pos.buffer += d; renderLposAll(); } }
-    function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
+    function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; if (pos.mode !== 'price_modify_new') pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
     function pressCashierId() {
       const val = pos.buffer.trim();
       if (pos.lockedBy) {
@@ -2255,11 +2375,13 @@
       const clean = raw.replace(/^0+/, '') || raw;
       const noCheck = raw.length >= 11 ? raw.slice(0, -1) : '';
       const noCheckClean = noCheck ? (noCheck.replace(/^0+/, '') || noCheck) : '';
-      return state.posDb.plus.find(p => {
+      const demo = state.posDb.plus.find(p => {
+        if (p.cat === 1 && !catalogActive()) return false;   // changed catalog items are hidden while the demo store is used
         if (p.plu === raw || p.plu === clean || p.upc === raw || p.upc === clean) return true;
         if (noCheck && (p.plu === noCheck || p.plu === noCheckClean || p.upc === noCheck)) return true;
         return Array.isArray(p.aliases) && p.aliases.some(a => a === raw || a === clean || (a.replace(/^0+/, '') === clean));
       });
+      return demo || (typeof catalogFind === 'function' ? catalogFind(raw) : null) || undefined;
     }
     function simScan(pluCode) { if (!requireCashier()) return; pos.buffer = pluCode; pressPLU(true); }
     window.simScan = simScan;
@@ -2359,7 +2481,15 @@
         const newP = parseFloat(code), item = pos.modeData.item;
         if (!isNaN(newP) && newP >= 0) {
           addItemToReceipt(item, 1, newP, false);
-          if (state.priceModifyUpdatesBackOffice && !state.networkDown) { const master = state.lbossDb.plus.find(p => p.plu === item.plu); if (master) master.price = newP; item.price = newP; addMailslot(`Price Modify -> Synced PLU ${item.plu} (${fmtMoney(newP)}) to L-BOSS`); }
+          // DG §2.2: the button is programmed either for this entry only (default, a local override) or to update the
+          // back-office master, which L-BOSS then deploys to all lanes; that needs the server online (assumption: offline = this entry only).
+          const toMaster = state.priceModifyUpdatesBackOffice && laneReachable();
+          if (toMaster) {
+            const master = state.lbossDb.plus.find(p => p.plu === item.plu);
+            if (master) { master.price = +newP.toFixed(2); sendToLane(makePackage('one', { plus: [clone(master)] })); }
+            addMailslot(`Price Modify -> PLU ${item.plu} (${fmtMoney(newP)}) updated in L-BOSS and deployed`);
+          } else if (state.priceModifyUpdatesBackOffice) showToast('Server not available: price changed for this entry only.');
+          emit('price_modify', { plu: item.plu, price: newP, master: toMaster });
           pos.mode = null; pos.buffer = ''; saveState(); renderLposAll();
         }
         return;
@@ -2449,6 +2579,8 @@
     function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
     function moveSelectedLine(delta) { if (!pos.receipt.length) return; let idx = pos.receipt.findIndex(r => r.lineId === pos.selectedLineId); if (idx === -1) idx = pos.receipt.length - 1; idx = Math.max(0, Math.min(pos.receipt.length - 1, idx + delta)); pos.selectedLineId = pos.receipt[idx].lineId; renderLposAll(); }
     function pressSubtotal() { if (!requireCashier() || !pos.receipt.some(r => !r.voided)) return; pos.screen = 'tender'; renderPosButtons(); renderLposAll(); }
+    // L-POS Training mode (Ctrl-T, PG §16.1): sales ring and print but are not written to the sales files.
+    function toggleTrainingMode() { if (!requireCashier()) return; pos.trainingMode = !pos.trainingMode; emit('training_mode', { on: pos.trainingMode }); showToast(pos.trainingMode ? 'Training mode ON: sales are not recorded' : 'Training mode OFF'); renderLposAll(); }
     function pressHoldRecall() {
       if (!requireCashier()) return;
       if (pos.receipt.some(r => !r.voided)) {
@@ -2456,20 +2588,20 @@
         pos.heldSales.push({ holdId, items: JSON.parse(JSON.stringify(pos.receipt)), customer: pos.customer, total: tot });
         pos.lastReceiptText = `*** HOLD RECEIPT ***\nHold ID: ${holdId}\nTotal: ${fmtMoney(tot)}\n[ |||| ||| ||||| |||| ]`;
         document.getElementById('pos-last-receipt').textContent = pos.lastReceiptText;
-        pos.receipt = []; pos.customer = null; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); showToast(`Sale placed on hold (${holdId})`); return;
+        pos.receipt = []; pos.customer = null; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); emit('sale_held', { holdId, total: tot }); showToast(`Sale placed on hold (${holdId})`); return;
       }
       if (!pos.heldSales.length) { posAlert('Hold & Recall', 'No transactions on hold.'); return; }
-      if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); saveState(); renderLposAll(); }
+      if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); posSnap = snapPos(); saveState(); renderLposAll(); emit('sale_recalled', { holdId: h.holdId }); }
       else openModal('Recall Held Transaction', pos.heldSales.map((h, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border);"><span><strong>${h.holdId}</strong> — ${fmtMoney(h.total)}</span><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="recallHoldIdx(${i})">Recall</button></div>`).join(''));
     }
-    window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); closeModal(); saveState(); renderLposAll(); };
+    window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); posSnap = snapPos(); closeModal(); saveState(); renderLposAll(); emit('sale_recalled', { holdId: h.holdId }); };
 
     function toggleDrawerOp(kind) {
       if (!requireCashier()) return;
       if (pos.drawerMode === kind) {
         pos.drawerMode = null;
         if (!pos.drawerOpPosted) { posAlert(`${kind.toUpperCase()} Cancelled`, `No amount was posted. Enter an amount, press a tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll(); return; }
-        pos.drawerOpPosted = false; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return;
+        pos.drawerOpPosted = false; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); emit('drawer_op', { kind }); saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return;
       }
       pos.drawerMode = kind; pos.drawerOpPosted = false; posAlert(`${kind.toUpperCase()} Mode`, `Enter amount, press tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll();
     }
@@ -2487,18 +2619,26 @@
     }
     function startTransReversal() {
       if (!requireCashier()) return;
-      if (!state.ejLog.length) { posAlert('Trans Revers', 'No completed transactions in EJ.'); return; }
+      if (!state.laneJournal.length) { posAlert('Trans Revers', 'No completed transactions in this lane\'s journal.'); return; }
       const targetInv = parseInt(pos.buffer.trim(), 10); pos.buffer = '';
-      const rec = !isNaN(targetInv) ? state.ejLog.find(r => r.inv === targetInv && !r.reversed) : state.ejLog.find(r => !r.reversed);
+      const rec = !isNaN(targetInv) ? state.laneJournal.find(r => r.inv === targetInv && !r.reversed) : state.laneJournal.find(r => !r.reversed);
       if (!rec) { posAlert('Trans Revers', 'Transaction not found.'); return; }
       openModal('Confirm Transaction Reversal (Can_tab)', `<div style="margin-bottom:12px;">Reverse Invoice #<strong>${rec.inv}</strong> (${fmtMoney(rec.total)})?</div><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmTransReversal(${rec.inv})">Confirm Reversal</button></div>`);
     }
     window.confirmTransReversal = function(inv) {
-      const rec = state.ejLog.find(r => r.inv === inv);
+      const rec = state.laneJournal.find(r => r.inv === inv);
+      const bossCopy = state.ejLog.find(r => r.inv === inv); if (bossCopy && !bossCopy.reversed) { bossCopy.reversed = true; bossCopy.receiptText += '\n*** REVERSED (Can_tab) ***'; }
+      emit('trans_reversed', { inv });
       if (rec && !rec.reversed) { rec.reversed = true; rec.receiptText += '\n*** REVERSED (Can_tab) ***'; state.demoSalesTotal = Math.max(0, +(state.demoSalesTotal - rec.total).toFixed(2)); addMailslot(`Transaction Reversal Inv#${inv}`); }
       closeModal(); saveState(); renderLposAll();
     };
-    function browseEJ(step) { if (!state.ejLog.length) { posAlert('Journal Empty', 'Complete a sale first.'); return; } pos.ejCursor = Math.max(0, Math.min(state.ejLog.length - 1, pos.ejCursor + step)); posAlert(`EJ Transaction (${pos.ejCursor + 1}/${state.ejLog.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${state.ejLog[pos.ejCursor].receiptText}</pre>`); }
+    // [Prev/Next trans] read the lane's own journal (DG §2.2). Browsing while offline is an assumption (review S4).
+    function browseEJ(step) {
+      const j = state.laneJournal; if (!j.length) { posAlert('Journal Empty', 'Complete a sale first.'); return; }
+      pos.ejCursor = Math.max(0, Math.min(j.length - 1, pos.ejCursor + step));
+      emit('journal_browse', { inv: j[pos.ejCursor].inv });
+      posAlert(`Lane journal (${pos.ejCursor + 1}/${j.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${j[pos.ejCursor].receiptText}</pre>${state.networkDown ? '<div class="trainer-note" style="margin-top:8px;"><span class="trainer-tag">Trainer</span><span>Assumed behaviour: browsing the lane journal while the network is down is not confirmed in the manuals.</span></div>' : ''}`);
+    }
 
     function pressAccountNum() {
       if (!requireCashier()) return;
@@ -2563,6 +2703,8 @@
       if (state.networkDown) { if (isManual) posAlert('Polling Error', 'Cannot reach \\\\Pos01\\C\\Outbox\\ while network is DOWN.'); return; }
       if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Restart Polling first.'); return; }
       if (!isManual && Date.now() < autoPollHoldUntil) return;
+      const delivered = flushLocalOutbox();
+      if (delivered) { saveState(); refreshStoreViews(); showToast(`Local Outbox: ${delivered} file(s) delivered to Lane 001`); }
       if (state.demoMode && state.demoSalesTotal >= 100) { if (isManual) posAlert('Demo Limit', 'Run Report_Blank.sql first!'); return; }
       let count = 0;
       while (state.posOutbox.length) {
@@ -2587,6 +2729,7 @@
         state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
         count++;
       }
+      if (count > 0) emit('poll_collected', { count });
       if (count > 0 || isManual) {
         saveState();
         if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
@@ -2605,6 +2748,7 @@
         const silRec = { offline: !!state.networkDown, inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
         const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
         state.posOutbox.push(silRec);
+        state.laneJournal.unshift(clone(silRec)); if (state.laneJournal.length > 200) state.laneJournal.length = 200;
         addMailslot(`Lane 001 wrote EJ000${inv}.sil -> Outbox`);
         if (demoBlocked) markFlag('demoLimitHit');
         if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
@@ -2672,18 +2816,24 @@
       if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
       document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
       document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
+      document.getElementById('lpos-notrunning').classList.toggle('hidden', state.lane.posRunning);
       refreshGlobalChrome(); evaluateMissions();
       observePos();
     }
     window.selectReceiptLine = function(id) { pos.selectedLineId = id; const line = pos.receipt.find(r => r.lineId === id); if (line) updateItemDetailCard(line); renderLposAll(); };
 
-    function openItemList() { if (!requireCashier()) return; openAlphaSearch('Item List', state.posDb.plus.map(p => ({ id: p.plu, label: `${p.desc} — ${fmtMoney(p.price)}`, val: p.plu })), (val) => { closeModal(); simScan(val); }); }
+    function openItemList() {
+      if (!requireCashier()) return;
+      const base = state.posDb.plus.filter(p => p.cat !== 1 || catalogActive()), have = new Set(base.map(p => p.plu));
+      const extra = catalogActive() ? catalogSearch('', Infinity).filter(p => !have.has(p.plu)) : [];
+      openAlphaSearch('Item List', base.concat(extra).map(p => ({ id: p.plu, label: `${p.desc} — ${fmtMoney(p.price)}`, val: p.plu })), (val) => { closeModal(); simScan(val); });
+    }
     function openFindAccount() { if (!requireCashier()) return; openAlphaSearch('Find Account', state.posDb.clients.map(c => ({ id: c.id, label: `#${c.id} — ${c.name} (Bal: ${fmtMoney(c.balance)})`, val: c.id })), (val) => { attachAccount(val); }); }
     function openAlphaSearch(title, items, onPick) {
       let query = '', selIdx = 0;
       const draw = () => {
-        const matches = items.filter(x => x.label.toLowerCase().includes(query.toLowerCase())); if (selIdx >= matches.length) selIdx = Math.max(0, matches.length - 1);
-        document.getElementById('modal-body').innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Use <strong>PgDn / PgUp / Down / Up</strong> then press <strong>Enter</strong>.</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin-bottom:8px; font-weight:700;">Search: ${query || '<span style="color:var(--muted);font-weight:400;">(type below)</span>'}</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; height:135px; overflow:auto; margin-bottom:10px;">${matches.map((m, i) => `<div style="padding:5px 10px; ${i === selIdx ? 'background:var(--accent); color:#fff; font-weight:600;' : ''}">${m.label}</div>`).join('') || '<div style="padding:8px;">No match</div>'}</div><div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"><button class="lv-btn lv-btn-sm" id="vk-pgdn">PgDn</button><button class="lv-btn lv-btn-sm" id="vk-pgup">PgUp</button><button class="lv-btn lv-btn-sm" id="vk-dn">Down</button><button class="lv-btn lv-btn-sm" id="vk-up">Up</button><button class="lv-btn lv-btn-sm" id="vk-bk">Backspace</button><button class="lv-btn lv-btn-sm lv-btn-ok" id="vk-ent" style="margin-left:auto;">Enter (Select)</button></div><div class="alpha-keys">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '.split('').map(ch => `<button class="lv-btn lv-btn-sm vk-ch" data-ch="${ch}" style="padding:5px 2px;">${ch === ' ' ? 'SPC' : ch}</button>`).join('')}</div>`;
+        const all = items.filter(x => x.label.toLowerCase().includes(query.toLowerCase())), matches = all.slice(0, 50); if (selIdx >= matches.length) selIdx = Math.max(0, matches.length - 1);
+        document.getElementById('modal-body').innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Use <strong>PgDn / PgUp / Down / Up</strong> then press <strong>Enter</strong>.</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin-bottom:8px; font-weight:700;">Search: ${query || '<span style="color:var(--muted);font-weight:400;">(type below)</span>'}</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; height:135px; overflow:auto; margin-bottom:10px;">${matches.map((m, i) => `<div style="padding:5px 10px; ${i === selIdx ? 'background:var(--accent); color:#fff; font-weight:600;' : ''}">${escHtml(m.label)}</div>`).join('') || '<div style="padding:8px;">No match</div>'}${all.length > 50 ? `<div style="padding:5px 10px; color:var(--muted); font-size:12px;">50 of ${all.length.toLocaleString()} shown. Type more letters.</div>` : ''}</div><div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"><button class="lv-btn lv-btn-sm" id="vk-pgdn">PgDn</button><button class="lv-btn lv-btn-sm" id="vk-pgup">PgUp</button><button class="lv-btn lv-btn-sm" id="vk-dn">Down</button><button class="lv-btn lv-btn-sm" id="vk-up">Up</button><button class="lv-btn lv-btn-sm" id="vk-bk">Backspace</button><button class="lv-btn lv-btn-sm lv-btn-ok" id="vk-ent" style="margin-left:auto;">Enter (Select)</button></div><div class="alpha-keys">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '.split('').map(ch => `<button class="lv-btn lv-btn-sm vk-ch" data-ch="${ch}" style="padding:5px 2px;">${ch === ' ' ? 'SPC' : ch}</button>`).join('')}</div>`;
         document.querySelectorAll('.vk-ch').forEach(b => b.onclick = () => { query += b.dataset.ch; selIdx = 0; draw(); });
         document.getElementById('vk-bk').onclick = () => { query = query.slice(0,-1); selIdx = 0; draw(); };
         document.getElementById('vk-dn').onclick = () => { if (selIdx < matches.length - 1) selIdx++; draw(); };
@@ -2708,6 +2858,7 @@
     document.addEventListener('keydown', (e) => {
       if (document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (!state.lane.posRunning) return;
       if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
       const now = Date.now();
       if (now - wedgeLastTs > 90) wedgeBuf = '';
@@ -2736,6 +2887,7 @@
       else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cshr ID #', via: 'keyboard' }); pressCashierId(); }
       else if (e.key === 'F1') { e.preventDefault(); emit('key', { label: 'Cash', via: 'keyboard' }); tenderPayment('Cash'); }
       else if (e.key === 'F2') { e.preventDefault(); emit('key', { label: 'Hold & Recall', via: 'keyboard' }); pressHoldRecall(); }
+      else if ((e.key === 't' || e.key === 'T') && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Training', via: 'keyboard' }); toggleTrainingMode(); }
       else if (e.key === 'F8' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cancel Sale', via: 'keyboard' }); cancelEntireSale(); }
       else if (e.key === 'F8') { e.preventDefault(); emit('key', { label: 'Error Correc', via: 'keyboard' }); errorCorrect(); }
       else if (e.key === 'F10') { e.preventDefault(); emit('key', { label: '@/for', via: 'keyboard' }); pressAtFor(); }
@@ -2777,15 +2929,15 @@
       if (!hasSec('Maintenance', 'access')) { ws.innerHTML = `<div class="win-inset" style="padding:20px; color:#b91c1c;"><strong>Access Denied:</strong> Maintenance requires Level ${state.securityRules.Maintenance.access}+ (current: Level ${state.lbossLevel}).</div>`; return; }
       const tabs = `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn ${currentMaintTab==='plu'?'win-btn-active':''}" onclick="currentMaintTab='plu'; renderLbossSub()">PLU (Items &amp; Price)</button><button class="win-btn ${currentMaintTab==='tests'?'win-btn-active':''}" onclick="currentMaintTab='tests'; renderLbossSub()">PLU File &gt; Tests</button><button class="win-btn ${currentMaintTab==='client'?'win-btn-active':''}" onclick="currentMaintTab='client'; renderLbossSub()">Account &gt; Clients</button><button class="win-btn ${currentMaintTab==='ops'?'win-btn-active':''}" onclick="currentMaintTab='ops'; renderLbossSub()">Register &gt; Operators</button><button class="win-btn ${currentMaintTab==='reg'?'win-btn-active':''}" onclick="currentMaintTab='reg'; renderLbossSub()">Register &gt; Terminals &amp; Groups</button><button class="win-btn ${currentMaintTab==='tlzr'?'win-btn-active':''}" onclick="currentMaintTab='tlzr'; renderLbossSub()">Totalizers &amp; Functions</button></div>`;
       if (currentMaintTab === 'plu') {
-        const satReady = state.pendingDeployItems.length > 0;
-        ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px;"><strong>PLU Maintenance — Master Catalog, Prices &amp; Live Stock</strong><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" onclick="openNewPluForm()">+ New PLU / Barcode</button><button class="win-btn ${satReady ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Satellite (Send to Register) ${satReady ? '(' + state.pendingDeployItems.length + ' ready)' : ''}</button></div></div><div style="display:grid; grid-template-columns: 260px 1fr; gap:8px;"><div class="win-inset" style="max-height:375px; overflow:auto;">${state.lbossDb.plus.map(p => `<div style="padding:6px 8px; border-bottom:1px solid #cbd5e1; cursor:pointer; font-size:12px;" onclick="loadPluEdit('${p.plu}')"><div><strong>${p.plu}</strong> - ${p.desc} <span style="float:right; font-weight:700; color:#0a246a;">${fmtMoney(p.price)}</span></div><div style="font-size:10.5px; color:#475569;">UPC: ${p.upc} | Sold: <strong>${p.soldQty || 0}</strong> | Stk: ${p.stock ?? 50}</div></div>`).join('')}</div><div id="plu-edit-pane" style="background:#d4d0c8; padding:10px; border:1px solid #808080;">Click any PLU on the left (e.g. <strong>10 - KODAK FILM</strong>) or click <strong>+ New PLU / Barcode</strong>.</div></div></div>`;
+        const satReady = postedCount() > 0;
+        ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px;"><strong>PLU Maintenance — Master Catalog, Prices &amp; Live Stock</strong><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" onclick="openNewPluForm()">+ New PLU / Barcode</button><button class="win-btn ${satReady ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Satellite (Send to Register) ${satReady ? '(' + postedCount() + ' ready)' : ''}</button></div></div><div style="display:grid; grid-template-columns: 260px 1fr; gap:8px;"><div>${pluListHtml()}</div><div id="plu-edit-pane" style="background:#d4d0c8; padding:10px; border:1px solid #808080;">Click any PLU on the left (e.g. <strong>10 - KODAK FILM</strong>) or click <strong>+ New PLU / Barcode</strong>.</div></div></div>`;
       } else if (currentMaintTab === 'tests') {
         const z = state.lbossDb.plus.filter(p => p.price <= 0), o = state.lbossDb.plus.filter(p => p.price > 100), nd = state.lbossDb.plus.filter(p => !p.dept);
         ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><strong>PLU &gt; File &gt; Tests</strong><ul style="margin:8px 0; font-size:12px;"><li><strong>Zero price level 1:</strong> ${z.length ? z.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>No sub-department:</strong> ${nd.length ? nd.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>Price over $100.00:</strong> ${o.length ? o.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>Targets:</strong> All assigned to <code>PAL</code></li></ul></div>`;
       } else if (currentMaintTab === 'client') {
-        ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Client Maintenance (Clt_tab)</strong><button class="win-btn" onclick="deployAllChanges()">📡 Deploy Changes</button></div><table class="sim-table" style="margin-bottom:8px;"><tr><th>Client #</th><th>Name</th><th>Balance</th><th>Limit</th><th>Contacts</th></tr>${state.lbossDb.clients.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td>${fmtMoney(c.balance)}</td><td>${fmtMoney(c.limit)}</td><td>${c.contacts.join(', ')}</td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px;"><input id="new-clt-id" class="win-input" placeholder="Client # (500)" style="width:110px;"/><input id="new-clt-name" class="win-input" placeholder="Name" style="width:130px;"/><input id="new-clt-lim" class="win-input" placeholder="Limit (300)" style="width:90px;"/><button class="win-btn" onclick="addClientRecord()">+ Add Client &amp; Post</button></div></div>`;
+        ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Client Maintenance (Clt_tab)</strong><button class="win-btn" onclick="deployAllChanges()">📡 Deploy Changes</button></div><table class="sim-table" style="margin-bottom:8px;"><tr><th>Client #</th><th>Name</th><th>Balance</th><th>Limit</th><th>Contacts</th></tr>${state.lbossDb.clients.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td>${fmtMoney(c.balance)}</td><td>${fmtMoney(c.limit)}</td><td>${c.contacts.join(', ')}</td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px;"><input id="new-clt-id" class="win-input" placeholder="Client # (500)" style="width:110px;"/><input id="new-clt-name" class="win-input" placeholder="Name" style="width:130px;"/><input id="new-clt-lim" class="win-input" placeholder="Limit (300)" style="width:90px;"/><button class="win-btn" onclick="addClientRecord()">+ Add Client &amp; Post</button> <button class="win-btn ${postedCount() ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Send to register ${postedCount() ? '(' + postedCount() + ' ready)' : ''}</button></div></div>`;
       } else if (currentMaintTab === 'ops') {
-        ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Operators Maintenance (Clk_tab)</strong><button class="win-btn" onclick="deployAllChanges()">📡 Deploy Changes</button></div><table class="sim-table" style="margin-bottom:8px;"><tr><th>Op #</th><th>Name</th><th>Print Name</th><th>Level</th><th>Target</th></tr>${state.lbossDb.ops.map(o => `<tr><td>${o.id}</td><td>${o.name}</td><td>${o.printName}</td><td>${o.level}</td><td>${o.target}</td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px;"><input id="new-op-id" class="win-input" placeholder="Op # (8)" style="width:80px;"/><input id="new-op-name" class="win-input" placeholder="Name" style="width:120px;"/><input id="new-op-pw" class="win-input" placeholder="Password" style="width:90px;"/><input id="new-op-lvl" class="win-input" placeholder="Level (2)" style="width:80px;"/><button class="win-btn" onclick="addOperatorRecord()">+ Add Operator &amp; Post</button></div></div>`;
+        ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Operators Maintenance (Clk_tab)</strong><button class="win-btn" onclick="deployAllChanges()">📡 Deploy Changes</button></div><table class="sim-table" style="margin-bottom:8px;"><tr><th>Op #</th><th>Name</th><th>Print Name</th><th>Level</th><th>Target</th></tr>${state.lbossDb.ops.map(o => `<tr><td>${o.id}</td><td>${o.name}</td><td>${o.printName}</td><td>${o.level}</td><td>${o.target}</td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px;"><input id="new-op-id" class="win-input" placeholder="Op # (8)" style="width:80px;"/><input id="new-op-name" class="win-input" placeholder="Name" style="width:120px;"/><input id="new-op-pw" class="win-input" placeholder="Password" style="width:90px;"/><input id="new-op-lvl" class="win-input" placeholder="Level (2)" style="width:80px;"/><button class="win-btn" onclick="addOperatorRecord()">+ Add Operator &amp; Post</button> <button class="win-btn ${postedCount() ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Send to register ${postedCount() ? '(' + postedCount() + ' ready)' : ''}</button></div></div>`;
       } else if (currentMaintTab === 'reg') {
         ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><strong>Terminals &amp; Target Groups (Interactive Assignment)</strong><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;"><div class="win-inset" style="padding:8px;"><div><strong>Target Groups:</strong></div>${['PAL','RAL','XAL','001','002','901'].map(g => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0;"><strong>${g}</strong>: [${state.lbossDb.terminals.filter(t => t.groups.includes(g)).map(t => t.term).join(', ') || 'empty'}]</div>`).join('')}</div><div class="win-inset" style="padding:8px;">${state.lbossDb.terminals.map((t, idx) => `<div style="margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;"><strong>${t.store}${t.term} ${t.desc}</strong><br/>InBox: <code>${t.inbox || 'N/A'}</code> | OutBox: <code>${t.outbox || 'N/A'}</code><div style="margin-top:3px;">Groups: ${['PAL','RAL','XAL','001','002','901'].map(g => `<label style="margin-right:6px;"><input type="checkbox" ${t.groups.includes(g)?'checked':''} onchange="toggleTermGroup(${idx},'${g}',this.checked)"/>${g}</label>`).join('')}</div></div>`).join('')}</div></div></div>`;
       } else if (currentMaintTab === 'tlzr') {
@@ -2846,15 +2998,15 @@
       addMailslot(`L-BOSS created PLU ${plu} (${desc}) UPC ${upc}`);
       saveState();
       if (pushNow) deploySingleSatellite();
-      else { renderLbossSub(); loadPluEdit(plu); showToast(`Created PLU ${plu} — staged for Satellite Push`); }
+      else { renderLbossSub(); loadPluEdit(plu); showToast(`Created PLU ${plu}. Send to register (Satellite) to reach the lane.`); }
     };
     window.loadPluEdit = function(pluId) {
       emit('plu_opened', { plu: String(pluId) });
       const p = state.lbossDb.plus.find(x => x.plu === pluId); if (!p) return;
       const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); }
       const margin = p.price > 0 ? (((p.price - p.cost) / p.price) * 100).toFixed(2) : '0.00';
-      const posItem = state.posDb.plus.find(x => x.plu === pluId);
-      document.getElementById('plu-edit-pane').innerHTML = `<div style="display:flex; flex-direction:column; gap:6px; color:#111;"><div><strong>Item # ${p.plu}</strong> — Live on POS: <span style="background:${posItem?'#fde047':'#fecaca'}; padding:1px 6px; font-weight:700;">${posItem ? fmtMoney(posItem.price) : 'NOT DEPLOYED'}</span></div>${!canMod ? `<div style="color:#b91c1c; font-weight:700;">Security Block: Modifying Items requires Level ${state.securityRules.Items.modify}+ (current: Level ${state.lbossLevel}).</div>` : ''}<div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:8px;"><label>Description: <input id="edit-plu-desc" class="win-input" value="${p.desc}" style="width:100%;"/></label><label>UPC Barcode: <input id="edit-plu-upc" class="win-input" value="${p.upc}" style="width:100%; font-family:Consolas,monospace;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;"><label>Base Price (F3): <input id="edit-plu-price" class="win-input" value="${p.price.toFixed(2)}" style="width:100%;"/></label><label>Cost: <input id="edit-plu-cost" class="win-input" value="${p.cost.toFixed(2)}" style="width:100%;"/></label><label>Stock On Hand: <input id="edit-plu-stock" class="win-input" value="${p.stock ?? 50}" style="width:100%;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><label>LQD Min Qty: <input id="edit-plu-lqdq" class="win-input" value="${p.lqdQty || 0}" style="width:100%;"/></label><label>LQD Price: <input id="edit-plu-lqdp" class="win-input" value="${p.lqdPrice !== null ? p.lqdPrice : ''}" placeholder="blank" style="width:100%;"/></label></div><label>Aliases (Alias_tab): <input id="edit-plu-aliases" class="win-input" value="${(p.aliases || []).join(', ')}" placeholder="alternate UPC barcodes" style="width:100%;"/></label><div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;"><label><input type="checkbox" id="edit-t1" ${p.tax1?'checked':''}/> Tax1 (${taxProfile().t1.name})</label><label><input type="checkbox" id="edit-t2" ${p.tax2?'checked':''}/> Tax2 (${taxProfile().t2.name})</label><label><input type="checkbox" id="edit-nfs" ${p.notForSale?'checked':''}/> Not For Sale</label></div><div style="font-size:11.5px;">Target: <strong>PAL</strong> | Margin: <strong>${margin}%</strong> | Sold: <strong>${p.soldQty || 0}</strong> (${fmtMoney(p.soldAmt || 0)})</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" ${!canMod ? 'disabled' : ''} onclick="postPluChange('${p.plu}')">↩ Post Changes</button><button class="win-btn" onclick="switchView('lpos'); setTimeout(()=>document.getElementById('pos-scanner-input').focus(),100)">🛒 Test Scan on L-POS</button></div></div>`;
+      const posItem = state.posDb.plus.find(x => x.plu === pluId) || catalogFind(pluId);
+      document.getElementById('plu-edit-pane').innerHTML = `<div style="display:flex; flex-direction:column; gap:6px; color:#111;"><div><strong>Item # ${p.plu}</strong> <span title="Trainer aid: real L-BOSS does not show the lane's price here" style="border:1px dashed #475569; padding:1px 5px; font-size:11px;">TRAINER · Lane 001 has: <span style="background:${posItem?'#fde047':'#fecaca'}; padding:1px 6px; font-weight:700;">${posItem ? fmtMoney(posItem.price) : 'NOT SENT'}</span></span></div>${!canMod ? `<div style="color:#b91c1c; font-weight:700;">Security Block: Modifying Items requires Level ${state.securityRules.Items.modify}+ (current: Level ${state.lbossLevel}).</div>` : ''}<div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:8px;"><label>Description: <input id="edit-plu-desc" class="win-input" value="${p.desc}" style="width:100%;"/></label><label>UPC Barcode: <input id="edit-plu-upc" class="win-input" value="${p.upc}" style="width:100%; font-family:Consolas,monospace;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;"><label>Base Price (F3): <input id="edit-plu-price" class="win-input" value="${p.price.toFixed(2)}" style="width:100%;"/></label><label>Cost: <input id="edit-plu-cost" class="win-input" value="${p.cost.toFixed(2)}" style="width:100%;"/></label><label>Stock On Hand: <input id="edit-plu-stock" class="win-input" value="${p.stock ?? 50}" style="width:100%;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><label>LQD Min Qty: <input id="edit-plu-lqdq" class="win-input" value="${p.lqdQty || 0}" style="width:100%;"/></label><label>LQD Price: <input id="edit-plu-lqdp" class="win-input" value="${p.lqdPrice !== null ? p.lqdPrice : ''}" placeholder="blank" style="width:100%;"/></label></div><label>Aliases (Alias_tab): <input id="edit-plu-aliases" class="win-input" value="${(p.aliases || []).join(', ')}" placeholder="alternate UPC barcodes" style="width:100%;"/></label><div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;"><label><input type="checkbox" id="edit-t1" ${p.tax1?'checked':''}/> Tax1 (${taxProfile().t1.name})</label><label><input type="checkbox" id="edit-t2" ${p.tax2?'checked':''}/> Tax2 (${taxProfile().t2.name})</label><label><input type="checkbox" id="edit-nfs" ${p.notForSale?'checked':''}/> Not For Sale</label></div><div style="font-size:11.5px;">Target: <strong>PAL</strong> | Margin: <strong>${margin}%</strong> | Sold: <strong>${p.soldQty || 0}</strong> (${fmtMoney(p.soldAmt || 0)})</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" ${!canMod ? 'disabled' : ''} onclick="postPluChange('${p.plu}')">↩ Post Changes</button><button class="win-btn" onclick="switchView('lpos'); setTimeout(()=>document.getElementById('pos-scanner-input').focus(),100)">🛒 Test Scan on L-POS</button></div></div>`;
     };
     window.postPluChange = function(pluId) {
       if (!hasSec('Items', 'modify')) { markFlag('securityBlockedSeen'); saveState(); posAlert('Access Denied', 'Insufficient security level!'); return; }
@@ -2866,19 +3018,12 @@
       const lp = parseFloat(document.getElementById('edit-plu-lqdp').value); p.lqdPrice = isNaN(lp) ? null : +lp.toFixed(2);
       p.tax1 = document.getElementById('edit-t1').checked; p.tax2 = document.getElementById('edit-t2').checked; p.notForSale = document.getElementById('edit-nfs').checked;
       if (!state.pendingDeployItems.includes(pluId)) state.pendingDeployItems.push(pluId);
-      saveState(); renderLbossSub(); loadPluEdit(pluId); showToast(`Posted PLU ${pluId} — click Satellite to send to L-POS`);
+      emit('plu_posted', { plu: pluId, what: `PLU ${pluId}`, price: p.price });
+      saveState(); renderLbossSub(); loadPluEdit(pluId); showToast(`Posted PLU ${pluId}. Send to register (Satellite) or Deploy all to reach the lane.`);
     };
-    window.deploySingleSatellite = function() {
-      if (!state.pendingDeployItems.length) { posAlert('Satellite', 'No posted PLU changes waiting.'); return; }
-      if (state.networkDown) { posAlert('Network Down', 'Queued for Inbox while network is down.'); return; }
-      state.pendingDeployItems.forEach(id => { const src = state.lbossDb.plus.find(x => x.plu === id), idx = state.posDb.plus.findIndex(x => x.plu === id); if (src) { if (idx >= 0) state.posDb.plus[idx] = JSON.parse(JSON.stringify(src)); else state.posDb.plus.push(JSON.parse(JSON.stringify(src))); } });
-      addMailslot(`Satellite Deploy -> PAL Inbox (PLUs: ${state.pendingDeployItems.join(', ')})`);
-      state.loLog.unshift({ file: 'Deploy_One_Item.sql', status: 'OK', dir: 'BOSS -> POS', time: nowTime() });
-      state.pendingDeployItems = []; saveState(); renderLbossSub();
-      posAlert('Satellite Deploy Complete', 'Modified record(s) pushed to all online L-POS terminals!');
-    };
-    window.addClientRecord = function() { const id = document.getElementById('new-clt-id').value.trim(), name = document.getElementById('new-clt-name').value.trim(), lim = parseFloat(document.getElementById('new-clt-lim').value) || 300; if (!id || !name) return; state.lbossDb.clients.push({ id, name, address: 'Store Customer', balance: 0, limit: lim, points: 0, risk: 1, level: 1, contactReq: false, contacts: [name] }); state.pendingPosSetupDeploy = true; saveState(); renderLbossSub(); };
-    window.addOperatorRecord = function() { const id = document.getElementById('new-op-id').value.trim(), name = document.getElementById('new-op-name').value.trim(), pass = document.getElementById('new-op-pw').value.trim(), level = parseInt(document.getElementById('new-op-lvl').value, 10) || 2; if (!id || !name) return; state.lbossDb.ops.push({ id, name, printName: name, pass, level, target: 'PAL' }); state.pendingPosSetupDeploy = true; saveState(); renderLbossSub(); };
+    // Send to register (Satellite) and Deploy all changes live in 14-store.js.
+    window.addClientRecord = function() { const id = document.getElementById('new-clt-id').value.trim(), name = document.getElementById('new-clt-name').value.trim(), lim = parseFloat(document.getElementById('new-clt-lim').value) || 300; if (!id || !name) return; state.lbossDb.clients.push({ id, name, address: 'Store Customer', balance: 0, limit: lim, points: 0, risk: 1, level: 1, contactReq: false, contacts: [name] }); if (!state.pendingClients.includes(id)) state.pendingClients.push(id); emit('plu_posted', { client: id, what: `account ${id}` }); saveState(); renderLbossSub(); };
+    window.addOperatorRecord = function() { const id = document.getElementById('new-op-id').value.trim(), name = document.getElementById('new-op-name').value.trim(), pass = document.getElementById('new-op-pw').value.trim(), level = parseInt(document.getElementById('new-op-lvl').value, 10) || 2; if (!id || !name) return; state.lbossDb.ops.push({ id, name, printName: name, pass, level, target: 'PAL' }); if (!state.pendingOps.includes(id)) state.pendingOps.push(id); emit('plu_posted', { op: id, what: `cashier ${id}` }); saveState(); renderLbossSub(); };
 
     function renderBatches(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Price Batches (Bat_tab / Bati_tab) — Automatic "Best Price" Selection</strong><p style="font-size:11.5px; margin:4px 0 8px;">When multiple active batches overlap, L-BOSS sends the <strong>lowest price</strong> to L-POS.</p><table class="sim-table" style="margin-bottom:8px;"><tr><th>Batch ID</th><th>Description</th><th>PLU</th><th>Promo Price</th><th>Active</th><th>Action</th></tr>${state.lbossDb.batches.map(b => `<tr><td>${b.id}</td><td>${b.name}</td><td>${b.plu}</td><td><strong>${fmtMoney(b.promoPrice)}</strong></td><td>${b.active ? 'YES' : 'NO'}</td><td><button class="win-btn" onclick="applyBatchBestPrice('${b.plu}')">Apply Best Price to POS</button></td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"><input id="bat-name" class="win-input" placeholder="Batch Name" style="width:150px;"/><input id="bat-plu" class="win-input" value="1" placeholder="PLU" style="width:60px;"/><input id="bat-price" class="win-input" value="1.99" placeholder="Price" style="width:70px;"/><button class="win-btn" onclick="addPriceBatch()">+ Create Overlapping Batch &amp; Apply Best Price</button></div></div>`; }
     window.addPriceBatch = function() { const name = document.getElementById('bat-name').value.trim() || 'Promo Batch', plu = document.getElementById('bat-plu').value.trim() || '1', promoPrice = parseFloat(document.getElementById('bat-price').value); if (isNaN(promoPrice)) return; state.lbossDb.batches.push({ id: 'B0' + (state.lbossDb.batches.length + 1), name, plu, promoPrice, active: true }); applyBatchBestPrice(plu); };
@@ -2886,9 +3031,10 @@
       const activeForPlu = state.lbossDb.batches.filter(b => b.active && b.plu === plu), baseItem = state.lbossDb.plus.find(p => p.plu === plu); if (!baseItem) return;
       let best = baseItem.price; activeForPlu.forEach(b => { if (b.promoPrice < best) best = b.promoPrice; });
       baseItem.salePrice = best < baseItem.price ? best : null;
-      const posItem = state.posDb.plus.find(p => p.plu === plu); if (posItem) posItem.salePrice = baseItem.salePrice;
-      state.batchBestPriceApplied = true; addMailslot(`Batch Best Price for PLU ${plu} -> ${fmtMoney(best)} deployed to PAL`); saveState(); renderLbossSub();
-      posAlert('Best Price Applied', `Lowest active price for PLU ${plu} (${baseItem.desc}) is <strong>${fmtMoney(best)}</strong> — live on L-POS!`);
+      if (!state.pendingBatchPlus.includes(plu)) state.pendingBatchPlus.push(plu);
+      emit('plu_posted', { plu, what: `batch price for PLU ${plu}`, batch: true });
+      addMailslot(`Batch Best Price for PLU ${plu} -> ${fmtMoney(best)} (waiting for Deploy all changes)`); saveState(); renderLbossSub();
+      posAlert('Best price selected', `Lowest active price for PLU ${plu} (${baseItem.desc}) is <strong>${fmtMoney(best)}</strong>.<br>Batches reach the lanes with <strong>Events/Tasks → Deploy all changes</strong>.`);
     };
 
     function renderImpExp(ws) {
@@ -2915,19 +3061,12 @@
       renderLbossSub();
     };
     function renderTasks(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Automated Tasks (Task_tab)</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Description</th><th>Command</th><th>Cycle</th><th>Action</th></tr><tr><td><strong>Deploy all changes</strong></td><td><code>@EXEC(SQL=Deploy_POS_chg)</code></td><td>Manual</td><td><button class="win-btn" onclick="deployAllChanges()">Execute</button></td></tr><tr><td>Daily maintenance</td><td><code>@EXEC(SQL=Daily_Maintenance)</code></td><td>1 Days</td><td><button class="win-btn" onclick="executeSqlFile('Daily_Maintenance.sql')">Execute</button></td></tr><tr><td>Backup</td><td><code>@EXEC(RUN=FileMaint.exe /BACKUP)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('Backup','Weekday SIL backup written to \\\\LBOSS\\\\Office\\\\Backup\\\\')">Execute</button></td></tr><tr><td>Transfer to HO</td><td><code>@EXEC(RUN=LRemote.exe /CLIENT)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('LRemote','Transferred \\\\OutBoxHost\\\\ to Head Office.')">Execute</button></td></tr></table></div>`; }
-    window.deployAllChanges = function() {
-      if (state.networkDown) { posAlert('Deploy Queued', 'Network is down.'); return; }
-      state.posDb.plus = JSON.parse(JSON.stringify(state.lbossDb.plus)); state.posDb.ops = JSON.parse(JSON.stringify(state.lbossDb.ops)); state.posDb.clients = JSON.parse(JSON.stringify(state.lbossDb.clients)); state.posDb.cashCompulsoryTender = state.cashCompulsoryTender;
-      state.pendingDeployItems = []; state.pendingPosSetupDeploy = false; addMailslot('@EXEC(SQL=Deploy_POS_chg) -> All changes deployed to PAL!');
-      if (state.flags.reportBlankAfterLimit && state.demoSalesTotal === 0) markFlag('demoResetDeployed');
-      state.loLog.unshift({ file: 'Deploy_POS_chg.sql', status: 'OK', dir: 'BOSS -> PAL', time: nowTime() }); saveState(); renderLbossSub(); posAlert('Deploy All Changes', 'All changes deployed to L-POS lanes!');
-    };
     function renderViewLog(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn" style="background:#dc2626; color:#fff;" onclick="setViewLogTab('U')">U (${state.urgentMsgs.length})</button><button class="win-btn" style="background:#fde047;" onclick="setViewLogTab('S')">S (Status)</button><button class="win-btn" style="background:#4ade80;" onclick="setViewLogTab('N')">N (Normal)</button><button class="win-btn" style="background:#cbd5e1;" onclick="setViewLogTab('Ck')">Ck (Check)</button><button class="win-btn" style="background:#22d3ee;" onclick="loViewIdx=(loViewIdx+1)%3; setViewLogTab('Lo')">Lo (Log ${loViewIdx+1}/3)</button></div><div id="viewlog-body" class="win-inset" style="padding:10px; min-height:280px;"></div></div>`; drawViewLogBody(); }
-    window.setViewLogTab = function(t) { currentViewLogTab = t; if (currentLbossSub === 'viewlog') renderViewLog(document.getElementById('lboss-workspace')); };
+    window.setViewLogTab = function(t) { currentViewLogTab = t; emit('viewlog_tab', { tab: t }); if (currentLbossSub === 'viewlog') renderViewLog(document.getElementById('lboss-workspace')); };
     function drawViewLogBody() {
       const b = document.getElementById('viewlog-body'); if (!b) return;
-      if (currentViewLogTab === 'U') b.innerHTML = state.urgentMsgs.length ? state.urgentMsgs.map((m, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><span style="color:#b91c1c; font-weight:700;">${m}</span><button class="win-btn" onclick="state.urgentMsgs.splice(${i},1); saveState(); renderLbossSub()">X Delete</button></div>`).join('') : 'No Urgent Messages.';
-      else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '(Archive bit ON!)' : ''}</div><div style="padding-left:16px;">↳ Outbox (0)</div><div style="padding-left:16px;">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div><div>[-] 001 001 Terminal 1</div><div style="padding-left:16px; ${state.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${state.posOutbox.length}) ${state.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div></div>`;
+      if (currentViewLogTab === 'U') b.innerHTML = state.urgentMsgs.length ? state.urgentMsgs.map((m, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><span style="color:#b91c1c; font-weight:700;">${m}</span><button class="win-btn" onclick="state.urgentMsgs.splice(${i},1); emit('urgent_deleted'); saveState(); renderLbossSub()">X Delete</button></div>`).join('') : 'No Urgent Messages.';
+      else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '(Archive bit ON!)' : ''}</div><div style="padding-left:16px; ${state.localOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${state.localOutbox.length}) ${state.localOutbox.length ? '← waiting for an unreachable lane' : ''}</div><div style="padding-left:16px;">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div><div>[-] 001 001 Terminal 1 ${!laneReachable() ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${state.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${state.lane.inbox.length}) ${state.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${state.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${state.posOutbox.length}) ${state.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div></div>`;
       else if (currentViewLogTab === 'N') b.innerHTML = state.normalMsgs.map(m => `<div>• ${m}</div>`).join('');
       else if (currentViewLogTab === 'Ck') {
         const bossTot = state.ejLog.reduce((s, r) => s + r.total, 0), regTot = bossTot + state.posOutbox.reduce((s, r) => s + r.total, 0), diff = +(regTot - bossTot).toFixed(2), unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
@@ -2966,7 +3105,7 @@
 
     // ================== TOOLS TAB (CLASSIC WIN32 FRAMES) ==================
     let currentTool = 'possetup';
-    function toolTab(t) { currentTool = t; renderToolTab(); }
+    function toolTab(t) { currentTool = t; renderToolTab(); if (typeof emit === 'function') emit('tool_tab', { tab: t }); }
     window.toolTab = toolTab;
     function renderToolTab() {
       document.querySelectorAll('#tool-tabs [data-tool]').forEach(b => b.classList.toggle('win-btn-active', b.dataset.tool === currentTool));
@@ -3211,13 +3350,13 @@
     const MISSIONS = [
       { id: 'm1', title: '1. Sign In & Split-Tender Sale', go: ['lpos', null], desc: 'In L-POS: type 6 -> [Cshr ID #], ring PLU 3 + PLU 1, press [Sub Total], pay $3 [Cash] then [MC Visa].', check: () => state.ejLog.some(e => e.items.filter(x=>x.type==='tender').length >= 2) },
       { id: 'm2', title: '2. Split Price & Hold/Recall', go: ['lpos', null], desc: 'Use 5 [@/for] 3 [@/for] 1.00 [Produce] ($1.67), then press [Hold & Recall] to suspend & recall.', check: () => pos.holdSeq > 1 && pos.receipt.some(r => r.desc.includes('5 @ 3')) },
-      { id: 'm3', title: '3. Update Price via Satellite', go: ['lboss', 'maint'], desc: 'In L-BOSS Maintenance > PLU: change PLU 10 price, click Post Changes, then click Satellite Push.', check: () => (state.posDb.plus.find(p=>p.plu==='10')||{}).price !== 7.59 },
+      { id: 'm3', title: '3. Update Price via Satellite', go: ['lboss', 'maint'], desc: 'In L-BOSS Maintenance > PLU: change PLU 10 price, click Post Changes, then click Satellite (Send to Register).', check: () => (state.posDb.plus.find(p=>p.plu==='10')||{}).price !== 7.59 },
       { id: 'm4', title: '4. Hit $100 Demo Limit & Reset', go: ['lboss', 'exec'], desc: 'Demo/training installs only. In Trainer tools, switch the licence to Demo. Ring sales past $100 until one is blocked, then run Report_Blank.sql in L-BOSS and Tasks > Deploy all changes.', check: () => !!(state.flags.demoLimitHit && state.flags.reportBlankAfterLimit && state.flags.demoResetDeployed) },
       { id: 'm5', title: '5. Scanner Rule (A06489057600)', go: ['tools', 'scanner'], desc: 'In PosSetup & Tools > Scanner Table, mark A0 (1-Key) + 6489057600 (2-PLU), then click "Raw A06489057600" in L-POS.', check: () => state.scannerRules[0].keyLen === 2 && state.scannerRules[0].pluLen === 10 && (pos.receipt.some(r => r.plu === '6489057600') || state.ejLog.some(e => e.items.some(i => i.plu === '6489057600'))) },
       { id: 'm6', title: '6. Pos-Setup Compulsory Cash', go: ['tools', 'possetup'], desc: 'In PosSetup & Tools > Pos-Setup, enable Compulsory tender on Cash (101) & click Apply Immediately.', check: () => state.posDb.cashCompulsoryTender === true },
       { id: 'm7', title: '7. Offline Recovery & Polling', go: ['lboss', 'polling'], desc: 'In Trainer tools, turn the network DOWN, ring a sale (watch Outbox & Ck), restore the network & click Communicate Now in Polling.', check: () => !!state.flags.offlineSaleRecovered },
       { id: 'm8', title: '8. Pass Staging Lab Verification', go: ['staging', null], desc: 'In Staging Lab, enter BackOffice / POS / Training123 / LANE1 and pass the ping & share check.', check: () => state.stagingVerified === true },
-      { id: 'm9', title: '9. Overlapping Batch (Best Price)', go: ['lboss', 'batches'], desc: 'In L-BOSS Price Batches, add a promo batch on PLU 1 (e.g. $1.99) and apply Best Price to POS.', check: () => state.batchBestPriceApplied === true },
+      { id: 'm9', title: '9. Overlapping Batch (Best Price)', go: ['lboss', 'batches'], desc: 'In L-BOSS Price Batches, add a promo batch on PLU 1 (e.g. $1.99), apply Best Price, then send it with Events/Tasks > Deploy all changes.', check: () => state.batchBestPriceApplied === true },
       { id: 'm10', title: '10. Import CSV & Clear Archive Bit', go: ['lboss', 'impexp'], desc: 'In L-BOSS Import / Export, drop MyPLU.csv into \\Inbox, uncheck Archive Bit, and import PLU 99.', check: () => state.importedOk === true },
       { id: 'm11', title: '11. Drawer Pickup / Loan / Swap', go: ['lpos', null], desc: 'On the L-POS Tender Menu, do a [Pickup] or [Loan] with an amount (press the key, type the amount, press [Cash], press the key again), or a [Check Cash] or [Media Swap].', check: () => !!state.flags.drawerOpWithAmount },
       { id: 'm12', title: '12. Security Rules & Login Test', go: ['lboss', 'config'], desc: 'In L-BOSS Security & Host, raise a Security level (e.g. Items Modify to 5), log in as a lower user via Login / User, and confirm you are blocked from changing an item.', check: () => !!(state.flags.securityRuleEdited && state.flags.securityLoginSwitched && state.flags.securityBlockedSeen) }
@@ -3420,7 +3559,8 @@
       'Sub Total': 'go to payment', 'Tender Menu': 'payment keys', 'Dept Menu': 'back to items', 'Price Check': 'look up a price', 'Lock Keybd': 'lock the lane',
       'Produce': 'department', 'Grocery': 'department', 'Item List': 'find an item', 'Up': 'select line', 'Down': 'select line',
       'Cash': 'pay cash', '$5': 'cash: $5 bill', '$10': 'cash: $10 bill', '$20': 'cash: $20 bill', '$50': 'cash: $50 bill', 'MC Visa': 'card: no change',
-      'Debit': 'debit card', 'Cancel Sale': 'void whole sale'
+      'Debit': 'debit card', 'Cancel Sale': 'void whole sale',
+      'Hold & Recall': 'park / bring back', 'Refund': 'return an item', 'Price Modify': 'this entry only', 'Training': 'practice mode', 'Pickup': 'cash out of drawer', 'Loan': 'cash into drawer'
     };
     // Which module teaches a key (app-flow plan §4.3). Used for the "covered in Module n" tooltip.
     const KEY_MODULE = (() => {
@@ -3466,6 +3606,7 @@
 
     const M1_KEYS = ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery',
       'Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu'];
+    const M2_KEYS = [...M1_KEYS, 'Hold & Recall', 'Refund', 'Price Modify', 'Training', 'Pickup', 'Loan', 'Rcpt Copy', 'No Sale', 'Error Correc'];
     const isKey = (e, label) => e.type === 'key' && e.label === label;
     const lineOf = (e, test) => e.type === 'line_added' && test(e.line, e);
 
@@ -3636,7 +3777,113 @@
         ]
       },
       // Later modules: lessons arrive in Phases 2–4. Until then the course map links the matching practice challenges.
-      { id: 'M2', num: 2, title: 'Exceptions and the drawer', blurb: 'Hold & Recall, refunds, Training mode, pickups and loans.', soon: 'Phase 2', missions: ['m2', 'm11'] },
+      {
+        id: 'M2', num: 2, title: 'Exceptions and the drawer', blurb: 'Hold & Recall, refunds, Price Modify, Training mode, pickups and loans, and your first two tickets.', missions: ['m2', 'm11'],
+        lessons: [
+          {
+            id: '2.1', title: 'Hold & Recall', minutes: 5, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+            why: 'A customer forgot something: park their sale, serve the next person, then bring the first sale back (DG §2.2).',
+            setup: () => presetStore({ signedIn: true, items: ['1', '4'] }),
+            steps: [
+              { text: 'The customer ran back for milk. Press <strong>[Hold & Recall]</strong> to park this sale.', target: 'key:Hold & Recall', on: e => e.type === 'sale_held', tick: 'Sale parked. The lane prints a hold slip and the screen is empty.' },
+              { text: 'Serve the next customer: ring PLU <strong>5</strong>.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '5'), show: ['key:5', 'key:PLU'] },
+              { text: 'Pay it: <strong>[Sub Total]</strong>, then <strong>[Cash]</strong> for the exact amount.', target: 'key:Sub Total', allow: ['Cash', 'Tender Menu'], on: e => e.type === 'sale_complete', show: ['key:Sub Total', 'key:Cash'], hint: 'Sub Total opens the payment keys; Cash with nothing typed pays the exact balance.' },
+              { text: 'The first customer is back. Press <strong>[Hold & Recall]</strong> with the screen empty to bring their sale back.', target: 'key:Hold & Recall', on: e => e.type === 'sale_recalled', tick: 'Recalled: the Oreos and dressing are back on the screen.' }
+            ],
+            solo: { goal: 'Ring PLU 10, hold it, ring and pay PLU 2 for another customer, then recall the held sale and pay it.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: 'Hold a sale with PLU 10', on: e => e.type === 'sale_held' }, { text: 'Pay another sale', on: e => e.type === 'sale_complete' }, { text: 'Recall the held sale', on: e => e.type === 'sale_recalled' }, { text: 'Pay the recalled sale', on: e => e.type === 'sale_complete' && e.plus.includes('10') } ] },
+            debrief: { did: ['Parked a sale, served another customer, and brought the first sale back.'], matters: 'Lines move faster when one slow customer does not block everyone behind them.', mistake: 'Pressing Hold & Recall with items on screen when you meant to recall: that parks the current sale instead.' }
+          },
+          {
+            id: '2.2', title: 'Refund an item', minutes: 4, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+            why: 'Returns are rung as a refund line, then the money goes back to the customer.',
+            setup: () => presetStore({ signedIn: true }),
+            steps: [
+              { text: 'Press <strong>[Refund]</strong>. The prompt changes to REFUND MODE.', target: 'key:Refund', on: e => e.type === 'mode' && e.mode === 'refund' },
+              { text: 'Ring the returned item: PLU <strong>4</strong>. It shows as a minus line.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '4' && l.total < 0), show: ['key:4', 'key:PLU'] },
+              { text: 'Give the money back: <strong>[Sub Total]</strong>, then <strong>[Cash]</strong>.', target: 'key:Sub Total', allow: ['Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && e.total < 0, show: ['key:Sub Total', 'key:Cash'] }
+            ],
+            solo: { goal: 'Refund PLU 5 in cash.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: 'Refund line for PLU 5', on: e => lineOf(e, l => l.plu === '5' && l.total < 0) }, { text: 'Paid out in cash', on: e => e.type === 'sale_complete' && e.total < 0 } ] },
+            debrief: { did: ['Rang a refund line and paid the customer back.'], matters: 'Refunds count against the drawer at end of day, so they must be rung, not paid from the till by hand.', mistake: 'Pressing [Refund] after ringing the item: Refund comes first, then the item.' }
+          },
+          {
+            id: '2.3', title: 'Price Modify', minutes: 5, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+            why: 'The shelf tag is lower than the lane price. [Price Modify] changes the price of this entry only (the usual setting, DG §2.2).',
+            setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); },
+            steps: [
+              { text: 'Press <strong>[Price Modify]</strong>.', target: 'key:Price Modify', on: e => e.type === 'mode' && e.mode === 'price_modify_scan' },
+              { text: 'Enter the item: PLU <strong>1</strong> (Oreo, $2.99), then <strong>[PLU]</strong>.', target: 'key:PLU', on: e => e.type === 'mode' && e.mode === 'price_modify_new', show: ['key:1', 'key:PLU'] },
+              { text: 'Type the shelf price <strong>2.49</strong> and press <strong>[PLU]</strong>. (Press [Clear] first if the old price is showing.)', target: 'key:PLU', on: e => e.type === 'price_modify' && Math.abs(e.price - 2.49) < 0.001, show: ['key:Clear', 'key:2', 'key:.', 'key:4', 'key:9', 'key:PLU'] },
+              { text: 'Check: ring PLU <strong>1</strong> again normally. It is still $2.99: only the one entry changed.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '1' && Math.abs(l.unitPrice - 2.99) < 0.001), show: ['key:1', 'key:PLU'], tick: 'The master price did not change, so the office and other lanes are untouched.' }
+            ],
+            solo: { goal: 'Sell PLU 5 for $1.00 with Price Modify, then pay cash.', setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); },
+              steps: [ { text: 'PLU 5 at $1.00', on: e => e.type === 'price_modify' && e.plu === '5' && Math.abs(e.price - 1) < 0.001 }, { text: 'Paid', on: e => e.type === 'sale_complete' } ] },
+            debrief: { did: ['Changed the price of one entry without touching the item file.'], matters: 'Some stores program [Price Modify] to update the back office too, which sends the new price to every lane. Ticket T10 (Module 3) is about that setting.', mistake: 'Forgetting the old price is pre-filled: press [Clear], then type the new price.' }
+          },
+          {
+            id: '2.4', title: 'Training mode', minutes: 4, kind: 'sim', views: ['lpos', 'lboss'], keys: M2_KEYS,
+            why: 'L-POS has its own Training mode: sales ring and print but are not saved to the sales files (PG §16.1). Use it to train a new cashier on a live lane.',
+            setup: () => presetStore({ signedIn: true }),
+            steps: [
+              { text: 'Open <strong>[Tender Menu]</strong> and press <strong>[Training]</strong>. (On a real keyboard: <kbd>Ctrl</kbd>+<kbd>T</kbd>; this browser keeps that key for a new tab.)', target: 'key:Training', allow: ['Tender Menu'], on: e => e.type === 'training_mode' && e.on, show: ['key:Tender Menu', 'key:Training'], tick: 'TRAINING shows in the status line.' },
+              { text: 'Go back with <strong>[Dept Menu]</strong> and ring PLU <strong>10</strong>, then pay with <strong>[Sub Total]</strong>, <strong>[Cash]</strong>.', target: 'key:Dept Menu', allow: ['PLU', 'Sub Total', 'Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && e.training, show: ['key:Dept Menu', 'key:1', 'key:0', 'key:PLU', 'key:Sub Total', 'key:Cash'] },
+              { text: 'Turn Training mode off: <strong>[Tender Menu]</strong> → <strong>[Training]</strong>.', target: 'key:Training', allow: ['Tender Menu'], on: e => e.type === 'training_mode' && !e.on, show: ['key:Tender Menu', 'key:Training'] },
+              { text: 'Check the office: open <strong>L-BOSS</strong> → <strong>EJ</strong>. The training sale is not there. Then press the button below.', target: '#lesson-screen-lboss', confirm: 'I checked: it is not in the journal', on: e => e.type === 'lesson_confirm' }
+            ],
+            solo: { goal: 'In Training mode, ring and pay PLU 2, then turn Training mode off.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: 'Training mode on', on: e => e.type === 'training_mode' && e.on }, { text: 'A training sale', on: e => e.type === 'sale_complete' && e.training }, { text: 'Training mode off', on: e => e.type === 'training_mode' && !e.on } ] },
+            debrief: { did: ['Rang a practice sale that the store does not count.'], matters: 'Leaving a lane in Training mode means real sales are not recorded: always check the status line.', mistake: 'Forgetting to switch Training mode off before the next real customer.' }
+          },
+          {
+            id: '2.5', title: 'Pickup and Loan', minutes: 6, kind: 'sim', views: ['lpos'], keys: M2_KEYS,
+            why: 'A pickup takes extra cash out of the drawer to the office; a loan adds change to it. Amount first, then the key (DG §2.2).',
+            setup: () => presetStore({ signedIn: true }),
+            steps: [
+              { text: 'Type the amount <strong>100</strong> on the number keys.', target: 'key:1', done: () => pos.buffer === '100', show: ['key:1', 'key:0', 'key:0'], hint: 'Amount first: type 1, 0, 0.' },
+              { text: 'Open <strong>[Tender Menu]</strong> and press <strong>[Pickup]</strong>.', target: 'key:Pickup', allow: ['Tender Menu'], done: () => pos.drawerMode === 'pickup', show: ['key:Tender Menu', 'key:Pickup'] },
+              { text: 'Say what is being taken: press <strong>[Cash]</strong>.', target: 'key:Cash', done: () => pos.drawerOpPosted },
+              { text: 'Press <strong>[Pickup]</strong> again to finish.', target: 'key:Pickup', on: e => e.type === 'drawer_op' && e.kind === 'pickup', tick: 'Pickup slip printed: $100.00 cash out of the drawer.' }
+            ],
+            solo: { goal: 'Do a $50 cash Loan into the drawer.', setup: () => presetStore({ signedIn: true }),
+              steps: [ { text: 'Loan of $50 cash finished', on: e => e.type === 'drawer_op' && e.kind === 'loan' } ] },
+            debrief: { did: ['Took cash out of the drawer with a pickup and put the amount on record.'], matters: 'Pickups and loans keep the drawer total right for the end-of-day count.', mistake: 'Pressing the key before typing the amount: L-POS is amount first, then key.' }
+          },
+          {
+            id: 'T1', title: 'Office sees no sales from Lane 1', minutes: 8, kind: 'ticket', views: ['lboss', 'lpos'],
+            ticket: { from: 'Store manager, by phone', priority: 'High', text: 'Our lane is ringing sales all morning, but the office shows nothing from Lane 1.' },
+            why: 'Your first support ticket. Find where the sales are, fix the cause, and check the office has them.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Get Lane 1 sales into the office.', steps: [
+              { text: 'Find where the sales are waiting (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → the <strong>S</strong> (Status) tab lists the register Outbox.' },
+              { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site you check the network cable or switch. Here: the ⚙ Trainer button → Network → Restore.' },
+              { text: 'Get the waiting sales collected', done: () => !state.networkDown && state.posOutbox.length === 0, hint: 'Polling collects them on its next cycle. In L-BOSS you can also press <strong>Communicate Now</strong>.' },
+              { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && state.posOutbox.length === 0, hint: 'View Log → <strong>Ck</strong>: the $ Difference column should be $0.00.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'The network to Lane 1 was down, so its sales stayed in the register Outbox.', ok: true, why: 'Right. The lane kept selling offline and saved each sale in its Outbox until L-BOSS could reach it.' },
+              { t: 'The sales were lost when the network went down.', ok: false, why: 'No: the lane keeps every sale in its Outbox. Nothing is lost while it is offline.' },
+              { t: 'Someone forgot to press Deploy all changes.', ok: false, why: 'Deploy sends changes from the office to the lane. Sales travel the other way, by polling.' } ] } ],
+            debrief: { did: ['Found the sales waiting in the register Outbox, restored the link, and checked Ck.'], matters: 'Lanes keep selling when the network is down. Your job is to find the cause and confirm the sales arrive.', mistake: 'Telling the store the sales are lost before checking View Log → Status.', real: 'Check the cable, switch and that the lane PC is on the network (ping it). Polling then collects the Outbox by itself.' }
+          },
+          {
+            id: 'T2', title: 'Sales missing from reports', minutes: 6, kind: 'ticket', views: ['lboss', 'tools', 'lpos'],
+            ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Sales ring fine, but nothing new appears in the Journal or the reports.' },
+            why: 'Some problems are not yours to fix. Recognise this one and pass it to the right person.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Find out why sales are not reaching the reports.', steps: [
+              { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> (Urgent) tab.' },
+              { text: 'Check the licence in KeyRdr', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong> shows whether a hardware key is present or the install is in demo mode.' },
+              { text: 'Escalate to your supervisor', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'The software is running as a demo install and reached its $100 sales limit.', ok: true, why: 'Right. A demo install stops processing sales after $100 (DG §6.1). The store needs its licence key sorted out.' },
+              { t: 'The network was down.', ok: false, why: 'View Log shows the lane reachable; the urgent message names the demo limit.' },
+              { t: 'The Journal file is full and needs deleting.', ok: false, why: 'Never delete store files to fix a report. The urgent message names the cause.' } ] } ],
+            debrief: { did: ['Read the urgent message, checked the licence, and escalated.'], matters: 'Knowing when to escalate saves time and avoids making things worse on a live store.', mistake: 'Running the demo reset on a customer site: it is for demo and training installs only (Module 7).', real: 'Your supervisor checks the hardware key or licence with the store. The reset procedure is covered in Module 7.' }
+          }
+        ]
+      },
       { id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items in L-BOSS and send them to the lanes.', soon: 'Phase 3', missions: ['m3', 'm9', 'm10'] },
       { id: 'M4', num: 4, title: 'End of day', blurb: 'Cashier reports, pick-up and media declaration, L-BOSS reports.', soon: 'Phase 3', missions: [] },
       { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },
@@ -3668,6 +3915,7 @@
     function presetStore(opts) {
       opts = opts || {};
       closeModal();
+      catalogSuspended = true;   // lessons always use the demo items (catalog design §2.10)
       Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,
         pendingQty: null, pendingFor: null, shifts: { tax1: false, tax2: false, fs: false }, taxExempt: false, customer: null, drawerMode: null, mode: null, modeData: {} });
       state.networkDown = false; state.demoMode = false; state.lbossOpen = true; state.pollingStopped = false; state.autoPoll = true;
@@ -3687,13 +3935,41 @@
       setResult(id, { started: true });
       state.learning.current = { id, phase: phase || 'guided' };
       if (lesson.kind === 'tour') { saveState(); startGuidedTour(0); return; }
-      L = { lesson, phase: lesson.kind === 'read' ? 'read' : (phase === 'solo' ? 'solo' : 'guided'), idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
+      L = { lesson, phase: lesson.kind === 'read' ? 'read' : lesson.kind === 'ticket' ? 'brief' : (phase === 'solo' ? 'solo' : 'guided'), done: [], idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
       document.body.classList.add('lesson-active');
       focusKeys = lesson.keys ? new Set(lesson.keys) : null;
-      if (L.phase === 'solo') beginSolo(); else beginGuided();
+      if (L.phase === 'brief') { switchView((lesson.views || ['lpos'])[0]); renderRail(); }
+      else if (L.phase === 'solo') beginSolo(); else beginGuided();
       saveState();
     }
     window.startLesson = startLesson;
+
+    // ---------- Tickets (plan §3.3): a brief, every goal visible and done in any order, then "What was wrong?" ----------
+    function beginTicket() {
+      const lesson = L.lesson;
+      L.phase = 'setup'; focusCaptions = false;            // goals are not watched while the broken store is being built
+      (lesson.solo.setup || lesson.setup || (() => {}))();
+      L.phase = 'solo'; L.steps = lesson.solo.steps; L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = '';
+      state.learning.current = { id: lesson.id, phase: 'solo' };
+      switchView((lesson.views || ['lpos'])[0]);
+      renderPosButtons(); afterStepChange(); saveState();
+    }
+    const isTicket = () => !!(L && L.lesson.kind === 'ticket');
+    function ticketNext() { return L.steps.findIndex((s, i) => !L.done.includes(i)); }
+    function ticketTick(i) {
+      L.done.push(i); L.idx = L.done.length; L.hintLevel = 0;
+      L.feedback = `✓ ${L.steps[i].text}`;
+      if (L.done.length >= L.steps.length) {
+        clearTimeout(idleTimer); clearLessonSpotlight();
+        if (L.lesson.quiz && L.lesson.quiz.length) { L.phase = 'quiz'; L.quiz = 0; L.answered = null; L.quizMiss = 0; saveState(); renderRail(); }
+        else phaseDone();
+        return;
+      }
+      renderRail(); armIdle();
+    }
+    function ticketCheck(e) {
+      L.steps.forEach((st, i) => { if (!L || L.phase !== 'solo' || L.done.includes(i)) return; if ((e && st.on && st.on(e)) || (!e && st.done && st.done())) ticketTick(i); });
+    }
 
     function beginGuided() {
       const lesson = L.lesson;
@@ -3715,11 +3991,11 @@
       renderPosButtons();
       afterStepChange(); saveState();
     }
-    window.restartLessonPhase = () => { if (!L) return; L.phase === 'solo' ? beginSolo() : beginGuided(); };
+    window.restartLessonPhase = () => { if (!L) return; if (isTicket()) beginTicket(); else L.phase === 'solo' ? beginSolo() : beginGuided(); };
 
     function exitLessonMode(silent) {
       clearLessonSpotlight(); clearTimeout(idleTimer);
-      L = null; focusKeys = null; focusCaptions = false; spotKey = null;
+      L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
       document.body.classList.remove('lesson-active');
       setReadOnlyBanner(false);
       renderPosButtons();
@@ -3782,6 +4058,7 @@
       if (!L || !['guided', 'solo'].includes(L.phase)) return;
       if (e.type === 'lesson_phase_done') return;
       armIdle();
+      if (isTicket()) { ticketCheck(e); return; }
       const st = currentStep(); if (!st) return;
       if (st.on && st.on(e)) { advanceStep(); return; }
       if (L.phase === 'guided' && e.type === 'key' && !stepAllows(st, e.label)) {
@@ -3796,6 +4073,7 @@
       if (checking || !L || !['guided', 'solo'].includes(L.phase)) return;
       checking = true;
       try {
+        if (isTicket()) { ticketCheck(null); return; }
         const st = currentStep();
         if (st && st.done && st.done()) advanceStep();
         else applyLessonSpotlight(false);
@@ -3807,6 +4085,7 @@
       const idx = L.idx;
       idleTimer = setTimeout(() => {
         if (!L || L.idx !== idx || L.hintLevel > 0) return;
+        if (isTicket()) { L.feedback = 'Stuck? Press Hint. A real tech would start with View Log.'; renderRail(); return; }
         const st = currentStep(); if (!st) return;
         L.feedback = `Need a hand? ${L.phase === 'guided' ? (st.hint || 'Look for the key with the yellow outline.') : 'Press Hint to see the next part of the goal.'}`;
         renderRail();
@@ -3816,6 +4095,13 @@
     // ---------- Hint ladder: 0 nudge (idle), 1 hint (button or 3 wrong), 2 Show me ----------
     function showHint(auto) {
       if (!L) return;
+      if (isTicket()) {
+        const st = L.steps[ticketNext()]; if (!st) return;
+        L.hintLevel++; L.help = true;
+        setResult(L.lesson.id, { hints: (lessonResult(L.lesson.id).hints || 0) + 1 });
+        L.feedback = `💡 ${L.hintLevel === 1 ? 'Next: <strong>' + st.text + '</strong>' : (st.hint || st.text)}`;
+        renderRail(); return;
+      }
       const st = currentStep(); if (!st) return;
       L.hintLevel = Math.max(L.hintLevel, 1);
       setResult(L.lesson.id, { hints: (lessonResult(L.lesson.id).hints || 0) + 1 });
@@ -3887,7 +4173,8 @@
       if (!L) return;
       L.quiz++; L.answered = null;
       if (L.quiz >= L.lesson.quiz.length) {
-        setResult(L.lesson.id, { done: true, quizMisses: L.quizMiss, help: L.quizMiss > 0, doneAt: new Date().toISOString().slice(0, 10) });
+        const tk = L.lesson.kind === 'ticket';
+        setResult(L.lesson.id, { done: true, quizMisses: L.quizMiss, help: L.quizMiss > 0 || (tk && L.help), attempts: tk ? (lessonResult(L.lesson.id).attempts || 0) + 1 : undefined, doneAt: new Date().toISOString().slice(0, 10) });
         state.learning.current = null; L.phase = 'debrief'; saveState();
       }
       renderRail();
@@ -3903,7 +4190,8 @@
     const LBOSS_EDIT_ACTIONS = ['openNewPluForm','saveNewPluRecord','postPluChange','deploySingleSatellite','addClientRecord','addOperatorRecord','addPriceBatch','applyBatchBestPrice',
       'stageImportCsv','toggleImportArchiveBit','runInboxImport','executeSqlFile','deployAllChanges','reprocessUnproc','setSecRule','postInventoryEntry','saveFormObj','editFormObj',
       'toggleTermGroup','linkTlzr','communicateNow','vipFreezeToggle','setLbossLogin','toggleLbossOpen','runSqlTest'];
-    LBOSS_EDIT_ACTIONS.forEach(name => {
+    // Called from 20-startup.js, after every script has defined its actions.
+    function guardLbossActions() { LBOSS_EDIT_ACTIONS.forEach(name => {
       const orig = window[name]; if (typeof orig !== 'function') return;
       window[name] = function() {
         if (L && L.lesson.lbossReadOnly && currentView === 'lboss') {
@@ -3913,7 +4201,7 @@
         emit('lboss_action', { action: name });
         return orig.apply(this, arguments);
       };
-    });
+    }); }
     function setReadOnlyBanner(on) {
       let b = document.getElementById('lboss-readonly-banner');
       if (!b) {
@@ -3934,10 +4222,25 @@
       const pos_ = mLessons.indexOf(lesson);
       const dots = mLessons.map(l => `<span class="rail-dot ${lessonMark(l.id).cls}${l === lesson ? ' current' : ''}" title="${escHtml(l.id + ' ' + l.title)}"></span>`).join('');
       let body = '';
-      const screens = (lesson.views || []).length > 1 ? `<div class="rail-screens" role="group" aria-label="Screens">${lesson.views.map(v => `<button class="lv-btn lv-btn-sm ${currentView === v ? 'lv-btn-primary' : ''}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')">${v === 'lpos' ? 'L-POS register' : v === 'lboss' ? 'L-BOSS back office' : escHtml(v)}</button>`).join('')}</div>` : '';
+      const screens = (lesson.views || []).length > 1 ? `<div class="rail-screens" role="group" aria-label="Screens">${lesson.views.map(v => `<button class="lv-btn lv-btn-sm ${currentView === v ? 'lv-btn-primary' : ''}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')">${v === 'lpos' ? 'L-POS register' : v === 'lboss' ? 'L-BOSS back office' : v === 'tools' ? 'PosSetup & Tools' : escHtml(v)}</button>`).join('')}</div>` : '';
       const fb = L.feedback ? `<div class="rail-feedback" role="status" aria-live="polite">${L.feedback}</div>` : `<div class="rail-feedback empty" role="status" aria-live="polite"></div>`;
 
-      if (L.phase === 'guided' || L.phase === 'solo') {
+      const t = lesson.ticket;
+      const ticketCard = t ? `<div class="ticket-card"><div class="ticket-head"><span class="ticket-no">Ticket ${escHtml(lesson.id)}</span><span class="badge">${escHtml(t.priority || 'Normal')}</span></div>
+          <div class="ticket-from">From: ${escHtml(t.from)}</div><div class="ticket-text">“${escHtml(t.text)}”</div></div>` : '';
+      if (L.phase === 'brief') {
+        body = `<div class="rail-phase solo">New ticket</div>${ticketCard}
+          <p class="rail-why">${escHtml(lesson.why)}</p>
+          <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${s.text}</span></li>`).join('')}</ul>
+          <p class="rail-why" style="font-size:12px;">No highlights: find your own way, in any order. Hints are there if you need them.</p>
+          <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Take the ticket</button></div>`;
+      } else if (L.phase === 'solo' && t) {
+        body = `<div class="rail-phase solo">Working the ticket</div>${ticketCard}
+          ${screens}<div class="rail-label">${L.done.length} of ${L.steps.length} done</div>
+          <ul class="rail-steps ticket">${L.steps.map((s, i) => { const d = L.done.includes(i); return `<li class="${d ? 'done' : ''}"><span class="rail-tick" aria-label="${d ? 'done' : 'not done'}">${d ? '✓' : '☐'}</span><span>${s.text}${!d && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`; }).join('')}</ul>
+          ${fb}
+          <div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="lessonHint()">Hint</button><button class="lv-btn lv-btn-sm" onclick="restartLessonPhase()" title="Start the ticket again from the same broken store">Restart</button></div>`;
+      } else if (L.phase === 'guided' || L.phase === 'solo') {
         const guided = L.phase === 'guided';
         const list = guided
           ? `<ol class="rail-steps">${L.steps.map((s, i) => `<li class="${i < L.idx ? 'done' : i === L.idx ? 'current' : ''}">${i < L.idx ? '<span class="rail-tick" aria-label="done">✓</span>' : i === L.idx ? '<span class="rail-tick" aria-label="current">▶</span>' : '<span class="rail-tick"></span>'}<span>${s.text}${i === L.idx && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`).join('')}</ol>`
@@ -3965,7 +4268,7 @@
       } else if (L.phase === 'quiz') {
         const q = lesson.quiz[L.quiz], a = L.answered;
         const chosen = a !== null ? q.options[a] : null;
-        body = `<div class="rail-phase">Quick check · ${L.quiz + 1} of ${lesson.quiz.length}</div>
+        body = `<div class="rail-phase">${t ? 'What was wrong?' : 'Quick check'} · ${L.quiz + 1} of ${lesson.quiz.length}</div>
           <p class="rail-q">${escHtml(q.q)}</p>
           <div class="rail-options">${q.options.map((o, i) => `<button class="quiz-opt ${a === i ? (o.ok ? 'right' : 'wrong') : ''}" onclick="answerQuiz(${i})" ${chosen && chosen.ok ? 'disabled' : ''}>${escHtml(o.t)}</button>`).join('')}</div>
           ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${chosen.ok ? '✓ ' : '✗ '}${escHtml(chosen.why)}${chosen.ok ? '' : ' Try another answer.'}</div>` : ''}
@@ -3973,10 +4276,11 @@
       } else if (L.phase === 'debrief') {
         const r = lessonResult(lesson.id), nx = nextLesson();
         const d = lesson.debrief || {};
-        body = `<div class="rail-phase done">${r.help ? '● Lesson done (with help)' : '★ Lesson done'}</div>
+        body = `<div class="rail-phase done">${t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
           <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
           ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
           ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
+          ${d.real ? `<div class="rail-label">On a real site</div><p class="rail-why">${escHtml(d.real)}</p>` : ''}
           ${r.help ? `<p class="rail-why" style="font-size:12px;">Redo the lesson without Show me (or without wrong answers) to earn the ★.</p>` : ''}
           <div class="rail-actions">
             ${nx ? `<button class="lv-btn lv-btn-primary" onclick="startLesson('${nx.id}')">Next: ${escHtml(nx.id)} ${escHtml(nx.title)} →</button>` : ''}
@@ -4015,7 +4319,7 @@
           <ul class="lesson-list">${m.lessons.map(l => {
             const mk = lessonMark(l.id), resume = cur && cur.id === l.id;
             return `<li><span class="lesson-pill ${mk.cls}" title="${mk.label}" aria-label="${mk.label}">${mk.sym}</span>
-              <span class="lesson-name">${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
+              <span class="lesson-name">${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
               <span class="lesson-min">${l.minutes} min</span>
               <button class="lv-btn lv-btn-sm ${resume ? 'lv-btn-primary' : ''}" onclick="startLesson('${l.id}'${resume ? `, '${cur.phase}'` : ''})">${resume ? 'Continue' : lessonDone(l.id) ? 'Review' : 'Start'}</button></li>`;
           }).join('')}</ul></div>`;
@@ -4062,7 +4366,881 @@
       const nx = nextLesson(); if (nx) startLesson(nx.id); else switchView('learn');
     };
 
-    // ================== STARTUP: Welcome (first run) then a 3-stop orientation ==================
+    // ================== ONE STORE: L-BOSS ⇄ LANE 001 (plan §5.2) ==================
+    // Changes posted in L-BOSS travel to the lane as "packages":
+    //   lane unreachable          → wait in the L-BOSS Local Outbox, delivered when polling reaches the lane again (PG §13.1.1)
+    //   lane up, L-POS not running → wait in the register Inbox, absorbed when L-POS starts (PG §13.1.1, "How Polling Works")
+    //   lane up, L-POS running     → applied at once
+    const clone = o => JSON.parse(JSON.stringify(o));
+    function laneReachable() { return !state.networkDown; }
+    function postedCount() { return state.pendingDeployItems.length + state.pendingOps.length + state.pendingClients.length; }
+    function storeCounts() {
+      return {
+        posted: postedCount(),                                                   // Send to register would send these
+        deployOnly: state.pendingBatchPlus.length + (state.pendingPosSetupDeploy ? 1 : 0), // only Deploy all sends these
+        localOutbox: state.localOutbox.length,
+        laneInbox: state.lane.inbox.length,
+        salesWaiting: state.posOutbox.length
+      };
+    }
+    function changesWaiting() { const c = storeCounts(); return c.posted + c.deployOnly + c.localOutbox + c.laneInbox; }
+
+    function makePackage(kind, parts) {
+      const file = kind === 'all' ? 'Deploy_POS_chg.sql' : 'Deploy_One_Item.sql';
+      return Object.assign({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), kind, file, time: nowTime(), plus: [], ops: [], clients: [] }, parts);
+    }
+    function packageLabel(p) {
+      if (p.kind === 'all') return 'all changes';
+      const bits = [];
+      if (p.plus.length) bits.push(`PLU ${p.plus.map(x => x.plu).join(', ')}`);
+      if (p.ops.length) bits.push(`cashier ${p.ops.map(x => x.id).join(', ')}`);
+      if (p.clients.length) bits.push(`account ${p.clients.map(x => x.id).join(', ')}`);
+      return bits.join(' + ') || 'changes';
+    }
+
+    function sendToLane(pkg) {
+      if (!laneReachable()) {
+        state.localOutbox.push(pkg);
+        addMailslot(`${pkg.file}: Lane 001 not reachable -> kept in Local Outbox`);
+        state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime() });
+        emit('deploy_queued', { where: 'local_outbox', label: packageLabel(pkg), kind: pkg.kind });
+        return 'local_outbox';
+      }
+      return deliverToLane(pkg);
+    }
+    function deliverToLane(pkg) {
+      state.loLog.unshift({ file: pkg.file, status: 'OK', dir: 'BOSS -> POS', time: nowTime() });
+      if (!state.lane.posRunning) {
+        state.lane.inbox.push(pkg);
+        addMailslot(`${pkg.file} copied to \\\\Pos01\\C\\Inbox\\ (L-POS not running)`);
+        emit('deploy_queued', { where: 'register_inbox', label: packageLabel(pkg), kind: pkg.kind });
+        return 'register_inbox';
+      }
+      applyPackage(pkg);
+      return 'applied';
+    }
+    function applyPackage(pkg) {
+      const db = state.posDb;
+      if (pkg.kind === 'all') {
+        db.plus = clone(pkg.allPlus); db.ops = clone(pkg.allOps); db.clients = clone(pkg.allClients);
+        if ('cashCompulsory' in pkg) db.cashCompulsoryTender = pkg.cashCompulsory;
+      } else {
+        const merge = (arr, recs, key) => recs.forEach(r => { const i = arr.findIndex(x => x[key] === r[key]); if (i >= 0) arr[i] = clone(r); else arr.push(clone(r)); });
+        merge(db.plus, pkg.plus, 'plu'); merge(db.ops, pkg.ops, 'id'); merge(db.clients, pkg.clients, 'id');
+      }
+      (pkg.flags || []).forEach(f => { if (f === 'batchBestPriceApplied') state.batchBestPriceApplied = true; else markFlag(f); });
+      addMailslot(`Lane 001 applied ${pkg.file} (${packageLabel(pkg)})`);
+      emit('deploy_applied', { label: packageLabel(pkg), kind: pkg.kind, plus: pkg.kind === 'all' ? pkg.allPlus.map(p => p.plu) : pkg.plus.map(p => p.plu), ops: pkg.kind === 'all' ? pkg.allOps.map(o => o.id) : pkg.ops.map(o => o.id) });
+    }
+    // Polling reaches the lane again: the Local Outbox goes first (runPollingCycle calls this).
+    function flushLocalOutbox() {
+      if (!laneReachable() || !state.localOutbox.length) return 0;
+      const n = state.localOutbox.length;
+      while (state.localOutbox.length) deliverToLane(state.localOutbox.shift());
+      emit('local_outbox_delivered', { count: n });
+      return n;
+    }
+    function absorbRegisterInbox() {
+      const n = state.lane.inbox.length;
+      while (state.lane.inbox.length) applyPackage(state.lane.inbox.shift());
+      if (n) emit('register_inbox_absorbed', { count: n });
+      return n;
+    }
+    window.setPosRunning = function(on) {
+      state.lane.posRunning = !!on;
+      addMailslot(on ? 'L-POS started on Lane 001' : 'L-POS program closed on Lane 001');
+      emit('pos_running', { on: !!on });
+      let n = 0; if (on) n = absorbRegisterInbox();
+      saveState(); renderLposAll(); refreshStoreViews();
+      showToast(on ? (n ? `L-POS started and absorbed ${n} file(s) from its Inbox` : 'L-POS started') : 'Trainer: L-POS program is not running');
+      if (typeof trainerOpen === 'function' && trainerOpen()) openTrainerTools();
+    };
+    function refreshStoreViews() {
+      if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
+      renderStoreBar();
+    }
+
+    // ---------- L-BOSS actions that send ----------
+    // Send to register (Satellite icon): the posted PLU, client and operator records (DG §5.1).
+    window.deploySingleSatellite = function() {
+      if (!postedCount()) {
+        posAlert('Send to register', state.pendingBatchPlus.length || state.pendingPosSetupDeploy ? 'No posted PLU, client or operator records. Batches and PosSetup changes go out with <strong>Events/Tasks → Deploy all changes</strong>.' : 'No posted changes waiting.');
+        return;
+      }
+      const pkg = makePackage('one', {
+        plus: state.pendingDeployItems.map(id => state.lbossDb.plus.find(p => p.plu === id)).filter(Boolean).map(clone),
+        ops: state.pendingOps.map(id => state.lbossDb.ops.find(o => o.id === id)).filter(Boolean).map(clone),
+        clients: state.pendingClients.map(id => state.lbossDb.clients.find(c => c.id === id)).filter(Boolean).map(clone)
+      });
+      state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = [];
+      const where = sendToLane(pkg); saveState(); refreshStoreViews();
+      posAlert('Send to register', deployMessage(where, packageLabel(pkg)));
+    };
+    // Events/Tasks → Deploy all changes (Deploy_POS_chg): everything, including batches and PosSetup changes (DG §4.1.1, §5.4).
+    window.deployAllChanges = function() {
+      const flags = [];
+      if (state.flags.reportBlankAfterLimit && state.demoSalesTotal === 0) flags.push('demoResetDeployed');
+      if (state.pendingBatchPlus.length) flags.push('batchBestPriceApplied');
+      const pkg = makePackage('all', { allPlus: clone(state.lbossDb.plus), allOps: clone(state.lbossDb.ops), allClients: clone(state.lbossDb.clients), cashCompulsory: state.cashCompulsoryTender, flags });
+      state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
+      addMailslot('@EXEC(SQL=Deploy_POS_chg) started');
+      const where = sendToLane(pkg); saveState(); refreshStoreViews();
+      posAlert('Deploy all changes', deployMessage(where, 'All changes'));
+    };
+    function deployMessage(where, label) {
+      if (where === 'applied') return `${escHtml(label)} sent to Lane 001 and applied.`;
+      if (where === 'register_inbox') return `${escHtml(label)} copied to the Lane 001 <strong>Inbox</strong>. The L-POS program is not running there, so the files wait until it starts.`;
+      return `Lane 001 cannot be reached. ${escHtml(label)} will wait in the L-BOSS <strong>Local Outbox</strong> and go out when polling reaches the lane again.<br><span style="font-size:12px;">Real: View Log → Status shows files in the Local Outbox.</span>`;
+    }
+
+    // ---------- Store bar (TRAINER AID, plan §5.3) ----------
+    const STORE_BAR_VIEWS = ['lpos', 'lboss', 'tools'];
+    function renderStoreBar() {
+      const bar = document.getElementById('store-bar'); if (!bar) return;
+      const show = STORE_BAR_VIEWS.includes(currentView) && state.storeBarOn !== false;
+      bar.classList.toggle('hidden', !show); if (!show) return;
+      const c = storeCounts(), up = laneReachable(), run = state.lane.posRunning;
+      const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok">✓ Online</span>`;
+      const toLane = c.localOutbox + c.laneInbox;
+      const posted = c.posted + c.deployOnly;
+      const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
+      bar.innerHTML = `<span class="trainer-tag">Trainer</span>
+        ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), '', L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
+        <span class="sb-node" title="Lane 001 (register)">▣ Lane 001 ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
+        ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
+        ${chip(`⇢ ${c.salesWaiting} sale${c.salesWaiting === 1 ? '' : 's'} waiting`, c.salesWaiting ? 'warn' : '', 'Sales still in the register Outbox, not yet collected by polling. Real: View Log → Status → Terminal 001 Outbox.', "openStoreStatus()")}
+        <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
+        ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send-to-register icon / Pending Deploy, and Events/Tasks → Deploy all changes.', "openStorePending()")}
+        <span class="sb-spacer"></span>
+        <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
+        <button class="sb-chip" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+    }
+    window.openStoreStatus = function() { switchView('lboss'); lbossSub('viewlog'); setViewLogTab('S'); };
+    window.openStorePending = function() { switchView('lboss'); lbossSub(state.pendingBatchPlus.length || state.pendingPosSetupDeploy ? 'tasks' : 'maint'); };
+
+    // ---------- Store timeline + "What just happened" (TRAINER AID, plan §5.5) ----------
+    const TIMELINE_TYPES = {
+      plu_posted: (e) => ['L-BOSS', `You posted ${e.what} (saved, not sent yet)`, 'Posting saves the change in the back office only. The lane keeps its old copy until you send it.', ['lboss', 'maint']],
+      deploy_queued: (e) => e.where === 'local_outbox'
+        ? ['LINK', `Lane 001 not reachable: ${e.label} waiting in the L-BOSS Local Outbox`, 'L-BOSS keeps files for a lane it cannot reach and sends them when polling reaches it again.', ['lboss', 'viewlog', 'S']]
+        : ['LANE', `${e.label} copied to the Lane 001 Inbox; L-POS not running, so not applied yet`, 'The register PC got the files, but only the running L-POS program reads its Inbox.', ['lboss', 'viewlog', 'S']],
+      deploy_applied: (e) => ['LANE', `Lane 001 applied ${e.label}`, 'The lane now uses the new data for the next item rung.', ['lpos']],
+      local_outbox_delivered: (e) => ['LINK', `Lane 001 reachable again: ${e.count} file(s) delivered from the Local Outbox`, 'Polling reached the lane, so the waiting files went out.', ['lboss', 'polling']],
+      register_inbox_absorbed: (e) => ['LANE', `L-POS started and read ${e.count} file(s) from its Inbox`, 'Starting L-POS makes it absorb everything waiting in its Inbox.', ['lpos']],
+      sale_complete: (e) => e.training ? null : ['LANE', `Sale #${e.inv} ${fmtMoney(e.total)} → lane journal + register Outbox`, 'Every sale is written on the lane first, then collected by polling.', ['lpos']],
+      poll_collected: (e) => ['L-BOSS', `Polling collected ${e.count} sale(s) → Journal and reports updated`, 'The back office only sees a sale after polling copies it from the register Outbox.', ['lboss', 'ej']],
+      network: (e) => ['LINK', e.up ? 'Network to Lane 001 restored' : 'Network to Lane 001 lost', e.up ? 'Waiting files move at the next polling cycle (or Communicate Now).' : 'The lane keeps selling from its own database. Sales and changes wait on each side.', ['lboss', 'viewlog', 'S']],
+      pos_running: (e) => ['LANE', e.on ? 'L-POS program started on Lane 001' : 'L-POS program closed on Lane 001', e.on ? 'It reads its Inbox when it starts.' : 'Files sent now wait in the register Inbox.', ['lpos']],
+      price_modify: (e) => ['LANE', e.master ? `[Price modify] PLU ${e.plu} → ${fmtMoney(e.price)}, also sent to the back office` : `[Price modify] PLU ${e.plu} → ${fmtMoney(e.price)} for this entry only`, e.master ? 'This button is set to update the back office; L-BOSS then deploys the price to all lanes.' : 'A local override: the back office price does not change.', ['lpos']]
+    };
+    function timelineRows() {
+      return eventLog.map(e => { const f = TIMELINE_TYPES[e.type]; const r = f && f(e); return r ? { t: e.t, src: r[0], text: r[1], why: r[2], show: r[3] } : null; }).filter(Boolean).slice(-40).reverse();
+    }
+    window.openStoreTimeline = function() {
+      const rows = timelineRows();
+      const body = rows.length ? rows.map((r, i) => `<div class="tl-row"><span class="tl-time">${new Date(r.t).toLocaleTimeString()}</span><span class="tl-src tl-${r.src.toLowerCase().replace('-', '')}">${r.src}</span><span class="tl-text">${escHtml(r.text)}
+          <details class="tl-why"><summary>Why?</summary>${escHtml(r.why)}</details></span><button class="lv-btn lv-btn-sm" onclick="timelineShow(${i})">Show</button></div>`).join('')
+        : '<p style="color:var(--muted);">Nothing has happened in the store yet. Ring a sale or post a change in L-BOSS.</p>';
+      openModal('Store timeline', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span><span>A real store has no single timeline. Technicians piece this together from <strong>View Log</strong> (U/S/N/Ck/Lo), the <strong>Polling</strong> viewer and <strong>View Internal Process</strong>. [Show] opens the real screen.</span></div><div class="tl-list">${body}</div>`);
+      window._tlRows = rows;
+    };
+    window.timelineShow = function(i) {
+      const r = (window._tlRows || [])[i]; if (!r) return; closeModal();
+      const [v, sub, tab] = r.show; switchView(v); if (v === 'lboss' && sub) { lbossSub(sub); if (tab) setViewLogTab(tab); }
+    };
+
+    // Periodic polling while the store is idle (plan §5.1: "needs to be visible"). Sales are also polled ~0.35 s after each sale.
+    setInterval(() => { if (state.autoPoll && !state.pollingStopped && laneReachable() && (state.posOutbox.length || state.localOutbox.length)) runPollingCycle(false); }, 15000);
+
+    // ---------- Ticket scenarios: put the store into a known broken state ----------
+    function resetStoreQueues() {
+      state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true;
+      state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
+      state.urgentMsgs = []; state.demoMode = false; state.demoSalesTotal = 0;
+    }
+    // Sales the lane wrote to its Outbox before the learner arrived (made-up demo items only).
+    function seedLaneSales(n, offline) {
+      const picks = [['1', 2], ['10', 1], ['4', 1], ['5', 3]];
+      for (let k = 0; k < n; k++) {
+        const [plu, qty] = picks[k % picks.length], it = findPlu(plu); if (!it) continue;
+        const inv = state.invoiceNum++, total = +(it.price * qty).toFixed(2);
+        const text = `===== LOGIVISION L-POS RECEIPT =====\nStore: 001  Term: 001  Inv#: ${inv}\n${it.desc.padEnd(28, ' ').slice(0, 28)} ${fmtMoney(total).padStart(8, ' ')}\nTOTAL ${fmtMoney(total)}`;
+        const rec = { offline: !!offline, inv, date: new Date().toISOString().slice(0, 10), cashier: 'Owner', total, tax: 0, items: [{ type: 'item', plu, desc: it.desc, qty, total }], receiptText: text, reversed: false };
+        state.posOutbox.push(rec); state.laneJournal.unshift(clone(rec));
+      }
+    }
+    // ================== SAMPLE CATALOG (made up, IM10) ==================
+    // Fictitious items in the same messy layout as an L-BOSS report export: repeated heading rows, price under the
+    // 'Tx3' heading, and a few rows that trip the checks (zero price, over $100, unknown sub-department, duplicate,
+    // all-zero code). Codes are 990xx PLUs and 11-digit codes starting with 2 (in-store range), so none is a real product.
+    // Real store files stay in dump/ (git-ignored) and are never built into the app.
+    const SAMPLE_CATALOG_CSV = `PLU #,Vendor SKU,Description,POS descript.,Sdp,Tx1,Tx2,Tx3,Tx4,Scl,Btl#,Mix,Reg Qty/Price
+    99001,S0001,SAMPLE PASTA 900G,SAMPLE PASTA 900G,1,,,5.57,,,,,
+    99002,S0002,SAMPLE PASTA 900G NO NAME,SAMPLE PASTA 900G NO NAME,1,,,1.46,,,,,
+    29900000103,S0003,SAMPLE PASTA 900G VALUE,SAMPLE PASTA 900G VALUE,1,,,3.13,,,,,
+    99004,S0004,SAMPLE RICE 2KG,SAMPLE RICE 2KG,1,,,2.79,,,,,
+    99005,,SAMPLE RICE 2KG NO NAME,SAMPLE RICE 2KG NO NAME,1,,,6.22,,,,,
+    29900000106,S0006,SAMPLE RICE 2KG VALUE,SAMPLE RICE 2KG VALUE,1,,,5.82,,,,,
+    99007,S0007,SAMPLE FLOUR 2.5KG,SAMPLE FLOUR 2.5KG,1,,,7.27,,,,,
+    99008,S0008,SAMPLE FLOUR 2.5KG NO NAME,SAMPLE FLOUR 2.5KG NO NAME,1,,,1.87,,,,,
+    29900000109,S0009,SAMPLE FLOUR 2.5KG VALUE,SAMPLE FLOUR 2.5KG VALUE,1,,,4.12,,,,,
+    99010,,SAMPLE OATS 1KG,SAMPLE OATS 1KG,1,,,1.49,,,,,
+    99011,S0011,SAMPLE OATS 1KG NO NAME,SAMPLE OATS 1KG NO NAME,1,,,2.75,,,,,
+    29900000112,S0012,SAMPLE OATS 1KG VALUE,SAMPLE OATS 1KG VALUE,1,,,4.68,,,,,
+    99013,S0013,SAMPLE TOMATOES 796ML,SAMPLE TOMATOES 796ML,1,,,1.47,,,,,
+    99014,S0014,SAMPLE TOMATOES 796ML NO NAME,SAMPLE TOMATOES 796ML NO NAME,1,,,2.62,,,,,
+    29900000115,,SAMPLE TOMATOES 796ML VALUE,SAMPLE TOMATOES 796ML VALUE,1,,,5.64,,,,,
+    99016,S0016,SAMPLE BEANS 398ML,SAMPLE BEANS 398ML,1,,,4.94,,,,,
+    99017,S0017,SAMPLE BEANS 398ML NO NAME,SAMPLE BEANS 398ML NO NAME,1,,,2.77,,,,,
+    29900000118,S0018,SAMPLE BEANS 398ML VALUE,SAMPLE BEANS 398ML VALUE,1,,,5.24,,,,,
+    99019,S0019,SAMPLE SOUP 284ML,SAMPLE SOUP 284ML,1,,,6.71,,,,,
+    99020,,SAMPLE SOUP 284ML NO NAME,SAMPLE SOUP 284ML NO NAME,1,,,1.33,,,,,
+    29900000121,S0021,SAMPLE SOUP 284ML VALUE,SAMPLE SOUP 284ML VALUE,1,,,6.69,,,,,
+    99022,S0022,SAMPLE PEANUT BUTTER 1KG,SAMPLE PEANUT BUTTER 1KG,1,,,5.97,,,,,
+    99023,S0023,SAMPLE PEANUT BUTTER 1KG NO NAME,SAMPLE PEANUT BUTTER 1KG NO NAME,1,,,3.57,,,,,
+    29900000124,S0024,SAMPLE PEANUT BUTTER 1KG VALUE,SAMPLE PEANUT BUTTER 1KG VALUE,1,,,2.33,,,,,
+    99025,,SAMPLE HONEY 500G,SAMPLE HONEY 500G,1,,,7.70,,,,,
+    99026,S0026,SAMPLE HONEY 500G NO NAME,SAMPLE HONEY 500G NO NAME,1,,,3.55,,,,,
+    29900000127,S0027,SAMPLE HONEY 500G VALUE,SAMPLE HONEY 500G VALUE,1,,,1.91,,,,,
+    99028,S0028,SAMPLE CEREAL 450G,SAMPLE CEREAL 450G,1,,,1.94,,,,,
+    99029,S0029,SAMPLE CEREAL 450G NO NAME,SAMPLE CEREAL 450G NO NAME,1,,,6.97,,,,,
+    29900000130,,SAMPLE CEREAL 450G VALUE,SAMPLE CEREAL 450G VALUE,1,,,5.33,,,,,
+    99031,S0031,SAMPLE SUGAR 2KG,SAMPLE SUGAR 2KG,1,,,6.70,,,,,
+    99032,S0032,SAMPLE SUGAR 2KG NO NAME,SAMPLE SUGAR 2KG NO NAME,1,,,6.18,,,,,
+    29900000133,S0033,SAMPLE SUGAR 2KG VALUE,SAMPLE SUGAR 2KG VALUE,1,,,4.88,,,,,
+    99034,S0034,SAMPLE TEA 72CT,SAMPLE TEA 72CT,1,,,7.81,,,,,
+    99035,,SAMPLE TEA 72CT NO NAME,SAMPLE TEA 72CT NO NAME,1,,,3.83,,,,,
+    29900000136,S0036,SAMPLE TEA 72CT VALUE,SAMPLE TEA 72CT VALUE,1,,,4.99,,,,,
+    99037,S0037,SAMPLE DISH SOAP 740ML,SAMPLE DISH SOAP 740ML,2,,,12.77,,,,,
+    99038,S0038,SAMPLE DISH SOAP 740ML NO NAME,SAMPLE DISH SOAP 740ML NO NAME,2,,,10.03,,,,,
+    29900000139,S0039,SAMPLE DISH SOAP 740ML VALUE,SAMPLE DISH SOAP 740ML VALUE,2,,,13.19,,,,,
+    99040,,SAMPLE PAPER TOWEL 6PK,SAMPLE PAPER TOWEL 6PK,2,,,9.50,,,,,
+    PLU #,Vendor SKU,Description,POS descript.,Sdp,Tx1,Tx2,Tx3,Tx4,Scl,Btl#,Mix,Reg Qty/Price
+    99041,S0041,SAMPLE PAPER TOWEL 6PK NO NAME,SAMPLE PAPER TOWEL 6PK NO NAME,2,,,11.15,,,,,
+    29900000142,S0042,SAMPLE PAPER TOWEL 6PK VALUE,SAMPLE PAPER TOWEL 6PK VALUE,2,,,2.59,,,,,
+    99043,S0043,SAMPLE FOIL 12M,SAMPLE FOIL 12M,2,,,4.95,,,,,
+    99044,S0044,SAMPLE FOIL 12M NO NAME,SAMPLE FOIL 12M NO NAME,2,,,5.75,,,,,
+    29900000145,,SAMPLE FOIL 12M VALUE,SAMPLE FOIL 12M VALUE,2,,,3.03,,,,,
+    99046,S0046,SAMPLE TRASH BAGS 40CT,SAMPLE TRASH BAGS 40CT,2,,,5.02,,,,,
+    99047,S0047,SAMPLE TRASH BAGS 40CT NO NAME,SAMPLE TRASH BAGS 40CT NO NAME,2,,,3.30,,,,,
+    29900000148,S0048,SAMPLE TRASH BAGS 40CT VALUE,SAMPLE TRASH BAGS 40CT VALUE,2,,,5.60,,,,,
+    99049,S0049,SAMPLE BATTERIES AA 4PK,SAMPLE BATTERIES AA 4PK,2,,,10.25,,,,,
+    99050,,SAMPLE BATTERIES AA 4PK NO NAME,SAMPLE BATTERIES AA 4PK NO NAME,2,,,6.73,,,,,
+    29900000151,S0051,SAMPLE BATTERIES AA 4PK VALUE,SAMPLE BATTERIES AA 4PK VALUE,2,,,6.80,,,,,
+    99052,S0052,SAMPLE LIGHT BULB 60W,SAMPLE LIGHT BULB 60W,2,,,4.71,,,,,
+    99053,S0053,SAMPLE LIGHT BULB 60W NO NAME,SAMPLE LIGHT BULB 60W NO NAME,2,,,5.46,,,,,
+    29900000154,S0054,SAMPLE LIGHT BULB 60W VALUE,SAMPLE LIGHT BULB 60W VALUE,2,,,14.17,,,,,
+    99055,,SAMPLE SHAMPOO 400ML,SAMPLE SHAMPOO 400ML,2,,,10.41,,,,,
+    99056,S0056,SAMPLE SHAMPOO 400ML NO NAME,SAMPLE SHAMPOO 400ML NO NAME,2,,,9.91,,,,,
+    29900000157,S0057,SAMPLE SHAMPOO 400ML VALUE,SAMPLE SHAMPOO 400ML VALUE,2,,,4.21,,,,,
+    99058,S0058,SAMPLE TOOTHPASTE 100ML,SAMPLE TOOTHPASTE 100ML,2,,,11.47,,,,,
+    99059,S0059,SAMPLE TOOTHPASTE 100ML NO NAME,SAMPLE TOOTHPASTE 100ML NO NAME,2,,,4.11,,,,,
+    29900000160,,SAMPLE TOOTHPASTE 100ML VALUE,SAMPLE TOOTHPASTE 100ML VALUE,2,,,6.92,,,,,
+    99061,S0061,SAMPLE APPLES PER LB,SAMPLE APPLES PER LB,3,,,6.43,,,,,
+    ,,,,,,,,,,,,
+    99062,S0062,SAMPLE APPLES PER LB NO NAME,SAMPLE APPLES PER LB NO NAME,3,,,4.44,,,,,
+    29900000163,S0063,SAMPLE APPLES PER LB VALUE,SAMPLE APPLES PER LB VALUE,3,,,3.96,,,,,
+    99064,S0064,SAMPLE BANANAS PER LB,SAMPLE BANANAS PER LB,3,,,4.69,,,,,
+    99065,,SAMPLE BANANAS PER LB NO NAME,SAMPLE BANANAS PER LB NO NAME,3,,,5.59,,,,,
+    29900000166,S0066,SAMPLE BANANAS PER LB VALUE,SAMPLE BANANAS PER LB VALUE,3,,,5.21,,,,,
+    99067,S0067,SAMPLE CARROTS 2LB,SAMPLE CARROTS 2LB,3,,,2.10,,,,,
+    99068,S0068,SAMPLE CARROTS 2LB NO NAME,SAMPLE CARROTS 2LB NO NAME,3,,,0.97,,,,,
+    29900000169,S0069,SAMPLE CARROTS 2LB VALUE,SAMPLE CARROTS 2LB VALUE,3,,,2.59,,,,,
+    99070,,SAMPLE ONIONS 3LB,SAMPLE ONIONS 3LB,3,,,2.32,,,,,
+    99071,S0071,SAMPLE ONIONS 3LB NO NAME,SAMPLE ONIONS 3LB NO NAME,3,,,1.99,,,,,
+    29900000172,S0072,SAMPLE ONIONS 3LB VALUE,SAMPLE ONIONS 3LB VALUE,3,,,6.16,,,,,
+    99073,S0073,SAMPLE POTATOES 10LB,SAMPLE POTATOES 10LB,3,,,5.79,,,,,
+    99074,S0074,SAMPLE POTATOES 10LB NO NAME,SAMPLE POTATOES 10LB NO NAME,3,,,2.58,,,,,
+    29900000175,,SAMPLE POTATOES 10LB VALUE,SAMPLE POTATOES 10LB VALUE,3,,,4.53,,,,,
+    99076,S0076,SAMPLE LETTUCE EACH,SAMPLE LETTUCE EACH,3,,,3.05,,,,,
+    99077,S0077,SAMPLE LETTUCE EACH NO NAME,SAMPLE LETTUCE EACH NO NAME,3,,,6.00,,,,,
+    29900000178,S0078,SAMPLE LETTUCE EACH VALUE,SAMPLE LETTUCE EACH VALUE,3,,,3.41,,,,,
+    99079,S0079,SAMPLE GROUND BEEF PER LB,SAMPLE GROUND BEEF PER LB,4,,,6.37,,,,,
+    99080,,SAMPLE GROUND BEEF PER LB NO NAME,SAMPLE GROUND BEEF PER LB NO NAME,4,,,6.21,,,,,
+    PLU #,Vendor SKU,Description,POS descript.,Sdp,Tx1,Tx2,Tx3,Tx4,Scl,Btl#,Mix,Reg Qty/Price
+    29900000181,S0081,SAMPLE GROUND BEEF PER LB VALUE,SAMPLE GROUND BEEF PER LB VALUE,4,,,9.04,,,,,
+    99082,S0082,SAMPLE CHICKEN THIGHS PER LB,SAMPLE CHICKEN THIGHS PER LB,4,,,6.35,,,,,
+    99083,S0083,SAMPLE CHICKEN THIGHS PER LB NO NAME,SAMPLE CHICKEN THIGHS PER LB NO NAME,4,,,9.25,,,,,
+    29900000184,S0084,SAMPLE CHICKEN THIGHS PER LB VALUE,SAMPLE CHICKEN THIGHS PER LB VALUE,4,,,12.07,,,,,
+    99085,,SAMPLE PORK CHOPS PER LB,SAMPLE PORK CHOPS PER LB,4,,,7.58,,,,,
+    99086,S0086,SAMPLE PORK CHOPS PER LB NO NAME,SAMPLE PORK CHOPS PER LB NO NAME,4,,,5.96,,,,,
+    29900000187,S0087,SAMPLE PORK CHOPS PER LB VALUE,SAMPLE PORK CHOPS PER LB VALUE,4,,,12.97,,,,,
+    99088,S0088,SAMPLE SAUSAGE 500G,SAMPLE SAUSAGE 500G,4,,,8.58,,,,,
+    99089,S0089,SAMPLE SAUSAGE 500G NO NAME,SAMPLE SAUSAGE 500G NO NAME,4,,,4.81,,,,,
+    29900000190,,SAMPLE SAUSAGE 500G VALUE,SAMPLE SAUSAGE 500G VALUE,4,,,4.41,,,,,
+    99091,S0091,SAMPLE CHOC BAR 45G,SAMPLE CHOC BAR 45G,5,,,1.87,,,,,
+    99092,S0092,SAMPLE CHOC BAR 45G NO NAME,SAMPLE CHOC BAR 45G NO NAME,5,,,6.01,,,,,
+    29900000193,S0093,SAMPLE CHOC BAR 45G VALUE,SAMPLE CHOC BAR 45G VALUE,5,,,7.33,,,,,
+    99094,S0094,SAMPLE GUMMY CANDY 150G,SAMPLE GUMMY CANDY 150G,5,,,4.37,,,,,
+    99095,,SAMPLE GUMMY CANDY 150G NO NAME,SAMPLE GUMMY CANDY 150G NO NAME,5,,,1.50,,,,,
+    29900000196,S0096,SAMPLE GUMMY CANDY 150G VALUE,SAMPLE GUMMY CANDY 150G VALUE,5,,,4.04,,,,,
+    99097,S0097,SAMPLE POTATO CHIPS 200G,SAMPLE POTATO CHIPS 200G,5,,,8.96,,,,,
+    99098,S0098,SAMPLE POTATO CHIPS 200G NO NAME,SAMPLE POTATO CHIPS 200G NO NAME,5,,,5.22,,,,,
+    29900000199,S0099,SAMPLE POTATO CHIPS 200G VALUE,SAMPLE POTATO CHIPS 200G VALUE,5,,,8.76,,,,,
+    99100,,SAMPLE COLA 2L,SAMPLE COLA 2L,5,,,7.88,,,,,
+    99101,S0101,SAMPLE COLA 2L NO NAME,SAMPLE COLA 2L NO NAME,5,,,1.08,,,,,
+    29900000202,S0102,SAMPLE COLA 2L VALUE,SAMPLE COLA 2L VALUE,5,,,6.76,,,,,
+    99103,S0103,SAMPLE LEMON SODA 355ML 12PK,SAMPLE LEMON SODA 355ML 12PK,5,,,6.44,,,,,
+    99104,S0104,SAMPLE LEMON SODA 355ML 12PK NO NAME,SAMPLE LEMON SODA 355ML 12PK NO NAME,5,,,5.29,,,,,
+    29900000205,,SAMPLE LEMON SODA 355ML 12PK VALUE,SAMPLE LEMON SODA 355ML 12PK VALUE,5,,,3.12,,,,,
+    99106,S0106,SAMPLE WHITE BREAD 675G,SAMPLE WHITE BREAD 675G,6,,,5.37,,,,,
+    99107,S0107,SAMPLE WHITE BREAD 675G NO NAME,SAMPLE WHITE BREAD 675G NO NAME,6,,,2.99,,,,,
+    29900000208,S0108,SAMPLE WHITE BREAD 675G VALUE,SAMPLE WHITE BREAD 675G VALUE,6,,,4.45,,,,,
+    99109,S0109,SAMPLE BAGELS 6PK,SAMPLE BAGELS 6PK,6,,,4.53,,,,,
+    99110,,SAMPLE BAGELS 6PK NO NAME,SAMPLE BAGELS 6PK NO NAME,6,,,6.78,,,,,
+    29900000211,S0111,SAMPLE BAGELS 6PK VALUE,SAMPLE BAGELS 6PK VALUE,6,,,6.43,,,,,
+    99112,S0112,SAMPLE MUFFINS 4PK,SAMPLE MUFFINS 4PK,6,,,3.68,,,,,
+    99113,S0113,SAMPLE MUFFINS 4PK NO NAME,SAMPLE MUFFINS 4PK NO NAME,6,,,4.74,,,,,
+    29900000214,S0114,SAMPLE MUFFINS 4PK VALUE,SAMPLE MUFFINS 4PK VALUE,6,,,3.29,,,,,
+    99115,,SAMPLE CINNAMON BUNS 6PK,SAMPLE CINNAMON BUNS 6PK,6,,,6.60,,,,,
+    99116,S0116,SAMPLE CINNAMON BUNS 6PK NO NAME,SAMPLE CINNAMON BUNS 6PK NO NAME,6,,,6.41,,,,,
+    29900000217,S0117,SAMPLE CINNAMON BUNS 6PK VALUE,SAMPLE CINNAMON BUNS 6PK VALUE,6,,,3.83,,,,,
+    99118,S0118,SAMPLE LIGHTER EACH,SAMPLE LIGHTER EACH,7,,,3.73,,,,,
+    99119,S0119,SAMPLE LIGHTER EACH NO NAME,SAMPLE LIGHTER EACH NO NAME,7,,,3.62,,,,,
+    29900000220,,SAMPLE LIGHTER EACH VALUE,SAMPLE LIGHTER EACH VALUE,7,,,2.02,,,,,
+    PLU #,Vendor SKU,Description,POS descript.,Sdp,Tx1,Tx2,Tx3,Tx4,Scl,Btl#,Mix,Reg Qty/Price
+    99121,S0121,SAMPLE ROLLING PAPERS,SAMPLE ROLLING PAPERS,7,,,4.16,,,,,
+    99122,S0122,SAMPLE ROLLING PAPERS NO NAME,SAMPLE ROLLING PAPERS NO NAME,7,,,3.38,,,,,
+    29900000223,S0123,SAMPLE ROLLING PAPERS VALUE,SAMPLE ROLLING PAPERS VALUE,7,,,4.22,,,,,
+    99124,S0124,SAMPLE LOTTO 649,SAMPLE LOTTO 649,8,,,4.06,,,,,
+    99125,,SAMPLE LOTTO 649 NO NAME,SAMPLE LOTTO 649 NO NAME,8,,,3.00,,,,,
+    29900000226,S0126,SAMPLE LOTTO 649 VALUE,SAMPLE LOTTO 649 VALUE,8,,,3.65,,,,,
+    99127,S0127,SAMPLE SCRATCH TICKET $5,SAMPLE SCRATCH TICKET $5,8,,,3.04,,,,,
+    99128,S0128,SAMPLE SCRATCH TICKET $5 NO NAME,SAMPLE SCRATCH TICKET $5 NO NAME,8,,,4.86,,,,,
+    29900000229,S0129,SAMPLE SCRATCH TICKET $5 VALUE,SAMPLE SCRATCH TICKET $5 VALUE,8,,,4.76,,,,,
+    99901,,SAMPLE GIFT CARD,SAMPLE GIFT CARD,8,,,0,,,,,
+    99902,,SAMPLE BBQ GRILL DELUXE,SAMPLE BBQ GRILL,2,,,189.99,,,,,
+    99903,,SAMPLE DEMO ITEM,SAMPLE DEMO ITEM,9999,,,2.00,,,,,
+    99001,,SAMPLE DUPLICATE CODE,SAMPLE DUPLICATE CODE,1,,,1.00,,,,,
+    00000,,SAMPLE BAD CODE,SAMPLE BAD CODE,1,,,1.00,,,,,`;
+    // ================== CATALOG FILE READERS (trainer aid, IM3) ==================
+    // Reads a store item file in the browser, offline, with no libraries. Nothing is sent anywhere.
+    //  - .xlsx: a zip of XML files. Unzip with the built-in DecompressionStream('deflate-raw'), parse with DOMParser,
+    //    and read the RAW <v> values so prices keep their cents (the L-BOSS report export formats them as "0;-0").
+    //  - .csv / .txt: comma, semicolon or tab; quotes; UTF-8 BOM; Windows-1252 fallback.
+    // Result: { kind, sheet, rows: [[cell text, ...], ...] }.
+    const CATALOG_MAX_BYTES = 25 * 1024 * 1024;
+
+    async function readCatalogFile(file) {
+      if (file.size > CATALOG_MAX_BYTES) throw new Error('This file is larger than 25 MB. Export fewer columns.');
+      const buf = new Uint8Array(await file.arrayBuffer());
+      if (buf[0] === 0xD0 && buf[1] === 0xCF && buf[2] === 0x11 && buf[3] === 0xE0) throw new Error('This is an old Excel file (.xls). Open it in Excel and save it as .xlsx, then try again.');
+      if (buf[0] === 0x50 && buf[1] === 0x4B) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot read .xlsx. In Excel, format the price column as Number with 2 decimals, save as CSV UTF-8, and load that.');
+        return readXlsx(buf);
+      }
+      return { kind: 'CSV / text file', sheet: '', rows: parseDelimited(decodeText(buf)) };
+    }
+
+    function decodeText(buf) {
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^﻿/, ''); }
+      catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+    }
+
+    function parseDelimited(text) {
+      const first = text.split(/\r?\n/, 5).join('\n');
+      const count = ch => (first.match(new RegExp(ch === '\t' ? '\\t' : '\\' + ch, 'g')) || []).length;
+      const delim = ['\t', ';', ','].reduce((best, ch) => count(ch) > count(best) ? ch : best, ',');
+      const rows = []; let row = [], cell = '', q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
+        if (c === '"' && cell === '') q = true;
+        else if (c === delim) { row.push(cell); cell = ''; }
+        else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+        else cell += c;
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows.map(r => r.map(x => x.trim()));
+    }
+
+    // ---- Minimal zip reader: End-of-Central-Directory → central directory → local headers ----
+    async function unzipEntries(buf, wanted) {
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      let eocd = -1;
+      for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      if (eocd < 0) throw new Error('This file looks damaged (not a complete .xlsx).');
+      const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+      const dec = new TextDecoder('utf-8'), out = {};
+      for (let k = 0; k < n; k++) {
+        if (dv.getUint32(p, true) !== 0x02014b50) break;
+        const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+        const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+        const name = dec.decode(buf.subarray(p + 46, p + 46 + nlen));
+        p += 46 + nlen + xlen + clen;
+        if (!wanted(name)) continue;
+        const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+        const data = buf.subarray(start, start + csize);
+        if (method === 0) out[name] = dec.decode(data);
+        else if (method === 8) out[name] = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      }
+      return out;
+    }
+
+    async function readXlsx(buf) {
+      const files = await unzipEntries(buf, n => n === 'xl/workbook.xml' || n === 'xl/_rels/workbook.xml.rels' || n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+      const xml = s => new DOMParser().parseFromString(s || '<x/>', 'application/xml');
+      const wb = xml(files['xl/workbook.xml']), rels = xml(files['xl/_rels/workbook.xml.rels']);
+      const sheets = [...wb.getElementsByTagName('sheet')];
+      const pick = sheets.find(s => /report/i.test(s.getAttribute('name'))) || sheets[0];
+      let path = 'xl/worksheets/sheet1.xml', sheetName = pick ? pick.getAttribute('name') : 'Sheet1';
+      if (pick) {
+        const rid = pick.getAttribute('r:id') || pick.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        const rel = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
+        if (rel) { const t = rel.getAttribute('Target').replace(/^\/?xl\//, ''); path = 'xl/' + t.replace(/^\//, ''); }
+      }
+      if (!files[path]) throw new Error('No worksheet found in this .xlsx file.');
+      const shared = [...xml(files['xl/sharedStrings.xml']).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
+      const colIdx = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
+      const rows = [];
+      for (const r of xml(files[path]).getElementsByTagName('row')) {
+        const row = [];
+        for (const c of r.getElementsByTagName('c')) {
+          const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+          let val = v ? v.textContent : '';
+          if (t === 's' && val !== '') val = shared[+val] || '';
+          else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+          row[colIdx(c.getAttribute('r') || '')] = String(val).trim();
+        }
+        for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = '';
+        rows.push(row);
+      }
+      return { kind: 'Excel workbook (.xlsx)', sheet: sheetName, rows };
+    }
+    // ================== STORE CATALOG (TRAINER AID, IM4–IM9, UX2–UX3) ==================
+    // A supervisor can load a store's item list so free practice uses familiar products.
+    // Rules (docs/item-import-review-expert.md §3, docs/item-import-ux-design.md §2):
+    //  - The catalog is NEVER put in `state` (so never in progress.json). State keeps only a short reference and
+    //    the items a student changed (deltas). Descriptions of changed catalog items are stripped when saved.
+    //  - Stored on this PC only: the exe writes catalog.json next to progress.json (/api/catalog); the browser uses IndexedDB.
+    //  - Lessons, checks and tickets always use the demo store: presetStore() suspends the catalog.
+    //  - The catalog adds to the demo items; a demo PLU always wins.
+    var catalogSuspended = false;                        // set by presetStore while a lesson runs
+    let CAT = null;                                      // { meta, subDepts: Map, rows, byPlu: Map, byAlias: Map, cache: Map }
+
+    // ---------- Tax presets per sub-department (the dump has no tax flags; expert §3a.3) ----------
+    const SDP_PRESETS = {
+      basic: { label: 'Basic groceries: no tax', t1: false, t2: false, dept: 'Grocery' },
+      // Manitoba, from 1 July 2026 (Information Notice RST 26-01): snacks, candy, soft drinks and other drinks,
+      // single-serve sweet baked goods and ready-to-eat prepared food are RST-exempt but still pay GST.
+      // Restaurants, food-service counters with their own till, vending machines and catering still charge RST.
+      gst:   { label: 'Tax 1 only', t1: true, t2: false, dept: 'Confectionary' },
+      full:  { label: 'Fully taxable: Tax 1 + Tax 2', t1: true, t2: true, dept: 'Grocery Taxable' },
+      none:  { label: 'No tax (lottery, gift cards, deposits)', t1: false, t2: false, dept: 'Lotto Ticket' }
+    };
+    function presetLabel(k) {
+      const p = taxProfile(), t2 = p.t2.rate ? p.t2.name : '';
+      const mb = state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince];
+      if (k === 'gst') return mb ? `${p.t1.name} only: snacks, candy, soft drinks, prepared food` : `${p.t1.name} only`;
+      if (k === 'full') return t2 ? `Fully taxable: ${p.t1.name} + ${t2}${mb ? ' (general merchandise, pet food)' : ''}` : `Fully taxable: ${p.t1.name}`;
+      return SDP_PRESETS[k].label;
+    }
+
+    // ---------- Runtime index ----------
+    function catalogLoaded() { return !!CAT; }
+    function catalogActive() { return !!CAT && state.catalogOn !== false && !catalogSuspended; }
+    function upcCheckDigit(d11) { let s = 0; for (let i = 0; i < 11; i++) s += (+d11[i]) * (i % 2 === 0 ? 3 : 1); return String((10 - s % 10) % 10); }
+    function buildCatalogIndex(data) {
+      const byPlu = new Map(), byAlias = new Map();
+      data.rows.forEach((r, i) => {
+        const f01 = String(r[0]), plu = f01.replace(/^0+/, '') || f01;
+        if (!byPlu.has(plu)) byPlu.set(plu, i);
+        if (plu.length === 10 || plu.length === 11) { const d11 = plu.padStart(11, '0'); byAlias.set(d11 + upcCheckDigit(d11), i); }
+      });
+      CAT = { meta: data.meta, subDepts: new Map((data.subDepts || []).map(s => [String(s.no), s])), rows: data.rows, byPlu, byAlias, cache: new Map() };
+    }
+    // Compact row → the trainer's normal item shape (see DEFAULT_PLUS in 01-core-state.js).
+    function catalogItemAt(i) {
+      if (CAT.cache.has(i)) return CAT.cache.get(i);
+      const [f01, desc, posDesc, sdp, cents, qty, sku] = CAT.rows[i];
+      const plu = String(f01).replace(/^0+/, '') || String(f01), sd = CAT.subDepts.get(String(sdp)) || { tax1: true, tax2: true, dept: 'Grocery Taxable', scale: false };
+      const unit = qty > 1 ? +(cents / 100 / qty).toFixed(2) : cents / 100;
+      const it = { plu, upc: plu.length >= 10 ? plu.padStart(11, '0') : plu, desc: desc || 'ITEM ' + plu, price: unit, salePrice: null, cost: 0, dept: sd.dept || 'Grocery', sdp: sdp || 0,
+        tax1: !!sd.tax1, tax2: !!sd.tax2, fs: false, wic: false, disc: true, notForSale: false, bottle: 0, scalable: !!sd.scale, lqdQty: qty > 1 ? qty : 0, lqdPrice: qty > 1 ? cents / 100 : null,
+        mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], f01: String(f01), posDesc: posDesc || '', vendorSku: sku || '', cat: 1 };
+      if (plu.length === 10 || plu.length === 11) { const d11 = plu.padStart(11, '0'); it.aliases = [d11 + upcCheckDigit(d11)]; }
+      CAT.cache.set(i, it); return it;
+    }
+    function catalogFind(code) {
+      if (!catalogActive()) return null;
+      const raw = String(code || '').trim(), clean = raw.replace(/^0+/, '') || raw;
+      let i = CAT.byPlu.get(clean); if (i === undefined) i = CAT.byAlias.get(raw.padStart(12, '0'));
+      if (i === undefined && raw.length >= 11) { const nc = raw.slice(0, -1).replace(/^0+/, ''); i = CAT.byPlu.get(nc); }
+      return i === undefined ? null : catalogItemAt(i);
+    }
+    function catalogSearch(q, limit) {
+      if (!catalogActive()) return [];
+      q = String(q || '').trim().toLowerCase(); const out = [];
+      for (let i = 0; i < CAT.rows.length && out.length < limit; i++) {
+        const r = CAT.rows[i], plu = String(r[0]).replace(/^0+/, '');
+        if (!q || plu.startsWith(q) || String(r[1]).toLowerCase().includes(q)) out.push(catalogItemAt(i));
+      }
+      return out;
+    }
+    function catalogCount(q) {
+      if (!catalogActive()) return 0; q = String(q || '').trim().toLowerCase(); if (!q) return CAT.rows.length;
+      let n = 0; for (const r of CAT.rows) if (String(r[0]).replace(/^0+/, '').startsWith(q) || String(r[1]).toLowerCase().includes(q)) n++; return n;
+    }
+    // First change to a catalog item in L-BOSS copies it into lbossDb.plus (a delta). The lane keeps using the
+    // catalog copy until the change is sent, exactly like any other posted-but-not-sent change.
+    function adoptCatalogItem(plu) {
+      if (state.lbossDb.plus.some(p => p.plu === plu)) return;
+      const it = catalogFind(plu); if (it) state.lbossDb.plus.push(clone(it));
+    }
+    // Put back descriptions stripped from saved deltas (see saveState replacer).
+    function rehydrateDeltas() {
+      if (!CAT) return;
+      [state.lbossDb.plus, state.posDb.plus].forEach(arr => arr.forEach(p => {
+        if (p.cat === 1 && !p.desc) { const i = CAT.byPlu.get(p.plu); if (i !== undefined) { p.desc = CAT.rows[i][1]; p.posDesc = CAT.rows[i][2] || ''; } else p.desc = 'ITEM ' + p.plu; }
+      }));
+    }
+    function catalogSaveReplacer(k, v) { return (v && v.cat === 1 && v.desc) ? Object.assign({}, v, { desc: '', posDesc: '', vendorSku: '' }) : v; }
+
+    // ---------- Storage: exe file or IndexedDB; never localStorage, never progress.json ----------
+    const IDB_NAME = 'lv_catalog', IDB_STORE = 'catalog';
+    function idb() { return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no IndexedDB')); const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+    async function idbDo(mode, fn) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, mode), st = tx.objectStore(IDB_STORE), rq = fn(st); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); }); }
+    async function storeCatalog(data) {
+      if (HAS_HOST_API) { const r = await fetch('/api/catalog', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); if (!r.ok) throw new Error('save failed'); return 'file'; }
+      try { await idbDo('readwrite', st => st.put(data, 'active')); return 'idb'; } catch (e) { return 'session'; }
+    }
+    async function fetchCatalog() {
+      if (HAS_HOST_API) { const r = await fetch('/api/catalog'); return r.ok ? r.json() : null; }
+      try { return (await idbDo('readonly', st => st.get('active'))) || null; } catch (e) { return null; }
+    }
+    async function deleteCatalog() {
+      if (HAS_HOST_API) await fetch('/api/catalog', { method: 'DELETE' }).catch(() => {});
+      else await idbDo('readwrite', st => st.delete('active')).catch(() => {});
+    }
+    async function loadStoredCatalog() {
+      try { const d = await fetchCatalog(); if (d && d.v === 1 && Array.isArray(d.rows)) { buildCatalogIndex(d); rehydrateDeltas(); refreshCatalogUi(); } } catch (e) {}
+    }
+    function refreshCatalogUi() {
+      if (typeof renderStoreBar === 'function') renderStoreBar();
+      if (currentView === 'lboss') renderLbossSub();
+    }
+
+    // ---------- Mapping and auto-detect (IM4) ----------
+    const CAT_FIELDS = [
+      ['code', 'PLU / UPC (F01)', ['plu #', 'plu', 'upc', 'item', 'f01', 'code', 'item code', 'plu upc']],
+      ['desc', 'Description (F02)', ['description', 'descript', 'f02', 'desc', 'item description']],
+      ['posDesc', 'POS description', ['pos descript', 'pos description', 'pos desc']],
+      ['sdp', 'Sub-department (F04)', ['sdp', 'sub dept', 'subdept', 'sub department', 'f04', 'sub dpt']],
+      ['price', 'Price (F30)', ['reg qty price', 'price', 'f30', 'reg price', 'retail', 'retail price']],
+      ['sku', 'Vendor SKU', ['vendor sku', 'f27', 'sku']]
+    ];
+    const normCap = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const isCode = s => /^\d{1,14}$/.test(String(s).trim()) && /[1-9]/.test(String(s));
+    const numOf = s => { const t = String(s).trim().replace(/^\$/, ''); return t !== '' && !isNaN(+t) ? +t : null; };
+    function colLetter(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+
+    function detectLayout(rows) {
+      const known = CAT_FIELDS.flatMap(f => f[2]);
+      let hdr = -1;
+      for (let r = 0; r < Math.min(50, rows.length); r++) if (rows[r].filter(c => known.includes(normCap(c))).length >= 3) { hdr = r; break; }
+      const headers = hdr >= 0 ? rows[hdr] : (rows[0] || []).map((_, i) => 'Column ' + colLetter(i));
+      const map = {};
+      if (hdr >= 0) CAT_FIELDS.forEach(([k, , caps]) => { const i = headers.findIndex(h => caps.includes(normCap(h))); if (i >= 0) map[k] = i; });
+      else { map.code = 0; map.desc = 1; }
+      const sig = headers.map(normCap).join('|');
+      let repeats = 0, empty = 0; const data = [];
+      for (let r = hdr + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row.some(c => c !== '')) { empty++; continue; }
+        if (row.map(normCap).join('|') === sig) { repeats++; continue; }
+        data.push(row);
+      }
+      const det = { hdr, headers, map, repeats, empty, data, shift: null, wholeDollars: false };
+      checkPriceColumn(det);
+      return det;
+    }
+    // The L-BOSS report export puts the price under the wrong heading (expert §2.3). Propose, never apply silently.
+    function checkPriceColumn(det) {
+      const items = det.data.filter(r => isCode(r[det.map.code]));
+      if (!items.length) return;
+      const filled = i => items.filter(r => String(r[i] || '').trim() !== '').length / items.length;
+      if (det.map.price === undefined || filled(det.map.price) < 0.05) {
+        const used = new Set(Object.values(det.map));
+        for (let i = 0; i < det.headers.length; i++) {
+          if (used.has(i)) continue;
+          const vals = items.map(r => numOf(r[i]));
+          const ok = vals.filter(v => v !== null && v >= 0 && v <= 9999).length / items.length, cents = vals.some(v => v !== null && Math.round(v * 100) % 100 !== 0);
+          if (ok >= 0.9 && cents) { det.shift = { col: i, from: det.map.price }; break; }
+        }
+      }
+    }
+    function parseQtyPrice(s) { const t = String(s || '').trim(); const m = t.match(/^(\d+)\s*\/\s*\$?([\d.]+)$/); if (m) return [+m[1], +m[2]]; const n = numOf(t); return n === null ? [1, null] : [1, n]; }
+
+    // Mapped rows → compact rows + checks (IM4 validation, real L-BOSS test names where one exists, PG p.126).
+    function buildCatalogRows(det, sdpMove) {
+      const m = det.map, seen = new Set(), rows = [], chk = { skipped: [], dup: [], zero: [], over100: [], noSdp: [], longDesc: [], skuBlank: 0 };
+      const skuCount = new Map();
+      if (m.sku !== undefined) det.data.forEach(r => { const v = String(r[m.sku] || ''); skuCount.set(v, (skuCount.get(v) || 0) + 1); });
+      const n = det.data.length;
+      det.data.forEach(r => {
+        const f01 = String(r[m.code] || '').trim();
+        if (!isCode(f01)) { if (f01) chk.skipped.push(f01.slice(0, 14)); return; }
+        const plu = f01.replace(/^0+/, '');
+        if (seen.has(plu)) { chk.dup.push(plu); return; } seen.add(plu);
+        let desc = String(r[m.desc] || '').trim().toUpperCase(), posDesc = m.posDesc !== undefined ? String(r[m.posDesc] || '').trim().toUpperCase() : '';
+        if (!desc || desc.length > 40) chk.longDesc.push(plu);
+        desc = desc.slice(0, 40); posDesc = posDesc === desc ? '' : posDesc.slice(0, 40);
+        let sdp = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0;
+        if (sdpMove && sdpMove[sdp] !== undefined) sdp = sdpMove[sdp];
+        if (!sdp) chk.noSdp.push(plu);
+        const [qty, price] = parseQtyPrice(r[m.price]);
+        const cents = price === null ? 0 : Math.round(price * 100);
+        if (!cents) chk.zero.push(plu); else if (cents > 10000) chk.over100.push(plu);
+        const sku = m.sku !== undefined ? String(r[m.sku] || '').trim() : '';
+        if (!sku || (skuCount.get(sku) || 0) > n * 0.2) chk.skuBlank++;
+        rows.push([f01, desc, posDesc, sdp, cents, qty, sku]);
+      });
+      chk.wholeDollars = rows.length > 20 && rows.every(r => r[4] % 100 === 0);
+      return { rows, chk };
+    }
+
+    // ---------- Wizard (IM5): File → Columns → Sub-departments & tax → Check → Load ----------
+    let W = null;   // wizard state, memory only: nothing is saved before step 5
+    const WZ_STEPS = ['File', 'Columns', 'Sub-departments & tax', 'Check', 'Load'];
+    window.openCatalogWizard = function() {
+      if (L) { showToast('Finish or leave the lesson first.'); return; }
+      closeModal();
+      W = { step: 0, file: null, det: null, sdps: [], confirmTax: false, result: null, name: `Store catalog (${new Date().toLocaleDateString('en-CA', { day: 'numeric', month: 'short' })})`, mode: 'update', error: '', busy: false, back: currentView };
+      switchView('catalog'); renderCatalogWizard();
+    };
+    window.closeCatalogWizard = function() { const back = W ? W.back : 'home'; W = null; switchView(back && back !== 'catalog' ? back : 'home'); };
+    function wzGo(n) { W.step = n; W.error = ''; if (n === 3) W.result = buildCatalogRows(W.det, sdpMoves()); renderCatalogWizard(); }
+    window.wzGo = wzGo;
+
+    window.wzPickFile = () => document.getElementById('wz-file').click();
+    window.wzFileChosen = async function(input) { const f = input.files && input.files[0]; if (f) await wzRead(f); };
+    window.wzDrop = async function(ev) { ev.preventDefault(); const f = ev.dataTransfer.files[0]; if (f) await wzRead(f); };
+    async function wzRead(file) {
+      W.error = ''; W.busy = true; renderCatalogWizard();
+      try {
+        const t0 = performance.now(), res = await readCatalogFile(file);
+        const det = detectLayout(res.rows);
+        if (det.hdr < 0 && !det.data.some(r => isCode(r[0]))) throw new Error('No column headings found in the first 50 rows. Is this an item list?');
+        W.file = { name: file.name, size: file.size, kind: res.kind, sheet: res.sheet, rows: res.rows.length, ms: Math.round(performance.now() - t0) };
+        W.det = det; wzSdpsFromMap();
+      } catch (e) { W.error = e.message || String(e); W.file = null; W.det = null; }
+      W.busy = false; renderCatalogWizard();
+    }
+    window.wzUseSample = function() {
+      const rows = parseDelimited(SAMPLE_CATALOG_CSV), det = detectLayout(rows);
+      W.file = { name: 'sample-catalog.csv (made-up items)', size: SAMPLE_CATALOG_CSV.length, kind: 'Sample: L-BOSS report layout', sheet: '', rows: rows.length, ms: 0 };
+      W.det = det; W.name = 'Sample catalog'; wzSdpsFromMap(); W.error = ''; renderCatalogWizard();
+    };
+    window.wzMap = function(field, val) { if (val === '') delete W.det.map[field]; else W.det.map[field] = +val; if (field === 'price') W.det.shift = null; if (field === 'sdp') wzSdpsFromMap(); renderCatalogWizard(); };
+    window.wzAcceptShift = function() { W.det.map.price = W.det.shift.col; W.det.shift = null; renderCatalogWizard(); };
+    function wzSdpsFromMap() {
+      const m = W.det.map, counts = new Map();
+      W.det.data.forEach(r => { if (!isCode(r[m.code])) return; const s = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0; counts.set(s, (counts.get(s) || 0) + 1); });
+      const old = new Map((W.sdps || []).map(s => [s.no, s]));
+      W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? 'SUB-DEPT ' + no : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
+      W.confirmTax = false;
+    }
+    function sdpMoves() { const mv = {}; W.sdps.forEach(s => { if (s.move !== '' && s.move !== undefined) mv[s.no] = +s.move; }); return mv; }
+    window.wzSdp = function(i, key, val) { const s = W.sdps[i]; if (key === 'preset') { s.preset = val; s.set = true; } else if (key === 'scale') s.scale = val; else if (key === 'name') s.name = String(val).slice(0, 20).toUpperCase(); else if (key === 'move') s.move = val; renderCatalogWizard(); };
+    window.wzSetAll = function() { const v = document.getElementById('wz-setall').value; W.sdps.forEach(s => { if (!s.set) { s.preset = v; s.set = true; } }); renderCatalogWizard(); };
+
+    window.wzLoad = async function() {
+      if (W.busy) return;
+      const name = (document.getElementById('wz-name') || {}).value || W.name; W.name = name.trim().slice(0, 40) || 'Store catalog';
+      const moved = new Set(Object.keys(sdpMoves()).map(Number));
+      const subDepts = W.sdps.filter(s => !moved.has(s.no)).map(s => ({ no: s.no, name: s.name, tax1: SDP_PRESETS[s.preset].t1, tax2: SDP_PRESETS[s.preset].t2, dept: SDP_PRESETS[s.preset].dept, scale: !!s.scale, preset: s.preset, confirmed: !!s.set }));
+      let rows = W.result.rows;
+      if (CAT && W.mode === 'update') {   // add or update by PLU, never delete (real L-BOSS import rule, expert §1.2)
+        const merged = CAT.rows.slice(), idx = new Map(CAT.rows.map((r, i) => [String(r[0]).replace(/^0+/, ''), i]));
+        rows.forEach(r => { const k = String(r[0]).replace(/^0+/, ''); if (idx.has(k)) merged[idx.get(k)] = r; else merged.push(r); });
+        rows = merged;
+        CAT.subDepts.forEach((s, k) => { if (!subDepts.some(x => String(x.no) === k)) subDepts.push(s); });
+      }
+      const hash = String(rows.length) + '-' + rows.reduce((h, r) => (h * 31 + r[4] + String(r[0]).length) % 1000000007, 7);
+      const data = { v: 1, meta: { name: W.name, itemCount: rows.length, loadedAt: new Date().toISOString().slice(0, 10), hash }, subDepts, fields: ['f01', 'desc', 'posDesc', 'sdp', 'cents', 'qty', 'sku'], rows };
+      W.busy = true; renderCatalogWizard();
+      try {
+        if (W.mode === 'replace') { state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1); }
+        const where = await storeCatalog(data);
+        buildCatalogIndex(data); state.catalogOn = true;
+        state.catalogRef = { name: data.meta.name, itemCount: rows.length, loadedAt: data.meta.loadedAt, hash };
+        W.saved = where; W.step = 5; W.busy = false;
+        emit('catalog_loaded', { items: rows.length });
+        saveState(); refreshCatalogUi(); renderCatalogWizard();
+      } catch (e) { W.busy = false; W.error = 'Could not save the catalog file. Check free disk space, then try again.'; renderCatalogWizard(); }
+    };
+
+    function renderCatalogWizard() {
+      const box = document.getElementById('catalog-wizard'); if (!box || !W) return;
+      const st = W.step, det = W.det;
+      const stepper = `<ol class="wz-steps">${WZ_STEPS.map((s, i) => `<li class="${i < st ? 'done' : i === st ? 'current' : ''}" ${i === st ? 'aria-current="step"' : ''}>${i < st && st < 5 ? `<button class="wz-steplink" onclick="wzGo(${i})">${i + 1} ${s}</button>` : `<span>${i + 1} ${s}</span>`}</li>`).join('')}</ol>`;
+      const err = W.error ? `<div class="wz-error" role="alert">${escHtml(W.error)}</div>` : '';
+      let body = '', next = '';
+      if (st === 0) {
+        body = `<h3>1 · Choose the item file</h3>
+          <p class="wz-lead">This is a supervisor task. Students: ask your supervisor before loading a file.</p>
+          <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop an .xlsx or .csv file here</strong>, or click to choose a file'}<br><span>Accepted: L-BOSS report export (.xlsx), CSV or text. Not accepted: old .xls.</span></button>
+          <input type="file" id="wz-file" accept=".xlsx,.csv,.txt" hidden onchange="wzFileChosen(this)"/>
+          ${err}
+          ${W.file ? `<div class="wz-card">✓ <strong>${escHtml(W.file.name)}</strong> · ${(W.file.size / 1024).toFixed(0)} KB · ${escHtml(W.file.kind)}${W.file.sheet ? `, sheet '${escHtml(W.file.sheet)}'` : ''} · ${W.file.rows.toLocaleString()} rows</div>` : ''}
+          <p>No real file to hand? <button class="lv-btn lv-btn-sm" onclick="wzUseSample()">Try the sample catalog (made-up items)</button></p>
+          <p class="wz-tip">ⓘ Use the .xlsx itself. Saving it as CSV from Excel can drop the cents.</p>`;
+        next = `<button class="lv-btn lv-btn-primary" ${det ? '' : 'disabled'} onclick="wzGo(1)">Next: Columns</button>`;
+      } else if (st === 1) {
+        const opts = sel => `<option value="">— none —</option>${det.headers.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${colLetter(i)} "${escHtml(h || '')}"</option>`).join('')}`;
+        const items = det.data.filter(r => isCode(r[det.map.code])).length;
+        const prev = buildCatalogRows(det, {}).rows.slice(0, 10);
+        body = `<h3>2 · Check the columns</h3>
+          <p class="wz-lead">${det.hdr >= 0 ? `Headings found on row ${det.hdr + 1}.` : 'No heading row found: pick the columns by letter.'} ${det.repeats ? `${det.repeats} repeated heading rows` : ''}${det.repeats && det.empty ? ' and ' : ''}${det.empty ? `${det.empty} empty rows` : ''}${det.repeats || det.empty ? ' skipped.' : ''}</p>
+          ${det.shift ? `<div class="trainer-note"><span class="trainer-tag">Trainer</span><span>Price found in column ${colLetter(det.shift.col)} (headed "${escHtml(det.headers[det.shift.col])}"). This happens with L-BOSS report exports to Excel. <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="wzAcceptShift()">Use column ${colLetter(det.shift.col)} for price</button></span></div>` : ''}
+          <table class="wz-table"><thead><tr><th scope="col">Trainer field</th><th scope="col">From file column</th><th scope="col">Status</th></tr></thead><tbody>
+          ${CAT_FIELDS.map(([k, label]) => { const i = det.map[k]; const status = k === 'code' ? (i === undefined ? '⚠ Pick the column that holds the item codes' : `✓ ${items.toLocaleString()} codes`) : k === 'price' ? (i === undefined ? '⚠ Pick the price column' : det.shift ? '⚠ This column is empty: see the note above' : '✓') : k === 'sku' ? 'ⓘ not used by the trainer' : (i === undefined ? 'ⓘ not in file' : '✓');
+            return `<tr class="${(k === 'code' || k === 'price') && i === undefined ? 'wz-need' : ''}"><th scope="row"><label for="wz-map-${k}">${label}</label></th><td><select id="wz-map-${k}" class="lv-select" onchange="wzMap('${k}', this.value)">${opts(i)}</select></td><td>${status}</td></tr>`; }).join('')}
+          <tr><th scope="row">Tax, scale, deposit, mix</th><td colspan="2">ⓘ Not taken from the file: set by sub-department in the next step.</td></tr>
+          </tbody></table>
+          <div class="wz-label">Preview: first 10 items after mapping</div>
+          <div class="wz-scroll"><table class="wz-table"><thead><tr><th scope="col">PLU</th><th scope="col">Description</th><th scope="col">Sdp</th><th scope="col">Price</th></tr></thead><tbody>${prev.map(r => `<tr><td>${escHtml(String(r[0]).replace(/^0+/, ''))}</td><td>${escHtml(r[1])}</td><td>${r[3] || ''}</td><td>${r[5] > 1 ? `${r[5]} / ` : ''}${(r[4] / 100).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+        const ok = det.map.code !== undefined && det.map.price !== undefined && !det.shift;
+        next = `<button class="lv-btn lv-btn-primary" ${ok ? '' : 'disabled'} onclick="wzSdpsFromMap(); wzGo(2)">Next: Sub-departments</button>`;
+      } else if (st === 2) {
+        const total = W.sdps.reduce((s, x) => s + x.n, 0), top6 = W.sdps.slice(0, 6).reduce((s, x) => s + x.n, 0);
+        const unset = W.sdps.filter(s => !s.set && s.move === '').length;
+        const presetOpts = v => Object.keys(SDP_PRESETS).map(k => `<option value="${k}" ${v === k ? 'selected' : ''}>${escHtml(presetLabel(k))}</option>`).join('');
+        const moveOpts = (s) => `<option value="">keep</option>${W.sdps.filter(x => x.no !== s.no && x.no).map(x => `<option value="${x.no}" ${String(s.move) === String(x.no) ? 'selected' : ''}>move items to ${x.no}</option>`).join('')}`;
+        body = `<h3>3 · Sub-departments and tax</h3>
+          <p class="wz-lead">The file has no tax flags. Each sub-department sets the tax for its items, as in real L-BOSS. Province: <strong>${escHtml(taxProfile().label)}</strong> (change it in Settings).</p>
+          <div class="wz-row"><label for="wz-setall">Set all unset to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
+            <span class="wz-tip">Sorted by item count${W.sdps.length > 6 ? ` · the top 6 cover ${Math.round(top6 / total * 100)}% of items` : ''}.</span></div>
+          <div class="wz-scroll tall"><table class="wz-table"><thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Items</th><th scope="col">Tax preset</th><th scope="col">Scale</th><th scope="col">Move</th></tr></thead><tbody>
+          ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}</td>
+            <td><select class="lv-select" aria-label="Tax preset for sub-department ${s.no}" onchange="wzSdp(${i}, 'preset', this.value)">${presetOpts(s.preset)}</select>${s.set ? '' : ' <span class="wz-flag">Tax not confirmed</span>'}</td>
+            <td><input type="checkbox" aria-label="Scale items in sub-department ${s.no}" ${s.scale ? 'checked' : ''} onchange="wzSdp(${i}, 'scale', this.checked)"/></td>
+            <td><select class="lv-select" aria-label="Move items of sub-department ${s.no}" onchange="wzSdp(${i}, 'move', this.value)">${moveOpts(s)}</select></td></tr>`).join('')}
+          </tbody></table></div>
+          <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items.</p>
+          ${state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince] ? `<p class="wz-tip">Manitoba since 1 July 2026: snacks, candy, soft drinks and other drinks, single-serve sweet baked goods and ready-to-eat prepared food pay GST only (Information Notice RST 26-01). Restaurant or food-service counters with their own till, vending machines and catering still charge RST. Basic groceries pay no tax.</p>` : ''}
+          ${unset ? `<label class="wz-confirm"><input type="checkbox" ${W.confirmTax ? 'checked' : ''} onchange="W.confirmTax = this.checked; renderCatalogWizard()"/> ${unset} sub-department${unset === 1 ? '' : 's'} still use the default. I have checked the tax presets, or I accept the default for the rest.</label>` : ''}`;
+        next = `<button class="lv-btn lv-btn-primary" ${!unset || W.confirmTax ? '' : 'disabled'} onclick="wzGo(3)">Next: Check</button>`;
+      } else if (st === 3) {
+        const { rows, chk } = W.result;
+        const line = (lvl, txt, list, real) => ({ lvl, txt, n: Array.isArray(list) ? list.length : list, list: Array.isArray(list) ? list : null, real });
+        const lines = [
+          line('Error', 'PLU all zeros or not a number (skipped)', chk.skipped, '—'),
+          line('Error', 'Duplicate PLU (first kept)', chk.dup, '—'),
+          line('Warning', 'Price is 0', chk.zero, 'PLU at zero price in level 1'),
+          line('Warning', 'No sub-department', chk.noSdp, 'No sub-department'),
+          line('Warning', 'Description empty or over 40 characters', chk.longDesc, '—'),
+          line('Info', 'Price over $100.00', chk.over100, 'PLU price over 100.00'),
+          line('Info', 'Vendor SKU blank or a placeholder', chk.skuBlank, '—')
+        ];
+        const shown = lines.filter(l => l.n), passed = lines.length - shown.length;
+        body = `<h3>4 · Check before loading</h3>
+          <p class="wz-lead">${W.det.data.length.toLocaleString()} rows read · <strong>${rows.length.toLocaleString()} items ready</strong> · ${chk.skipped.length + chk.dup.length} rows skipped</p>
+          ${chk.wholeDollars ? `<div class="trainer-note"><span class="trainer-tag">Trainer</span><span>All prices are whole dollars. This often means the file was saved as CSV from Excel. Use the .xlsx if you can.</span></div>` : ''}
+          ${rows.length ? '' : '<div class="wz-error" role="alert">No items could be read. Go back and check the PLU and price columns.</div>'}
+          <table class="wz-table"><caption class="wz-label">Checks</caption><thead><tr><th scope="col">Level</th><th scope="col">Check</th><th scope="col">Count</th><th scope="col">Real L-BOSS test name</th></tr></thead><tbody>
+          ${shown.map((l, i) => `<tr><td>${l.lvl === 'Error' ? '✖' : l.lvl === 'Warning' ? '⚠' : 'ⓘ'} ${l.lvl}</td><td>${l.txt}${l.list ? ` <details class="wz-codes"><summary>codes</summary>${escHtml(l.list.slice(0, 200).join(', '))}${l.list.length > 200 ? ' …' : ''}</details>` : ''}</td><td>${l.n.toLocaleString()}</td><td>${escHtml(l.real)}</td></tr>`).join('')}
+          <tr><td>ⓘ Info</td><td>Tax, scale, deposit: set by sub-department</td><td>—</td><td>—</td></tr>
+          </tbody></table>
+          ${passed ? `<p class="wz-tip">${passed} other check${passed === 1 ? '' : 's'} passed.</p>` : ''}
+          <p><button class="lv-btn lv-btn-sm" onclick="wzSaveReport()">Save report as text</button> <span class="wz-tip">Counts and codes only: no descriptions or prices.</span></p>`;
+        next = `<button class="lv-btn lv-btn-primary" ${rows.length ? '' : 'disabled'} onclick="wzGo(4)">Next: Load</button>`;
+      } else if (st === 4) {
+        const n = W.result.rows.length;
+        let cmp = '';
+        if (CAT) {
+          let nw = 0, up = 0, same = 0; const keys = new Set();
+          W.result.rows.forEach(r => { const k = String(r[0]).replace(/^0+/, ''); keys.add(k); const i = CAT.byPlu.get(k); if (i === undefined) nw++; else if (JSON.stringify(CAT.rows[i]) === JSON.stringify(r)) same++; else up++; });
+          const only = CAT.rows.filter(r => !keys.has(String(r[0]).replace(/^0+/, ''))).length;
+          const deltas = state.lbossDb.plus.filter(p => p.cat === 1).length;
+          cmp = `<fieldset class="wz-mode"><legend>A store catalog is already on this PC: "${escHtml(CAT.meta.name)}", ${CAT.rows.length.toLocaleString()} items.</legend>
+            <label><input type="radio" name="wz-mode" ${W.mode === 'update' ? 'checked' : ''} onchange="W.mode='update'; renderCatalogWizard()"/> <strong>Update it from this file</strong><br><span>Adds new items and updates existing ones by PLU. Nothing is deleted. New ${nw} · Updated ${up} · Unchanged ${same} · Only in old catalog ${only} (kept)</span></label>
+            <label><input type="radio" name="wz-mode" ${W.mode === 'replace' ? 'checked' : ''} onchange="W.mode='replace'; renderCatalogWizard()"/> <strong>Replace it with this file</strong> <span class="trainer-tag">Trainer action</span><br><span>The old catalog${deltas ? ` and ${deltas} student change${deltas === 1 ? '' : 's'} to it are` : ' is'} removed.</span></label></fieldset>`;
+        }
+        body = `<h3>5 · Load the catalog</h3>
+          <label class="field-label">Name on screen <input id="wz-name" class="lv-input" value="${escHtml(W.name)}" maxlength="40"/></label><p class="wz-tip">Avoid the customer's name.</p>
+          ${cmp}
+          <div class="wz-label">What happens</div>
+          <ul class="wz-list"><li>${n.toLocaleString()} items are added to L-BOSS and are already on Lane 001.</li><li>The ${state.posDb.plus.filter(p => p.cat !== 1).length} demo items stay. Lessons always use the demo items.</li><li>Free practice uses the store catalog. You can switch back in Settings.</li></ul>
+          <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>Real equivalent: on a real site the item file is already in L-BOSS. Dealers move catalogs with an export or a FileMaint backup (PG p.111, p.115).</span></div>${err}`;
+        next = `<button class="lv-btn lv-btn-primary" ${W.busy ? 'disabled' : ''} onclick="wzLoad()">${W.busy ? 'Saving to this PC…' : CAT && W.mode === 'update' ? 'Update catalog' : 'Load catalog'}</button>`;
+      } else {
+        body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
+          ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
+          <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lpos')">Open L-POS and scan an item</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
+      }
+      box.innerHTML = `<div class="wz-card-frame">
+        <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="closeCatalogWizard()">◄ Back</button><span class="trainer-tag">Trainer</span><strong>Load a store catalog</strong></div>
+        ${stepper}<div class="wz-body">${body}</div>
+        <div class="wz-foot"><span class="wz-privacy">🔒 This file stays on this PC. It is not sent anywhere and not saved in progress.</span>
+          ${st < 5 ? `<span class="wz-actions"><button class="lv-btn" onclick="closeCatalogWizard()">Cancel</button>${st > 0 ? `<button class="lv-btn" onclick="wzGo(${st - 1})">Back</button>` : ''}${next}</span>` : ''}</div></div>`;
+    }
+    window.renderCatalogWizard = renderCatalogWizard;
+    window.wzSaveReport = function() {
+      const { rows, chk } = W.result;
+      const txt = [`Catalog check report (${new Date().toISOString().slice(0, 10)})`, `Rows read: ${W.det.data.length}`, `Items ready: ${rows.length}`, '',
+        `Skipped (not a number): ${chk.skipped.length}`, `Duplicate PLU: ${chk.dup.length} ${chk.dup.join(' ')}`, `PLU at zero price in level 1: ${chk.zero.length} ${chk.zero.join(' ')}`,
+        `No sub-department: ${chk.noSdp.length} ${chk.noSdp.join(' ')}`, `Description empty or over 40: ${chk.longDesc.length} ${chk.longDesc.join(' ')}`, `PLU price over 100.00: ${chk.over100.length} ${chk.over100.join(' ')}`].join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = 'catalog-check-report.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+
+    // ---------- Settings block + switching + removing (UX2) ----------
+    function catalogSettingsHtml() {
+      if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div style="font-size:12.5px; color:var(--muted);">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
+      const on = state.catalogOn !== false;
+      return `<fieldset class="wz-mode compact"><legend>Practice catalog <span class="trainer-tag">Trainer</span></legend>
+        <label><input type="radio" name="set-cat" ${on ? '' : 'checked'} onchange="setCatalogOn(false)"/> Demo store</label>
+        <label><input type="radio" name="set-cat" ${on ? 'checked' : ''} onchange="setCatalogOn(true)"/> ${escHtml(CAT.meta.name)}: ${CAT.rows.length.toLocaleString()} items, loaded ${escHtml(CAT.meta.loadedAt)}</label>
+        <div style="font-size:12px; color:var(--muted);">Lessons always use the demo store.</div>
+        <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></fieldset>`;
+    }
+    window.setCatalogOn = function(on) { state.catalogOn = on; saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
+    window.confirmRemoveCatalog = function() {
+      openModal('Remove the store catalog?', `<p style="margin-top:0;">Remove the store catalog from this PC? This cannot be undone. Your progress is kept.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="removeCatalog()">Remove</button></div>`);
+    };
+    window.removeCatalog = async function() {
+      await deleteCatalog(); CAT = null; state.catalogRef = null;
+      state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1);
+      closeModal(); saveState(); refreshCatalogUi(); showToast('Store catalog removed from this PC.');
+    };
+
+    // ---------- Catalog chip (UX3): store bar + Trainer button ----------
+    function catalogChipText(short) {
+      if (catalogSuspended && L) return 'Catalog: Demo (lesson)';
+      if (!CAT || state.catalogOn === false) return 'Catalog: Demo store';
+      return short ? `Catalog: Store (${CAT.rows.length.toLocaleString()})` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items`;
+    }
+
+    // ---------- L-BOSS PLU list: Find + 200-row pages (IM9) ----------
+    const pluFind = { q: '', page: 0 };
+    const PLU_PAGE = 200;
+    function pluListHtml() {
+      const q = pluFind.q.trim().toLowerCase();
+      const demo = state.lbossDb.plus.filter(p => (p.cat !== 1 || catalogActive())).filter(p => !q || p.plu.startsWith(q) || String(p.upc || '').startsWith(q) || String(p.desc).toLowerCase().includes(q));
+      const have = new Set(state.lbossDb.plus.map(p => p.plu));
+      const catTotal = catalogActive() ? catalogCount(q) : 0;
+      const total = demo.length + catTotal, pages = Math.max(1, Math.ceil(total / PLU_PAGE));
+      pluFind.page = Math.min(pluFind.page, pages - 1);
+      const start = pluFind.page * PLU_PAGE;
+      let list = demo.slice(start, start + PLU_PAGE);
+      if (list.length < PLU_PAGE && catTotal) list = list.concat(catalogSearch(q, start + PLU_PAGE - demo.length + have.size).filter(p => !have.has(p.plu)).slice(Math.max(0, start - demo.length), Math.max(0, start - demo.length) + PLU_PAGE - list.length));
+      const row = p => `<div style="padding:6px 8px; border-bottom:1px solid #cbd5e1; cursor:pointer; font-size:12px;" onclick="loadPluEdit('${p.plu}')"><div><strong>${p.plu}</strong> - ${escHtml(p.desc)} <span style="float:right; font-weight:700; color:#0a246a;">${fmtMoney(p.price)}</span></div><div style="font-size:10.5px; color:#475569;">UPC: ${escHtml(p.upc)} | Sold: <strong>${p.soldQty || 0}</strong> | Stk: ${p.stock ?? 50}${p.cat ? ' | Sdp ' + (p.sdp || '—') : ''}</div></div>`;
+      const pager = total > PLU_PAGE ? `<div class="plu-pager">Rows ${start + 1}–${Math.min(total, start + PLU_PAGE)} of ${total.toLocaleString()} <button class="win-btn" ${pluFind.page ? '' : 'disabled'} onclick="pluPage(-1)">◄ Prev</button> Page ${pluFind.page + 1} of ${pages} <button class="win-btn" ${pluFind.page < pages - 1 ? '' : 'disabled'} onclick="pluPage(1)">Next ►</button></div>` : '';
+      const note = catalogActive() ? `<div class="plu-pager trainer-aid" title="Trainer aid">Trainer: the list and Find are a shortcut for big catalogs. Real L-BOSS Maintenance opens one record at a time.</div>` : '';
+      return `<div class="plu-find"><input id="plu-find-q" class="win-input" placeholder="Find: PLU, UPC or description" value="${escHtml(pluFind.q)}" onkeydown="if(event.key==='Enter') pluFindGo()"/><button class="win-btn" onclick="pluFindGo()">Find</button></div>
+        <div class="win-inset" style="max-height:330px; overflow:auto;">${list.length ? list.map(row).join('') : `<div style="padding:8px; font-size:12px;">No items match '${escHtml(pluFind.q)}'. Try fewer letters, or search by PLU.</div>`}</div>${pager}${note}`;
+    }
+    window.pluFindGo = function() { pluFind.q = document.getElementById('plu-find-q').value; pluFind.page = 0; renderLbossSub(); setTimeout(() => { const el = document.getElementById('plu-find-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); };
+    window.pluPage = function(d) { pluFind.page += d; renderLbossSub(); };
+
+    // Editing a catalog item copies it into L-BOSS first (a delta).
+    (function () { const orig = window.loadPluEdit; window.loadPluEdit = function(id) { adoptCatalogItem(String(id)); return orig(id); }; })();
+
+    // Start-up: bring back a stored catalog.
+    loadStoredCatalog();
+
+    // ================== STARTUP (always the last script): Welcome (first run) then a 3-stop orientation ==================
+    guardLbossActions();
     function isWelcomeOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Welcome'; }
     window.showWelcome = function() {
       openModal('Welcome', `<div style="display:flex; flex-direction:column; gap:12px;">

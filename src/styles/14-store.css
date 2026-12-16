@@ -1,0 +1,31 @@
+/* ================== PHASE 2: STORE BAR, TIMELINE, L-POS NOT RUNNING ================== */
+/* Store bar: one compact line so the register still fits at 1280×720 (plan §5.3). Dashed = trainer aid. */
+.store-bar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  border: 1.5px dashed var(--border-strong); border-radius: 8px; padding: 4px 8px; margin-bottom: 8px;
+  font-size: 12px; color: var(--text-2); background: var(--surface-2);
+}
+.store-bar.hidden { display: none; }
+.sb-node { font-weight: 700; color: var(--text); white-space: nowrap; }
+.sb-chip { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text-2); border-radius: 999px; padding: 2px 9px; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+.sb-chip:hover { border-color: var(--accent); color: var(--text); }
+.sb-chip.warn { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+.sb-ok { color: var(--ok); } .sb-warn { color: var(--warn); } .sb-bad { color: var(--err); }
+.sb-spacer { flex: 1; }
+
+/* Timeline modal */
+.tl-list { display: flex; flex-direction: column; gap: 2px; max-height: 60vh; overflow-y: auto; }
+.tl-row { display: grid; grid-template-columns: 76px 58px 1fr auto; gap: 8px; align-items: start; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.tl-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 1px; }
+.tl-src { font-size: 10.5px; font-weight: 800; border-radius: 4px; padding: 1px 4px; text-align: center; background: var(--surface-3); color: var(--text-2); }
+.tl-src.tl-lboss { background: var(--accent-soft); color: var(--accent); }
+.tl-src.tl-lane { background: var(--ok-soft); color: var(--ok); }
+.tl-src.tl-link { background: var(--warn-soft); color: var(--warn); }
+.tl-why summary { cursor: pointer; font-size: 11.5px; color: var(--accent); }
+.tl-why { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* L-POS program not running: covers the register screen */
+.pos-bezel { position: relative; }
+.lpos-notrunning { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.92); border-radius: inherit; }
+.lpos-notrunning.hidden { display: none; }
+.lpos-notrunning-box { max-width: 440px; text-align: center; color: #e2e8f0; font-size: 13.5px; line-height: 1.45; padding: 16px; }

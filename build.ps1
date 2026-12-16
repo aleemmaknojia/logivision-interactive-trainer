@@ -29,16 +29,23 @@ foreach ($line in (Read-SourceText 'src\index.html').Split("`n")) {
     $m = [regex]::Match($line, $includePattern)
     if (-not $m.Success) { $out.Add($line); continue }
     $indent = $m.Groups[1].Value
-    $text = Read-SourceText (Join-Path 'src' $m.Groups[2].Value)
+    $incPath = $m.Groups[2].Value
+    # Guard (IM10): real store data must never be built into the app.
+    if ($incPath -match '^(\.\./)*dump/' -or $incPath -match 'dump[\\/]') { throw "Build refused: '$incPath' is in dump/ (real store data stays on this PC only)." }
+    $incFull = Join-Path 'src' $incPath
+    if ((Get-Item $incFull).Length -gt 300KB) { throw "Build refused: '$incPath' is larger than 300 KB. A pasted catalog? Real store data must not be built in." }
+    $text = Read-SourceText $incFull
     $text = $text -replace "`n$", ''   # drop the file's final newline
     foreach ($partLine in $text.Split("`n")) {
         if ($partLine.Length -gt 0) { $out.Add($indent + $partLine) } else { $out.Add('') }
     }
 }
 $html = [string]::Join("`n", $out)
+$prevSize = 0; if (Test-Path (Join-Path $PSScriptRoot 'app.html')) { $prevSize = (Get-Item (Join-Path $PSScriptRoot 'app.html')).Length }
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'app.html'), $html, $utf8NoBom)
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'index.html'), $html, $utf8NoBom)
 Write-Host ("Combined src\ into app.html ({0:N0} bytes)." -f $utf8NoBom.GetByteCount($html))
+if ($prevSize -gt 0 -and ($utf8NoBom.GetByteCount($html) - $prevSize) -gt 200KB) { Write-Warning ("app.html grew by {0:N0} bytes since the last build. Check that no store data was added." -f ($utf8NoBom.GetByteCount($html) - $prevSize)) }
 if ($HtmlOnly) { return }
 
 # ---- Step 2: compile LogiVisionTrainer.exe ----

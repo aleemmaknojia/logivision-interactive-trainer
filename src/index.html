@@ -30,6 +30,10 @@
     <!-- @include styles/12-ui.css -->
 
     <!-- @include styles/13-lesson.css -->
+
+    <!-- @include styles/14-store.css -->
+
+    <!-- @include styles/15-catalog.css -->
   </style>
 </head>
 <body>
@@ -44,6 +48,7 @@
 
       <main class="content-scroll">
         <div class="view-container">
+          <div id="store-bar" class="store-bar hidden" role="region" aria-label="Trainer view of the store"></div>
 
           <!-- @include views/view-0-home.html -->
 
@@ -58,6 +63,8 @@
           <!-- @include views/view-5-guide.html -->
 
           <!-- @include views/view-6-learn.html -->
+
+          <!-- @include views/view-catalog.html -->
 
         </div>
       </main>
@@ -97,7 +104,12 @@
 
     <!-- @include scripts/12-lessons.js -->
 
-    <!-- @include scripts/13-startup.js -->
+    <!-- @include scripts/14-store.js -->
+    <!-- @include data/sample-catalog.js -->
+    <!-- @include scripts/16-catalog-io.js -->
+    <!-- @include scripts/17-catalog.js -->
+
+    <!-- @include scripts/20-startup.js -->
   </script>
 </body>
 </html>

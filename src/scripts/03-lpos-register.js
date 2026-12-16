@@ -47,7 +47,7 @@ const LPOS_TENDER = [
   { l: 'Print Invoice', c: 'c-blue', act: reprintReceipt }, { l: 'Rcpt Copy', c: 'c-blue', act: reprintReceipt }, { l: 'Dept Menu', c: 'c-silver', act: () => { pos.screen = 'main'; renderPosButtons(); } },
   { l: 'Disc Senior', c: 'c-red', act: applySeniorDiscount }, { l: 'Refund', c: 'c-red', act: () => { pos.mode = 'refund'; pos.screen = 'main'; renderPosButtons(); renderLposAll(); } },
   { l: 'P/O', c: 'c-red', act: () => ringCredit('Paid Out (P/O)') }, { l: 'Cancel Sale', c: 'c-red', act: cancelEntireSale },
-  { l: 'Training', c: 'c-red', act: () => { pos.trainingMode = !pos.trainingMode; renderLposAll(); } }, { l: 'Media Swap', c: 'c-red', act: startMediaSwap },
+  { l: 'Training', c: 'c-red', act: toggleTrainingMode }, { l: 'Media Swap', c: 'c-red', act: startMediaSwap },
   { l: 'WIC', c: 'c-green', act: () => tenderPayment('WIC') }, { l: 'Food Stamp', c: 'c-green', act: () => tenderPayment('Food Stamp') },
   { l: 'Tax Exmpt', c: 'c-blue', act: () => { pos.taxExempt = true; renderLposAll(); } }, { l: 'Prev Trans', c: 'c-green', act: () => browseEJ(1) },
   { l: 'Next Trans', c: 'c-green', act: () => browseEJ(-1) }, { l: 'Trans Revers', c: 'c-green', act: startTransReversal },
@@ -79,7 +79,7 @@ function requireCashier() {
   return true;
 }
 function pressDigit(d) { if (pos.buffer.length <= 16 && !(d === '.' && pos.buffer.includes('.'))) { pos.buffer += d; renderLposAll(); } }
-function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
+function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; if (pos.mode !== 'price_modify_new') pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
 function pressCashierId() {
   const val = pos.buffer.trim();
   if (pos.lockedBy) {
@@ -168,11 +168,13 @@ function findPlu(code) {
   const clean = raw.replace(/^0+/, '') || raw;
   const noCheck = raw.length >= 11 ? raw.slice(0, -1) : '';
   const noCheckClean = noCheck ? (noCheck.replace(/^0+/, '') || noCheck) : '';
-  return state.posDb.plus.find(p => {
+  const demo = state.posDb.plus.find(p => {
+    if (p.cat === 1 && !catalogActive()) return false;   // changed catalog items are hidden while the demo store is used
     if (p.plu === raw || p.plu === clean || p.upc === raw || p.upc === clean) return true;
     if (noCheck && (p.plu === noCheck || p.plu === noCheckClean || p.upc === noCheck)) return true;
     return Array.isArray(p.aliases) && p.aliases.some(a => a === raw || a === clean || (a.replace(/^0+/, '') === clean));
   });
+  return demo || (typeof catalogFind === 'function' ? catalogFind(raw) : null) || undefined;
 }
 function simScan(pluCode) { if (!requireCashier()) return; pos.buffer = pluCode; pressPLU(true); }
 window.simScan = simScan;
@@ -272,7 +274,15 @@ function pressPLU(fromScanner) {
     const newP = parseFloat(code), item = pos.modeData.item;
     if (!isNaN(newP) && newP >= 0) {
       addItemToReceipt(item, 1, newP, false);
-      if (state.priceModifyUpdatesBackOffice && !state.networkDown) { const master = state.lbossDb.plus.find(p => p.plu === item.plu); if (master) master.price = newP; item.price = newP; addMailslot(`Price Modify -> Synced PLU ${item.plu} (${fmtMoney(newP)}) to L-BOSS`); }
+      // DG §2.2: the button is programmed either for this entry only (default, a local override) or to update the
+      // back-office master, which L-BOSS then deploys to all lanes; that needs the server online (assumption: offline = this entry only).
+      const toMaster = state.priceModifyUpdatesBackOffice && laneReachable();
+      if (toMaster) {
+        const master = state.lbossDb.plus.find(p => p.plu === item.plu);
+        if (master) { master.price = +newP.toFixed(2); sendToLane(makePackage('one', { plus: [clone(master)] })); }
+        addMailslot(`Price Modify -> PLU ${item.plu} (${fmtMoney(newP)}) updated in L-BOSS and deployed`);
+      } else if (state.priceModifyUpdatesBackOffice) showToast('Server not available: price changed for this entry only.');
+      emit('price_modify', { plu: item.plu, price: newP, master: toMaster });
       pos.mode = null; pos.buffer = ''; saveState(); renderLposAll();
     }
     return;
@@ -362,6 +372,8 @@ function errorCorrect() { if (!requireCashier()) return; const target = pos.rece
 function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
 function moveSelectedLine(delta) { if (!pos.receipt.length) return; let idx = pos.receipt.findIndex(r => r.lineId === pos.selectedLineId); if (idx === -1) idx = pos.receipt.length - 1; idx = Math.max(0, Math.min(pos.receipt.length - 1, idx + delta)); pos.selectedLineId = pos.receipt[idx].lineId; renderLposAll(); }
 function pressSubtotal() { if (!requireCashier() || !pos.receipt.some(r => !r.voided)) return; pos.screen = 'tender'; renderPosButtons(); renderLposAll(); }
+// L-POS Training mode (Ctrl-T, PG §16.1): sales ring and print but are not written to the sales files.
+function toggleTrainingMode() { if (!requireCashier()) return; pos.trainingMode = !pos.trainingMode; emit('training_mode', { on: pos.trainingMode }); showToast(pos.trainingMode ? 'Training mode ON: sales are not recorded' : 'Training mode OFF'); renderLposAll(); }
 function pressHoldRecall() {
   if (!requireCashier()) return;
   if (pos.receipt.some(r => !r.voided)) {
@@ -369,20 +381,20 @@ function pressHoldRecall() {
     pos.heldSales.push({ holdId, items: JSON.parse(JSON.stringify(pos.receipt)), customer: pos.customer, total: tot });
     pos.lastReceiptText = `*** HOLD RECEIPT ***\nHold ID: ${holdId}\nTotal: ${fmtMoney(tot)}\n[ |||| ||| ||||| |||| ]`;
     document.getElementById('pos-last-receipt').textContent = pos.lastReceiptText;
-    pos.receipt = []; pos.customer = null; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); showToast(`Sale placed on hold (${holdId})`); return;
+    pos.receipt = []; pos.customer = null; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); emit('sale_held', { holdId, total: tot }); showToast(`Sale placed on hold (${holdId})`); return;
   }
   if (!pos.heldSales.length) { posAlert('Hold & Recall', 'No transactions on hold.'); return; }
-  if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); saveState(); renderLposAll(); }
+  if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); posSnap = snapPos(); saveState(); renderLposAll(); emit('sale_recalled', { holdId: h.holdId }); }
   else openModal('Recall Held Transaction', pos.heldSales.map((h, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border);"><span><strong>${h.holdId}</strong> — ${fmtMoney(h.total)}</span><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="recallHoldIdx(${i})">Recall</button></div>`).join(''));
 }
-window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); closeModal(); saveState(); renderLposAll(); };
+window.recallHoldIdx = function(i) { const [h] = pos.heldSales.splice(i, 1); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); posSnap = snapPos(); closeModal(); saveState(); renderLposAll(); emit('sale_recalled', { holdId: h.holdId }); };
 
 function toggleDrawerOp(kind) {
   if (!requireCashier()) return;
   if (pos.drawerMode === kind) {
     pos.drawerMode = null;
     if (!pos.drawerOpPosted) { posAlert(`${kind.toUpperCase()} Cancelled`, `No amount was posted. Enter an amount, press a tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll(); return; }
-    pos.drawerOpPosted = false; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return;
+    pos.drawerOpPosted = false; state.drawerOpsDone = true; markFlag('drawerOpWithAmount'); emit('drawer_op', { kind }); saveState(); posAlert(`${kind.toUpperCase()} Complete`, `${kind.toUpperCase()} posted to drawer.`); renderLposAll(); return;
   }
   pos.drawerMode = kind; pos.drawerOpPosted = false; posAlert(`${kind.toUpperCase()} Mode`, `Enter amount, press tender key ([Cash]/[Check]), then press [${kind === 'pickup' ? 'Pickup' : 'Loan'}] again.`); renderLposAll();
 }
@@ -400,18 +412,26 @@ function doCheckCash() {
 }
 function startTransReversal() {
   if (!requireCashier()) return;
-  if (!state.ejLog.length) { posAlert('Trans Revers', 'No completed transactions in EJ.'); return; }
+  if (!state.laneJournal.length) { posAlert('Trans Revers', 'No completed transactions in this lane\'s journal.'); return; }
   const targetInv = parseInt(pos.buffer.trim(), 10); pos.buffer = '';
-  const rec = !isNaN(targetInv) ? state.ejLog.find(r => r.inv === targetInv && !r.reversed) : state.ejLog.find(r => !r.reversed);
+  const rec = !isNaN(targetInv) ? state.laneJournal.find(r => r.inv === targetInv && !r.reversed) : state.laneJournal.find(r => !r.reversed);
   if (!rec) { posAlert('Trans Revers', 'Transaction not found.'); return; }
   openModal('Confirm Transaction Reversal (Can_tab)', `<div style="margin-bottom:12px;">Reverse Invoice #<strong>${rec.inv}</strong> (${fmtMoney(rec.total)})?</div><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmTransReversal(${rec.inv})">Confirm Reversal</button></div>`);
 }
 window.confirmTransReversal = function(inv) {
-  const rec = state.ejLog.find(r => r.inv === inv);
+  const rec = state.laneJournal.find(r => r.inv === inv);
+  const bossCopy = state.ejLog.find(r => r.inv === inv); if (bossCopy && !bossCopy.reversed) { bossCopy.reversed = true; bossCopy.receiptText += '\n*** REVERSED (Can_tab) ***'; }
+  emit('trans_reversed', { inv });
   if (rec && !rec.reversed) { rec.reversed = true; rec.receiptText += '\n*** REVERSED (Can_tab) ***'; state.demoSalesTotal = Math.max(0, +(state.demoSalesTotal - rec.total).toFixed(2)); addMailslot(`Transaction Reversal Inv#${inv}`); }
   closeModal(); saveState(); renderLposAll();
 };
-function browseEJ(step) { if (!state.ejLog.length) { posAlert('Journal Empty', 'Complete a sale first.'); return; } pos.ejCursor = Math.max(0, Math.min(state.ejLog.length - 1, pos.ejCursor + step)); posAlert(`EJ Transaction (${pos.ejCursor + 1}/${state.ejLog.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${state.ejLog[pos.ejCursor].receiptText}</pre>`); }
+// [Prev/Next trans] read the lane's own journal (DG §2.2). Browsing while offline is an assumption (review S4).
+function browseEJ(step) {
+  const j = state.laneJournal; if (!j.length) { posAlert('Journal Empty', 'Complete a sale first.'); return; }
+  pos.ejCursor = Math.max(0, Math.min(j.length - 1, pos.ejCursor + step));
+  emit('journal_browse', { inv: j[pos.ejCursor].inv });
+  posAlert(`Lane journal (${pos.ejCursor + 1}/${j.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${j[pos.ejCursor].receiptText}</pre>${state.networkDown ? '<div class="trainer-note" style="margin-top:8px;"><span class="trainer-tag">Trainer</span><span>Assumed behaviour: browsing the lane journal while the network is down is not confirmed in the manuals.</span></div>' : ''}`);
+}
 
 function pressAccountNum() {
   if (!requireCashier()) return;
@@ -476,6 +496,8 @@ function runPollingCycle(isManual) {
   if (state.networkDown) { if (isManual) posAlert('Polling Error', 'Cannot reach \\\\Pos01\\C\\Outbox\\ while network is DOWN.'); return; }
   if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Restart Polling first.'); return; }
   if (!isManual && Date.now() < autoPollHoldUntil) return;
+  const delivered = flushLocalOutbox();
+  if (delivered) { saveState(); refreshStoreViews(); showToast(`Local Outbox: ${delivered} file(s) delivered to Lane 001`); }
   if (state.demoMode && state.demoSalesTotal >= 100) { if (isManual) posAlert('Demo Limit', 'Run Report_Blank.sql first!'); return; }
   let count = 0;
   while (state.posOutbox.length) {
@@ -500,6 +522,7 @@ function runPollingCycle(isManual) {
     state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
     count++;
   }
+  if (count > 0) emit('poll_collected', { count });
   if (count > 0 || isManual) {
     saveState();
     if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
@@ -518,6 +541,7 @@ function finalizeSale(tots, lastMethod) {
     const silRec = { offline: !!state.networkDown, inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
     const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
     state.posOutbox.push(silRec);
+    state.laneJournal.unshift(clone(silRec)); if (state.laneJournal.length > 200) state.laneJournal.length = 200;
     addMailslot(`Lane 001 wrote EJ000${inv}.sil -> Outbox`);
     if (demoBlocked) markFlag('demoLimitHit');
     if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
@@ -585,18 +609,24 @@ function renderLposAll() {
   if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
   document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
   document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
+  document.getElementById('lpos-notrunning').classList.toggle('hidden', state.lane.posRunning);
   refreshGlobalChrome(); evaluateMissions();
   observePos();
 }
 window.selectReceiptLine = function(id) { pos.selectedLineId = id; const line = pos.receipt.find(r => r.lineId === id); if (line) updateItemDetailCard(line); renderLposAll(); };
 
-function openItemList() { if (!requireCashier()) return; openAlphaSearch('Item List', state.posDb.plus.map(p => ({ id: p.plu, label: `${p.desc} — ${fmtMoney(p.price)}`, val: p.plu })), (val) => { closeModal(); simScan(val); }); }
+function openItemList() {
+  if (!requireCashier()) return;
+  const base = state.posDb.plus.filter(p => p.cat !== 1 || catalogActive()), have = new Set(base.map(p => p.plu));
+  const extra = catalogActive() ? catalogSearch('', Infinity).filter(p => !have.has(p.plu)) : [];
+  openAlphaSearch('Item List', base.concat(extra).map(p => ({ id: p.plu, label: `${p.desc} — ${fmtMoney(p.price)}`, val: p.plu })), (val) => { closeModal(); simScan(val); });
+}
 function openFindAccount() { if (!requireCashier()) return; openAlphaSearch('Find Account', state.posDb.clients.map(c => ({ id: c.id, label: `#${c.id} — ${c.name} (Bal: ${fmtMoney(c.balance)})`, val: c.id })), (val) => { attachAccount(val); }); }
 function openAlphaSearch(title, items, onPick) {
   let query = '', selIdx = 0;
   const draw = () => {
-    const matches = items.filter(x => x.label.toLowerCase().includes(query.toLowerCase())); if (selIdx >= matches.length) selIdx = Math.max(0, matches.length - 1);
-    document.getElementById('modal-body').innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Use <strong>PgDn / PgUp / Down / Up</strong> then press <strong>Enter</strong>.</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin-bottom:8px; font-weight:700;">Search: ${query || '<span style="color:var(--muted);font-weight:400;">(type below)</span>'}</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; height:135px; overflow:auto; margin-bottom:10px;">${matches.map((m, i) => `<div style="padding:5px 10px; ${i === selIdx ? 'background:var(--accent); color:#fff; font-weight:600;' : ''}">${m.label}</div>`).join('') || '<div style="padding:8px;">No match</div>'}</div><div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"><button class="lv-btn lv-btn-sm" id="vk-pgdn">PgDn</button><button class="lv-btn lv-btn-sm" id="vk-pgup">PgUp</button><button class="lv-btn lv-btn-sm" id="vk-dn">Down</button><button class="lv-btn lv-btn-sm" id="vk-up">Up</button><button class="lv-btn lv-btn-sm" id="vk-bk">Backspace</button><button class="lv-btn lv-btn-sm lv-btn-ok" id="vk-ent" style="margin-left:auto;">Enter (Select)</button></div><div class="alpha-keys">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '.split('').map(ch => `<button class="lv-btn lv-btn-sm vk-ch" data-ch="${ch}" style="padding:5px 2px;">${ch === ' ' ? 'SPC' : ch}</button>`).join('')}</div>`;
+    const all = items.filter(x => x.label.toLowerCase().includes(query.toLowerCase())), matches = all.slice(0, 50); if (selIdx >= matches.length) selIdx = Math.max(0, matches.length - 1);
+    document.getElementById('modal-body').innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Use <strong>PgDn / PgUp / Down / Up</strong> then press <strong>Enter</strong>.</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin-bottom:8px; font-weight:700;">Search: ${query || '<span style="color:var(--muted);font-weight:400;">(type below)</span>'}</div><div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; height:135px; overflow:auto; margin-bottom:10px;">${matches.map((m, i) => `<div style="padding:5px 10px; ${i === selIdx ? 'background:var(--accent); color:#fff; font-weight:600;' : ''}">${escHtml(m.label)}</div>`).join('') || '<div style="padding:8px;">No match</div>'}${all.length > 50 ? `<div style="padding:5px 10px; color:var(--muted); font-size:12px;">50 of ${all.length.toLocaleString()} shown. Type more letters.</div>` : ''}</div><div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"><button class="lv-btn lv-btn-sm" id="vk-pgdn">PgDn</button><button class="lv-btn lv-btn-sm" id="vk-pgup">PgUp</button><button class="lv-btn lv-btn-sm" id="vk-dn">Down</button><button class="lv-btn lv-btn-sm" id="vk-up">Up</button><button class="lv-btn lv-btn-sm" id="vk-bk">Backspace</button><button class="lv-btn lv-btn-sm lv-btn-ok" id="vk-ent" style="margin-left:auto;">Enter (Select)</button></div><div class="alpha-keys">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '.split('').map(ch => `<button class="lv-btn lv-btn-sm vk-ch" data-ch="${ch}" style="padding:5px 2px;">${ch === ' ' ? 'SPC' : ch}</button>`).join('')}</div>`;
     document.querySelectorAll('.vk-ch').forEach(b => b.onclick = () => { query += b.dataset.ch; selIdx = 0; draw(); });
     document.getElementById('vk-bk').onclick = () => { query = query.slice(0,-1); selIdx = 0; draw(); };
     document.getElementById('vk-dn').onclick = () => { if (selIdx < matches.length - 1) selIdx++; draw(); };
@@ -621,6 +651,7 @@ let wedgeBuf = '', wedgeLastTs = 0;
 document.addEventListener('keydown', (e) => {
   if (document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  if (!state.lane.posRunning) return;
   if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
   const now = Date.now();
   if (now - wedgeLastTs > 90) wedgeBuf = '';
@@ -649,6 +680,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cshr ID #', via: 'keyboard' }); pressCashierId(); }
   else if (e.key === 'F1') { e.preventDefault(); emit('key', { label: 'Cash', via: 'keyboard' }); tenderPayment('Cash'); }
   else if (e.key === 'F2') { e.preventDefault(); emit('key', { label: 'Hold & Recall', via: 'keyboard' }); pressHoldRecall(); }
+  else if ((e.key === 't' || e.key === 'T') && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Training', via: 'keyboard' }); toggleTrainingMode(); }
   else if (e.key === 'F8' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cancel Sale', via: 'keyboard' }); cancelEntireSale(); }
   else if (e.key === 'F8') { e.preventDefault(); emit('key', { label: 'Error Correc', via: 'keyboard' }); errorCorrect(); }
   else if (e.key === 'F10') { e.preventDefault(); emit('key', { label: '@/for', via: 'keyboard' }); pressAtFor(); }

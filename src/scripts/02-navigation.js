@@ -1,5 +1,6 @@
 // ================== NAVIGATION ==================
 const VIEW_META = {
+  catalog: ['Load a store catalog', 'Trainer aid: the file stays on this PC'],
   home: ['Home', 'Your next step and progress'],
   lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
   lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
@@ -29,6 +30,7 @@ function switchView(v) {
   if (v === 'guide') renderGuide();
   if (v === 'learn') { evaluateMissions(); renderCourseMap(); }
   if (typeof emit === 'function') emit('view', { name: v });
+  if (typeof renderStoreBar === 'function') renderStoreBar();
 }
 window.switchView = switchView;
 
@@ -68,17 +70,21 @@ window.openTrainerTools = function() {
   const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div style="font-size:12px; color:var(--muted);">Real cause: ${real}</div></div>${btn}</div>`;
   openModal('Trainer tools', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
     ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
+    ${row('L-POS program on Lane 001', 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
     ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
     ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
+    ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>')}
     ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
 };
 window.toggleNetwork = function() {
   state.networkDown = !state.networkDown;
-  if (!state.networkDown && state.posOutbox.length > 0) autoPollHoldUntil = Date.now() + 20000;
+  if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
   addMailslot(state.networkDown ? 'Network LINK LOST to BackOffice' : 'Network LINK RESTORED to BackOffice');
+  emit('network', { up: !state.networkDown });
   saveState(); renderLposAll();
   if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
-  showToast(state.networkDown ? 'Simulated BOH Network DOWN' : (state.posOutbox.length ? 'BOH Network Restored — Outbox waiting for Polling' : 'BOH Network Restored'));
+  renderStoreBar();
+  showToast(state.networkDown ? 'Trainer: network to Lane 001 is down' : (state.posOutbox.length || state.localOutbox.length ? 'Network restored. Files move at the next polling cycle (or Communicate Now).' : 'Network restored'));
   if (trainerOpen()) openTrainerTools();
 };
 
@@ -90,6 +96,7 @@ window.openSettings = function() {
   openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
     <label class="field-label">Your name (for the supervisor report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
     <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
+    ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
     <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
     <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
     <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;"/>
@@ -110,13 +117,13 @@ window.saveSettings = function() {
   closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
 };
 function resetStoreData() {
-  const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags };
+  const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags, catalogOn: state.catalogOn, catalogRef: state.catalogRef };
   state = createInitialState(); Object.assign(state, keep);
   pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
   saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
 }
 window.confirmResetStore = function() {
-  openModal('Reset store?', `<p style="margin-top:0;">The register, back office and tools go back to their starting data. Your name and mission progress are kept.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
+  openModal('Reset store?', `<p style="margin-top:0;">The register, back office and tools go back to their starting data. Your name and mission progress are kept. A loaded store catalog stays loaded.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
 };
 window.confirmResetEverything = function(step) {
   if (step === 1) { openModal('Reset everything?', `<p style="margin-top:0;">This deletes your name and <strong>all mission progress</strong>, and resets the store.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
@@ -147,6 +154,7 @@ function refreshGlobalChrome() {
   if (state.networkDown) faults.push('Network DOWN');
   if (state.demoMode) faults.push(state.demoSalesTotal >= 100 ? 'Demo limit hit' : `Demo ${fmtMoney(state.demoSalesTotal)}/$100`);
   if (!state.lbossOpen) faults.push('L-BOSS closed');
+  if (!state.lane.posRunning) faults.push('L-POS not running');
   const trainerTxt = document.getElementById('txt-trainer');
   if (trainerTxt) trainerTxt.textContent = faults.length ? '⚠ ' + faults.join(' · ') : 'Store normal';
   document.getElementById('lpos-serial').textContent = state.demoMode ? 'demo' : '405614';
@@ -154,8 +162,9 @@ function refreshGlobalChrome() {
   document.getElementById('lpos-cashier').textContent = pos.cashier ? `${pos.cashier.name} (${pos.cashier.id})` : 'NOT SIGNED IN';
   document.getElementById('pos-outbox-info').textContent = state.posOutbox.length ? `${state.posOutbox.length} uncollected SIL file(s) waiting in Register 001 Outbox!` : 'Outbox empty (0 pending SIL files).';
   document.getElementById('pos-drawer-summary').textContent = `Cash: ${fmtMoney(state.drawerTotals.Cash)}  •  Check: ${fmtMoney(state.drawerTotals.Check)}  •  Card: ${fmtMoney(state.drawerTotals['MC/Visa'])}  •  Pickups: ${fmtMoney(state.drawerTotals.Pickups)}  •  Loans: ${fmtMoney(state.drawerTotals.Loans)}`;
-  document.getElementById('lboss-pending-cnt').textContent = state.pendingDeployItems.length + (state.pendingPosSetupDeploy ? 1 : 0);
-  const pendingIn = state.pendingDeployItems.length + (state.pendingPosSetupDeploy ? 1 : 0);
+  const sc = storeCounts();
+  document.getElementById('lboss-pending-cnt').textContent = sc.posted + sc.deployOnly;
+  const pendingIn = changesWaiting();
   const outCnt = state.posOutbox.length;
   const commsDot = document.getElementById('comms-dot'), commsTxt = document.getElementById('comms-txt');
   if (commsDot && commsTxt) {
@@ -179,6 +188,8 @@ function refreshGlobalChrome() {
   openBadge.style.borderColor = state.lbossOpen ? '#bbf7d0' : '#fecaca';
   document.getElementById('warn-urgent').classList.toggle('hidden', state.urgentMsgs.length === 0);
   document.getElementById('warn-unproc').classList.toggle('hidden', state.unprocessed.length === 0);
+  renderStoreBar();
+  if (typeof lessonCheckState === 'function') lessonCheckState(); // store-state goals (tickets) tick from L-BOSS too
 }
 function tickClock() { const d = new Date(); document.getElementById('lpos-date').textContent = 'Date: ' + d.toLocaleDateString(); document.getElementById('lpos-time').textContent = 'Time: ' + d.toLocaleTimeString(); }
 setInterval(tickClock, 1000); tickClock();

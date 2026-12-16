@@ -1,6 +1,6 @@
 // ================== TOOLS TAB (CLASSIC WIN32 FRAMES) ==================
 let currentTool = 'possetup';
-function toolTab(t) { currentTool = t; renderToolTab(); }
+function toolTab(t) { currentTool = t; renderToolTab(); if (typeof emit === 'function') emit('tool_tab', { tab: t }); }
 window.toolTab = toolTab;
 function renderToolTab() {
   document.querySelectorAll('#tool-tabs [data-tool]').forEach(b => b.classList.toggle('win-btn-active', b.dataset.tool === currentTool));

@@ -8,3 +8,6 @@ desktop.ini
 
 # Real store data (item dumps, catalogs) stays on this PC only
 dump/
+catalog*.json
+*.dump.csv
+/samples-private/

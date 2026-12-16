@@ -1,0 +1,431 @@
+// ================== STORE CATALOG (TRAINER AID, IM4–IM9, UX2–UX3) ==================
+// A supervisor can load a store's item list so free practice uses familiar products.
+// Rules (docs/item-import-review-expert.md §3, docs/item-import-ux-design.md §2):
+//  - The catalog is NEVER put in `state` (so never in progress.json). State keeps only a short reference and
+//    the items a student changed (deltas). Descriptions of changed catalog items are stripped when saved.
+//  - Stored on this PC only: the exe writes catalog.json next to progress.json (/api/catalog); the browser uses IndexedDB.
+//  - Lessons, checks and tickets always use the demo store: presetStore() suspends the catalog.
+//  - The catalog adds to the demo items; a demo PLU always wins.
+var catalogSuspended = false;                        // set by presetStore while a lesson runs
+let CAT = null;                                      // { meta, subDepts: Map, rows, byPlu: Map, byAlias: Map, cache: Map }
+
+// ---------- Tax presets per sub-department (the dump has no tax flags; expert §3a.3) ----------
+const SDP_PRESETS = {
+  basic: { label: 'Basic groceries: no tax', t1: false, t2: false, dept: 'Grocery' },
+  // Manitoba, from 1 July 2026 (Information Notice RST 26-01): snacks, candy, soft drinks and other drinks,
+  // single-serve sweet baked goods and ready-to-eat prepared food are RST-exempt but still pay GST.
+  // Restaurants, food-service counters with their own till, vending machines and catering still charge RST.
+  gst:   { label: 'Tax 1 only', t1: true, t2: false, dept: 'Confectionary' },
+  full:  { label: 'Fully taxable: Tax 1 + Tax 2', t1: true, t2: true, dept: 'Grocery Taxable' },
+  none:  { label: 'No tax (lottery, gift cards, deposits)', t1: false, t2: false, dept: 'Lotto Ticket' }
+};
+function presetLabel(k) {
+  const p = taxProfile(), t2 = p.t2.rate ? p.t2.name : '';
+  const mb = state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince];
+  if (k === 'gst') return mb ? `${p.t1.name} only: snacks, candy, soft drinks, prepared food` : `${p.t1.name} only`;
+  if (k === 'full') return t2 ? `Fully taxable: ${p.t1.name} + ${t2}${mb ? ' (general merchandise, pet food)' : ''}` : `Fully taxable: ${p.t1.name}`;
+  return SDP_PRESETS[k].label;
+}
+
+// ---------- Runtime index ----------
+function catalogLoaded() { return !!CAT; }
+function catalogActive() { return !!CAT && state.catalogOn !== false && !catalogSuspended; }
+function upcCheckDigit(d11) { let s = 0; for (let i = 0; i < 11; i++) s += (+d11[i]) * (i % 2 === 0 ? 3 : 1); return String((10 - s % 10) % 10); }
+function buildCatalogIndex(data) {
+  const byPlu = new Map(), byAlias = new Map();
+  data.rows.forEach((r, i) => {
+    const f01 = String(r[0]), plu = f01.replace(/^0+/, '') || f01;
+    if (!byPlu.has(plu)) byPlu.set(plu, i);
+    if (plu.length === 10 || plu.length === 11) { const d11 = plu.padStart(11, '0'); byAlias.set(d11 + upcCheckDigit(d11), i); }
+  });
+  CAT = { meta: data.meta, subDepts: new Map((data.subDepts || []).map(s => [String(s.no), s])), rows: data.rows, byPlu, byAlias, cache: new Map() };
+}
+// Compact row → the trainer's normal item shape (see DEFAULT_PLUS in 01-core-state.js).
+function catalogItemAt(i) {
+  if (CAT.cache.has(i)) return CAT.cache.get(i);
+  const [f01, desc, posDesc, sdp, cents, qty, sku] = CAT.rows[i];
+  const plu = String(f01).replace(/^0+/, '') || String(f01), sd = CAT.subDepts.get(String(sdp)) || { tax1: true, tax2: true, dept: 'Grocery Taxable', scale: false };
+  const unit = qty > 1 ? +(cents / 100 / qty).toFixed(2) : cents / 100;
+  const it = { plu, upc: plu.length >= 10 ? plu.padStart(11, '0') : plu, desc: desc || 'ITEM ' + plu, price: unit, salePrice: null, cost: 0, dept: sd.dept || 'Grocery', sdp: sdp || 0,
+    tax1: !!sd.tax1, tax2: !!sd.tax2, fs: false, wic: false, disc: true, notForSale: false, bottle: 0, scalable: !!sd.scale, lqdQty: qty > 1 ? qty : 0, lqdPrice: qty > 1 ? cents / 100 : null,
+    mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], f01: String(f01), posDesc: posDesc || '', vendorSku: sku || '', cat: 1 };
+  if (plu.length === 10 || plu.length === 11) { const d11 = plu.padStart(11, '0'); it.aliases = [d11 + upcCheckDigit(d11)]; }
+  CAT.cache.set(i, it); return it;
+}
+function catalogFind(code) {
+  if (!catalogActive()) return null;
+  const raw = String(code || '').trim(), clean = raw.replace(/^0+/, '') || raw;
+  let i = CAT.byPlu.get(clean); if (i === undefined) i = CAT.byAlias.get(raw.padStart(12, '0'));
+  if (i === undefined && raw.length >= 11) { const nc = raw.slice(0, -1).replace(/^0+/, ''); i = CAT.byPlu.get(nc); }
+  return i === undefined ? null : catalogItemAt(i);
+}
+function catalogSearch(q, limit) {
+  if (!catalogActive()) return [];
+  q = String(q || '').trim().toLowerCase(); const out = [];
+  for (let i = 0; i < CAT.rows.length && out.length < limit; i++) {
+    const r = CAT.rows[i], plu = String(r[0]).replace(/^0+/, '');
+    if (!q || plu.startsWith(q) || String(r[1]).toLowerCase().includes(q)) out.push(catalogItemAt(i));
+  }
+  return out;
+}
+function catalogCount(q) {
+  if (!catalogActive()) return 0; q = String(q || '').trim().toLowerCase(); if (!q) return CAT.rows.length;
+  let n = 0; for (const r of CAT.rows) if (String(r[0]).replace(/^0+/, '').startsWith(q) || String(r[1]).toLowerCase().includes(q)) n++; return n;
+}
+// First change to a catalog item in L-BOSS copies it into lbossDb.plus (a delta). The lane keeps using the
+// catalog copy until the change is sent, exactly like any other posted-but-not-sent change.
+function adoptCatalogItem(plu) {
+  if (state.lbossDb.plus.some(p => p.plu === plu)) return;
+  const it = catalogFind(plu); if (it) state.lbossDb.plus.push(clone(it));
+}
+// Put back descriptions stripped from saved deltas (see saveState replacer).
+function rehydrateDeltas() {
+  if (!CAT) return;
+  [state.lbossDb.plus, state.posDb.plus].forEach(arr => arr.forEach(p => {
+    if (p.cat === 1 && !p.desc) { const i = CAT.byPlu.get(p.plu); if (i !== undefined) { p.desc = CAT.rows[i][1]; p.posDesc = CAT.rows[i][2] || ''; } else p.desc = 'ITEM ' + p.plu; }
+  }));
+}
+function catalogSaveReplacer(k, v) { return (v && v.cat === 1 && v.desc) ? Object.assign({}, v, { desc: '', posDesc: '', vendorSku: '' }) : v; }
+
+// ---------- Storage: exe file or IndexedDB; never localStorage, never progress.json ----------
+const IDB_NAME = 'lv_catalog', IDB_STORE = 'catalog';
+function idb() { return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no IndexedDB')); const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbDo(mode, fn) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, mode), st = tx.objectStore(IDB_STORE), rq = fn(st); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); }); }
+async function storeCatalog(data) {
+  if (HAS_HOST_API) { const r = await fetch('/api/catalog', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); if (!r.ok) throw new Error('save failed'); return 'file'; }
+  try { await idbDo('readwrite', st => st.put(data, 'active')); return 'idb'; } catch (e) { return 'session'; }
+}
+async function fetchCatalog() {
+  if (HAS_HOST_API) { const r = await fetch('/api/catalog'); return r.ok ? r.json() : null; }
+  try { return (await idbDo('readonly', st => st.get('active'))) || null; } catch (e) { return null; }
+}
+async function deleteCatalog() {
+  if (HAS_HOST_API) await fetch('/api/catalog', { method: 'DELETE' }).catch(() => {});
+  else await idbDo('readwrite', st => st.delete('active')).catch(() => {});
+}
+async function loadStoredCatalog() {
+  try { const d = await fetchCatalog(); if (d && d.v === 1 && Array.isArray(d.rows)) { buildCatalogIndex(d); rehydrateDeltas(); refreshCatalogUi(); } } catch (e) {}
+}
+function refreshCatalogUi() {
+  if (typeof renderStoreBar === 'function') renderStoreBar();
+  if (currentView === 'lboss') renderLbossSub();
+}
+
+// ---------- Mapping and auto-detect (IM4) ----------
+const CAT_FIELDS = [
+  ['code', 'PLU / UPC (F01)', ['plu #', 'plu', 'upc', 'item', 'f01', 'code', 'item code', 'plu upc']],
+  ['desc', 'Description (F02)', ['description', 'descript', 'f02', 'desc', 'item description']],
+  ['posDesc', 'POS description', ['pos descript', 'pos description', 'pos desc']],
+  ['sdp', 'Sub-department (F04)', ['sdp', 'sub dept', 'subdept', 'sub department', 'f04', 'sub dpt']],
+  ['price', 'Price (F30)', ['reg qty price', 'price', 'f30', 'reg price', 'retail', 'retail price']],
+  ['sku', 'Vendor SKU', ['vendor sku', 'f27', 'sku']]
+];
+const normCap = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const isCode = s => /^\d{1,14}$/.test(String(s).trim()) && /[1-9]/.test(String(s));
+const numOf = s => { const t = String(s).trim().replace(/^\$/, ''); return t !== '' && !isNaN(+t) ? +t : null; };
+function colLetter(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+
+function detectLayout(rows) {
+  const known = CAT_FIELDS.flatMap(f => f[2]);
+  let hdr = -1;
+  for (let r = 0; r < Math.min(50, rows.length); r++) if (rows[r].filter(c => known.includes(normCap(c))).length >= 3) { hdr = r; break; }
+  const headers = hdr >= 0 ? rows[hdr] : (rows[0] || []).map((_, i) => 'Column ' + colLetter(i));
+  const map = {};
+  if (hdr >= 0) CAT_FIELDS.forEach(([k, , caps]) => { const i = headers.findIndex(h => caps.includes(normCap(h))); if (i >= 0) map[k] = i; });
+  else { map.code = 0; map.desc = 1; }
+  const sig = headers.map(normCap).join('|');
+  let repeats = 0, empty = 0; const data = [];
+  for (let r = hdr + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row.some(c => c !== '')) { empty++; continue; }
+    if (row.map(normCap).join('|') === sig) { repeats++; continue; }
+    data.push(row);
+  }
+  const det = { hdr, headers, map, repeats, empty, data, shift: null, wholeDollars: false };
+  checkPriceColumn(det);
+  return det;
+}
+// The L-BOSS report export puts the price under the wrong heading (expert §2.3). Propose, never apply silently.
+function checkPriceColumn(det) {
+  const items = det.data.filter(r => isCode(r[det.map.code]));
+  if (!items.length) return;
+  const filled = i => items.filter(r => String(r[i] || '').trim() !== '').length / items.length;
+  if (det.map.price === undefined || filled(det.map.price) < 0.05) {
+    const used = new Set(Object.values(det.map));
+    for (let i = 0; i < det.headers.length; i++) {
+      if (used.has(i)) continue;
+      const vals = items.map(r => numOf(r[i]));
+      const ok = vals.filter(v => v !== null && v >= 0 && v <= 9999).length / items.length, cents = vals.some(v => v !== null && Math.round(v * 100) % 100 !== 0);
+      if (ok >= 0.9 && cents) { det.shift = { col: i, from: det.map.price }; break; }
+    }
+  }
+}
+function parseQtyPrice(s) { const t = String(s || '').trim(); const m = t.match(/^(\d+)\s*\/\s*\$?([\d.]+)$/); if (m) return [+m[1], +m[2]]; const n = numOf(t); return n === null ? [1, null] : [1, n]; }
+
+// Mapped rows → compact rows + checks (IM4 validation, real L-BOSS test names where one exists, PG p.126).
+function buildCatalogRows(det, sdpMove) {
+  const m = det.map, seen = new Set(), rows = [], chk = { skipped: [], dup: [], zero: [], over100: [], noSdp: [], longDesc: [], skuBlank: 0 };
+  const skuCount = new Map();
+  if (m.sku !== undefined) det.data.forEach(r => { const v = String(r[m.sku] || ''); skuCount.set(v, (skuCount.get(v) || 0) + 1); });
+  const n = det.data.length;
+  det.data.forEach(r => {
+    const f01 = String(r[m.code] || '').trim();
+    if (!isCode(f01)) { if (f01) chk.skipped.push(f01.slice(0, 14)); return; }
+    const plu = f01.replace(/^0+/, '');
+    if (seen.has(plu)) { chk.dup.push(plu); return; } seen.add(plu);
+    let desc = String(r[m.desc] || '').trim().toUpperCase(), posDesc = m.posDesc !== undefined ? String(r[m.posDesc] || '').trim().toUpperCase() : '';
+    if (!desc || desc.length > 40) chk.longDesc.push(plu);
+    desc = desc.slice(0, 40); posDesc = posDesc === desc ? '' : posDesc.slice(0, 40);
+    let sdp = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0;
+    if (sdpMove && sdpMove[sdp] !== undefined) sdp = sdpMove[sdp];
+    if (!sdp) chk.noSdp.push(plu);
+    const [qty, price] = parseQtyPrice(r[m.price]);
+    const cents = price === null ? 0 : Math.round(price * 100);
+    if (!cents) chk.zero.push(plu); else if (cents > 10000) chk.over100.push(plu);
+    const sku = m.sku !== undefined ? String(r[m.sku] || '').trim() : '';
+    if (!sku || (skuCount.get(sku) || 0) > n * 0.2) chk.skuBlank++;
+    rows.push([f01, desc, posDesc, sdp, cents, qty, sku]);
+  });
+  chk.wholeDollars = rows.length > 20 && rows.every(r => r[4] % 100 === 0);
+  return { rows, chk };
+}
+
+// ---------- Wizard (IM5): File → Columns → Sub-departments & tax → Check → Load ----------
+let W = null;   // wizard state, memory only: nothing is saved before step 5
+const WZ_STEPS = ['File', 'Columns', 'Sub-departments & tax', 'Check', 'Load'];
+window.openCatalogWizard = function() {
+  if (L) { showToast('Finish or leave the lesson first.'); return; }
+  closeModal();
+  W = { step: 0, file: null, det: null, sdps: [], confirmTax: false, result: null, name: `Store catalog (${new Date().toLocaleDateString('en-CA', { day: 'numeric', month: 'short' })})`, mode: 'update', error: '', busy: false, back: currentView };
+  switchView('catalog'); renderCatalogWizard();
+};
+window.closeCatalogWizard = function() { const back = W ? W.back : 'home'; W = null; switchView(back && back !== 'catalog' ? back : 'home'); };
+function wzGo(n) { W.step = n; W.error = ''; if (n === 3) W.result = buildCatalogRows(W.det, sdpMoves()); renderCatalogWizard(); }
+window.wzGo = wzGo;
+
+window.wzPickFile = () => document.getElementById('wz-file').click();
+window.wzFileChosen = async function(input) { const f = input.files && input.files[0]; if (f) await wzRead(f); };
+window.wzDrop = async function(ev) { ev.preventDefault(); const f = ev.dataTransfer.files[0]; if (f) await wzRead(f); };
+async function wzRead(file) {
+  W.error = ''; W.busy = true; renderCatalogWizard();
+  try {
+    const t0 = performance.now(), res = await readCatalogFile(file);
+    const det = detectLayout(res.rows);
+    if (det.hdr < 0 && !det.data.some(r => isCode(r[0]))) throw new Error('No column headings found in the first 50 rows. Is this an item list?');
+    W.file = { name: file.name, size: file.size, kind: res.kind, sheet: res.sheet, rows: res.rows.length, ms: Math.round(performance.now() - t0) };
+    W.det = det; wzSdpsFromMap();
+  } catch (e) { W.error = e.message || String(e); W.file = null; W.det = null; }
+  W.busy = false; renderCatalogWizard();
+}
+window.wzUseSample = function() {
+  const rows = parseDelimited(SAMPLE_CATALOG_CSV), det = detectLayout(rows);
+  W.file = { name: 'sample-catalog.csv (made-up items)', size: SAMPLE_CATALOG_CSV.length, kind: 'Sample: L-BOSS report layout', sheet: '', rows: rows.length, ms: 0 };
+  W.det = det; W.name = 'Sample catalog'; wzSdpsFromMap(); W.error = ''; renderCatalogWizard();
+};
+window.wzMap = function(field, val) { if (val === '') delete W.det.map[field]; else W.det.map[field] = +val; if (field === 'price') W.det.shift = null; if (field === 'sdp') wzSdpsFromMap(); renderCatalogWizard(); };
+window.wzAcceptShift = function() { W.det.map.price = W.det.shift.col; W.det.shift = null; renderCatalogWizard(); };
+function wzSdpsFromMap() {
+  const m = W.det.map, counts = new Map();
+  W.det.data.forEach(r => { if (!isCode(r[m.code])) return; const s = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0; counts.set(s, (counts.get(s) || 0) + 1); });
+  const old = new Map((W.sdps || []).map(s => [s.no, s]));
+  W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? 'SUB-DEPT ' + no : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
+  W.confirmTax = false;
+}
+function sdpMoves() { const mv = {}; W.sdps.forEach(s => { if (s.move !== '' && s.move !== undefined) mv[s.no] = +s.move; }); return mv; }
+window.wzSdp = function(i, key, val) { const s = W.sdps[i]; if (key === 'preset') { s.preset = val; s.set = true; } else if (key === 'scale') s.scale = val; else if (key === 'name') s.name = String(val).slice(0, 20).toUpperCase(); else if (key === 'move') s.move = val; renderCatalogWizard(); };
+window.wzSetAll = function() { const v = document.getElementById('wz-setall').value; W.sdps.forEach(s => { if (!s.set) { s.preset = v; s.set = true; } }); renderCatalogWizard(); };
+
+window.wzLoad = async function() {
+  if (W.busy) return;
+  const name = (document.getElementById('wz-name') || {}).value || W.name; W.name = name.trim().slice(0, 40) || 'Store catalog';
+  const moved = new Set(Object.keys(sdpMoves()).map(Number));
+  const subDepts = W.sdps.filter(s => !moved.has(s.no)).map(s => ({ no: s.no, name: s.name, tax1: SDP_PRESETS[s.preset].t1, tax2: SDP_PRESETS[s.preset].t2, dept: SDP_PRESETS[s.preset].dept, scale: !!s.scale, preset: s.preset, confirmed: !!s.set }));
+  let rows = W.result.rows;
+  if (CAT && W.mode === 'update') {   // add or update by PLU, never delete (real L-BOSS import rule, expert §1.2)
+    const merged = CAT.rows.slice(), idx = new Map(CAT.rows.map((r, i) => [String(r[0]).replace(/^0+/, ''), i]));
+    rows.forEach(r => { const k = String(r[0]).replace(/^0+/, ''); if (idx.has(k)) merged[idx.get(k)] = r; else merged.push(r); });
+    rows = merged;
+    CAT.subDepts.forEach((s, k) => { if (!subDepts.some(x => String(x.no) === k)) subDepts.push(s); });
+  }
+  const hash = String(rows.length) + '-' + rows.reduce((h, r) => (h * 31 + r[4] + String(r[0]).length) % 1000000007, 7);
+  const data = { v: 1, meta: { name: W.name, itemCount: rows.length, loadedAt: new Date().toISOString().slice(0, 10), hash }, subDepts, fields: ['f01', 'desc', 'posDesc', 'sdp', 'cents', 'qty', 'sku'], rows };
+  W.busy = true; renderCatalogWizard();
+  try {
+    if (W.mode === 'replace') { state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1); }
+    const where = await storeCatalog(data);
+    buildCatalogIndex(data); state.catalogOn = true;
+    state.catalogRef = { name: data.meta.name, itemCount: rows.length, loadedAt: data.meta.loadedAt, hash };
+    W.saved = where; W.step = 5; W.busy = false;
+    emit('catalog_loaded', { items: rows.length });
+    saveState(); refreshCatalogUi(); renderCatalogWizard();
+  } catch (e) { W.busy = false; W.error = 'Could not save the catalog file. Check free disk space, then try again.'; renderCatalogWizard(); }
+};
+
+function renderCatalogWizard() {
+  const box = document.getElementById('catalog-wizard'); if (!box || !W) return;
+  const st = W.step, det = W.det;
+  const stepper = `<ol class="wz-steps">${WZ_STEPS.map((s, i) => `<li class="${i < st ? 'done' : i === st ? 'current' : ''}" ${i === st ? 'aria-current="step"' : ''}>${i < st && st < 5 ? `<button class="wz-steplink" onclick="wzGo(${i})">${i + 1} ${s}</button>` : `<span>${i + 1} ${s}</span>`}</li>`).join('')}</ol>`;
+  const err = W.error ? `<div class="wz-error" role="alert">${escHtml(W.error)}</div>` : '';
+  let body = '', next = '';
+  if (st === 0) {
+    body = `<h3>1 · Choose the item file</h3>
+      <p class="wz-lead">This is a supervisor task. Students: ask your supervisor before loading a file.</p>
+      <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop an .xlsx or .csv file here</strong>, or click to choose a file'}<br><span>Accepted: L-BOSS report export (.xlsx), CSV or text. Not accepted: old .xls.</span></button>
+      <input type="file" id="wz-file" accept=".xlsx,.csv,.txt" hidden onchange="wzFileChosen(this)"/>
+      ${err}
+      ${W.file ? `<div class="wz-card">✓ <strong>${escHtml(W.file.name)}</strong> · ${(W.file.size / 1024).toFixed(0)} KB · ${escHtml(W.file.kind)}${W.file.sheet ? `, sheet '${escHtml(W.file.sheet)}'` : ''} · ${W.file.rows.toLocaleString()} rows</div>` : ''}
+      <p>No real file to hand? <button class="lv-btn lv-btn-sm" onclick="wzUseSample()">Try the sample catalog (made-up items)</button></p>
+      <p class="wz-tip">ⓘ Use the .xlsx itself. Saving it as CSV from Excel can drop the cents.</p>`;
+    next = `<button class="lv-btn lv-btn-primary" ${det ? '' : 'disabled'} onclick="wzGo(1)">Next: Columns</button>`;
+  } else if (st === 1) {
+    const opts = sel => `<option value="">— none —</option>${det.headers.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${colLetter(i)} "${escHtml(h || '')}"</option>`).join('')}`;
+    const items = det.data.filter(r => isCode(r[det.map.code])).length;
+    const prev = buildCatalogRows(det, {}).rows.slice(0, 10);
+    body = `<h3>2 · Check the columns</h3>
+      <p class="wz-lead">${det.hdr >= 0 ? `Headings found on row ${det.hdr + 1}.` : 'No heading row found: pick the columns by letter.'} ${det.repeats ? `${det.repeats} repeated heading rows` : ''}${det.repeats && det.empty ? ' and ' : ''}${det.empty ? `${det.empty} empty rows` : ''}${det.repeats || det.empty ? ' skipped.' : ''}</p>
+      ${det.shift ? `<div class="trainer-note"><span class="trainer-tag">Trainer</span><span>Price found in column ${colLetter(det.shift.col)} (headed "${escHtml(det.headers[det.shift.col])}"). This happens with L-BOSS report exports to Excel. <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="wzAcceptShift()">Use column ${colLetter(det.shift.col)} for price</button></span></div>` : ''}
+      <table class="wz-table"><thead><tr><th scope="col">Trainer field</th><th scope="col">From file column</th><th scope="col">Status</th></tr></thead><tbody>
+      ${CAT_FIELDS.map(([k, label]) => { const i = det.map[k]; const status = k === 'code' ? (i === undefined ? '⚠ Pick the column that holds the item codes' : `✓ ${items.toLocaleString()} codes`) : k === 'price' ? (i === undefined ? '⚠ Pick the price column' : det.shift ? '⚠ This column is empty: see the note above' : '✓') : k === 'sku' ? 'ⓘ not used by the trainer' : (i === undefined ? 'ⓘ not in file' : '✓');
+        return `<tr class="${(k === 'code' || k === 'price') && i === undefined ? 'wz-need' : ''}"><th scope="row"><label for="wz-map-${k}">${label}</label></th><td><select id="wz-map-${k}" class="lv-select" onchange="wzMap('${k}', this.value)">${opts(i)}</select></td><td>${status}</td></tr>`; }).join('')}
+      <tr><th scope="row">Tax, scale, deposit, mix</th><td colspan="2">ⓘ Not taken from the file: set by sub-department in the next step.</td></tr>
+      </tbody></table>
+      <div class="wz-label">Preview: first 10 items after mapping</div>
+      <div class="wz-scroll"><table class="wz-table"><thead><tr><th scope="col">PLU</th><th scope="col">Description</th><th scope="col">Sdp</th><th scope="col">Price</th></tr></thead><tbody>${prev.map(r => `<tr><td>${escHtml(String(r[0]).replace(/^0+/, ''))}</td><td>${escHtml(r[1])}</td><td>${r[3] || ''}</td><td>${r[5] > 1 ? `${r[5]} / ` : ''}${(r[4] / 100).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+    const ok = det.map.code !== undefined && det.map.price !== undefined && !det.shift;
+    next = `<button class="lv-btn lv-btn-primary" ${ok ? '' : 'disabled'} onclick="wzSdpsFromMap(); wzGo(2)">Next: Sub-departments</button>`;
+  } else if (st === 2) {
+    const total = W.sdps.reduce((s, x) => s + x.n, 0), top6 = W.sdps.slice(0, 6).reduce((s, x) => s + x.n, 0);
+    const unset = W.sdps.filter(s => !s.set && s.move === '').length;
+    const presetOpts = v => Object.keys(SDP_PRESETS).map(k => `<option value="${k}" ${v === k ? 'selected' : ''}>${escHtml(presetLabel(k))}</option>`).join('');
+    const moveOpts = (s) => `<option value="">keep</option>${W.sdps.filter(x => x.no !== s.no && x.no).map(x => `<option value="${x.no}" ${String(s.move) === String(x.no) ? 'selected' : ''}>move items to ${x.no}</option>`).join('')}`;
+    body = `<h3>3 · Sub-departments and tax</h3>
+      <p class="wz-lead">The file has no tax flags. Each sub-department sets the tax for its items, as in real L-BOSS. Province: <strong>${escHtml(taxProfile().label)}</strong> (change it in Settings).</p>
+      <div class="wz-row"><label for="wz-setall">Set all unset to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
+        <span class="wz-tip">Sorted by item count${W.sdps.length > 6 ? ` · the top 6 cover ${Math.round(top6 / total * 100)}% of items` : ''}.</span></div>
+      <div class="wz-scroll tall"><table class="wz-table"><thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Items</th><th scope="col">Tax preset</th><th scope="col">Scale</th><th scope="col">Move</th></tr></thead><tbody>
+      ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}</td>
+        <td><select class="lv-select" aria-label="Tax preset for sub-department ${s.no}" onchange="wzSdp(${i}, 'preset', this.value)">${presetOpts(s.preset)}</select>${s.set ? '' : ' <span class="wz-flag">Tax not confirmed</span>'}</td>
+        <td><input type="checkbox" aria-label="Scale items in sub-department ${s.no}" ${s.scale ? 'checked' : ''} onchange="wzSdp(${i}, 'scale', this.checked)"/></td>
+        <td><select class="lv-select" aria-label="Move items of sub-department ${s.no}" onchange="wzSdp(${i}, 'move', this.value)">${moveOpts(s)}</select></td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items.</p>
+      ${state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince] ? `<p class="wz-tip">Manitoba since 1 July 2026: snacks, candy, soft drinks and other drinks, single-serve sweet baked goods and ready-to-eat prepared food pay GST only (Information Notice RST 26-01). Restaurant or food-service counters with their own till, vending machines and catering still charge RST. Basic groceries pay no tax.</p>` : ''}
+      ${unset ? `<label class="wz-confirm"><input type="checkbox" ${W.confirmTax ? 'checked' : ''} onchange="W.confirmTax = this.checked; renderCatalogWizard()"/> ${unset} sub-department${unset === 1 ? '' : 's'} still use the default. I have checked the tax presets, or I accept the default for the rest.</label>` : ''}`;
+    next = `<button class="lv-btn lv-btn-primary" ${!unset || W.confirmTax ? '' : 'disabled'} onclick="wzGo(3)">Next: Check</button>`;
+  } else if (st === 3) {
+    const { rows, chk } = W.result;
+    const line = (lvl, txt, list, real) => ({ lvl, txt, n: Array.isArray(list) ? list.length : list, list: Array.isArray(list) ? list : null, real });
+    const lines = [
+      line('Error', 'PLU all zeros or not a number (skipped)', chk.skipped, '—'),
+      line('Error', 'Duplicate PLU (first kept)', chk.dup, '—'),
+      line('Warning', 'Price is 0', chk.zero, 'PLU at zero price in level 1'),
+      line('Warning', 'No sub-department', chk.noSdp, 'No sub-department'),
+      line('Warning', 'Description empty or over 40 characters', chk.longDesc, '—'),
+      line('Info', 'Price over $100.00', chk.over100, 'PLU price over 100.00'),
+      line('Info', 'Vendor SKU blank or a placeholder', chk.skuBlank, '—')
+    ];
+    const shown = lines.filter(l => l.n), passed = lines.length - shown.length;
+    body = `<h3>4 · Check before loading</h3>
+      <p class="wz-lead">${W.det.data.length.toLocaleString()} rows read · <strong>${rows.length.toLocaleString()} items ready</strong> · ${chk.skipped.length + chk.dup.length} rows skipped</p>
+      ${chk.wholeDollars ? `<div class="trainer-note"><span class="trainer-tag">Trainer</span><span>All prices are whole dollars. This often means the file was saved as CSV from Excel. Use the .xlsx if you can.</span></div>` : ''}
+      ${rows.length ? '' : '<div class="wz-error" role="alert">No items could be read. Go back and check the PLU and price columns.</div>'}
+      <table class="wz-table"><caption class="wz-label">Checks</caption><thead><tr><th scope="col">Level</th><th scope="col">Check</th><th scope="col">Count</th><th scope="col">Real L-BOSS test name</th></tr></thead><tbody>
+      ${shown.map((l, i) => `<tr><td>${l.lvl === 'Error' ? '✖' : l.lvl === 'Warning' ? '⚠' : 'ⓘ'} ${l.lvl}</td><td>${l.txt}${l.list ? ` <details class="wz-codes"><summary>codes</summary>${escHtml(l.list.slice(0, 200).join(', '))}${l.list.length > 200 ? ' …' : ''}</details>` : ''}</td><td>${l.n.toLocaleString()}</td><td>${escHtml(l.real)}</td></tr>`).join('')}
+      <tr><td>ⓘ Info</td><td>Tax, scale, deposit: set by sub-department</td><td>—</td><td>—</td></tr>
+      </tbody></table>
+      ${passed ? `<p class="wz-tip">${passed} other check${passed === 1 ? '' : 's'} passed.</p>` : ''}
+      <p><button class="lv-btn lv-btn-sm" onclick="wzSaveReport()">Save report as text</button> <span class="wz-tip">Counts and codes only: no descriptions or prices.</span></p>`;
+    next = `<button class="lv-btn lv-btn-primary" ${rows.length ? '' : 'disabled'} onclick="wzGo(4)">Next: Load</button>`;
+  } else if (st === 4) {
+    const n = W.result.rows.length;
+    let cmp = '';
+    if (CAT) {
+      let nw = 0, up = 0, same = 0; const keys = new Set();
+      W.result.rows.forEach(r => { const k = String(r[0]).replace(/^0+/, ''); keys.add(k); const i = CAT.byPlu.get(k); if (i === undefined) nw++; else if (JSON.stringify(CAT.rows[i]) === JSON.stringify(r)) same++; else up++; });
+      const only = CAT.rows.filter(r => !keys.has(String(r[0]).replace(/^0+/, ''))).length;
+      const deltas = state.lbossDb.plus.filter(p => p.cat === 1).length;
+      cmp = `<fieldset class="wz-mode"><legend>A store catalog is already on this PC: "${escHtml(CAT.meta.name)}", ${CAT.rows.length.toLocaleString()} items.</legend>
+        <label><input type="radio" name="wz-mode" ${W.mode === 'update' ? 'checked' : ''} onchange="W.mode='update'; renderCatalogWizard()"/> <strong>Update it from this file</strong><br><span>Adds new items and updates existing ones by PLU. Nothing is deleted. New ${nw} · Updated ${up} · Unchanged ${same} · Only in old catalog ${only} (kept)</span></label>
+        <label><input type="radio" name="wz-mode" ${W.mode === 'replace' ? 'checked' : ''} onchange="W.mode='replace'; renderCatalogWizard()"/> <strong>Replace it with this file</strong> <span class="trainer-tag">Trainer action</span><br><span>The old catalog${deltas ? ` and ${deltas} student change${deltas === 1 ? '' : 's'} to it are` : ' is'} removed.</span></label></fieldset>`;
+    }
+    body = `<h3>5 · Load the catalog</h3>
+      <label class="field-label">Name on screen <input id="wz-name" class="lv-input" value="${escHtml(W.name)}" maxlength="40"/></label><p class="wz-tip">Avoid the customer's name.</p>
+      ${cmp}
+      <div class="wz-label">What happens</div>
+      <ul class="wz-list"><li>${n.toLocaleString()} items are added to L-BOSS and are already on Lane 001.</li><li>The ${state.posDb.plus.filter(p => p.cat !== 1).length} demo items stay. Lessons always use the demo items.</li><li>Free practice uses the store catalog. You can switch back in Settings.</li></ul>
+      <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>Real equivalent: on a real site the item file is already in L-BOSS. Dealers move catalogs with an export or a FileMaint backup (PG p.111, p.115).</span></div>${err}`;
+    next = `<button class="lv-btn lv-btn-primary" ${W.busy ? 'disabled' : ''} onclick="wzLoad()">${W.busy ? 'Saving to this PC…' : CAT && W.mode === 'update' ? 'Update catalog' : 'Load catalog'}</button>`;
+  } else {
+    body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
+      ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
+      <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lpos')">Open L-POS and scan an item</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
+  }
+  box.innerHTML = `<div class="wz-card-frame">
+    <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="closeCatalogWizard()">◄ Back</button><span class="trainer-tag">Trainer</span><strong>Load a store catalog</strong></div>
+    ${stepper}<div class="wz-body">${body}</div>
+    <div class="wz-foot"><span class="wz-privacy">🔒 This file stays on this PC. It is not sent anywhere and not saved in progress.</span>
+      ${st < 5 ? `<span class="wz-actions"><button class="lv-btn" onclick="closeCatalogWizard()">Cancel</button>${st > 0 ? `<button class="lv-btn" onclick="wzGo(${st - 1})">Back</button>` : ''}${next}</span>` : ''}</div></div>`;
+}
+window.renderCatalogWizard = renderCatalogWizard;
+window.wzSaveReport = function() {
+  const { rows, chk } = W.result;
+  const txt = [`Catalog check report (${new Date().toISOString().slice(0, 10)})`, `Rows read: ${W.det.data.length}`, `Items ready: ${rows.length}`, '',
+    `Skipped (not a number): ${chk.skipped.length}`, `Duplicate PLU: ${chk.dup.length} ${chk.dup.join(' ')}`, `PLU at zero price in level 1: ${chk.zero.length} ${chk.zero.join(' ')}`,
+    `No sub-department: ${chk.noSdp.length} ${chk.noSdp.join(' ')}`, `Description empty or over 40: ${chk.longDesc.length} ${chk.longDesc.join(' ')}`, `PLU price over 100.00: ${chk.over100.length} ${chk.over100.join(' ')}`].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = 'catalog-check-report.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+// ---------- Settings block + switching + removing (UX2) ----------
+function catalogSettingsHtml() {
+  if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div style="font-size:12.5px; color:var(--muted);">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
+  const on = state.catalogOn !== false;
+  return `<fieldset class="wz-mode compact"><legend>Practice catalog <span class="trainer-tag">Trainer</span></legend>
+    <label><input type="radio" name="set-cat" ${on ? '' : 'checked'} onchange="setCatalogOn(false)"/> Demo store</label>
+    <label><input type="radio" name="set-cat" ${on ? 'checked' : ''} onchange="setCatalogOn(true)"/> ${escHtml(CAT.meta.name)}: ${CAT.rows.length.toLocaleString()} items, loaded ${escHtml(CAT.meta.loadedAt)}</label>
+    <div style="font-size:12px; color:var(--muted);">Lessons always use the demo store.</div>
+    <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></fieldset>`;
+}
+window.setCatalogOn = function(on) { state.catalogOn = on; saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
+window.confirmRemoveCatalog = function() {
+  openModal('Remove the store catalog?', `<p style="margin-top:0;">Remove the store catalog from this PC? This cannot be undone. Your progress is kept.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="removeCatalog()">Remove</button></div>`);
+};
+window.removeCatalog = async function() {
+  await deleteCatalog(); CAT = null; state.catalogRef = null;
+  state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1);
+  closeModal(); saveState(); refreshCatalogUi(); showToast('Store catalog removed from this PC.');
+};
+
+// ---------- Catalog chip (UX3): store bar + Trainer button ----------
+function catalogChipText(short) {
+  if (catalogSuspended && L) return 'Catalog: Demo (lesson)';
+  if (!CAT || state.catalogOn === false) return 'Catalog: Demo store';
+  return short ? `Catalog: Store (${CAT.rows.length.toLocaleString()})` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items`;
+}
+
+// ---------- L-BOSS PLU list: Find + 200-row pages (IM9) ----------
+const pluFind = { q: '', page: 0 };
+const PLU_PAGE = 200;
+function pluListHtml() {
+  const q = pluFind.q.trim().toLowerCase();
+  const demo = state.lbossDb.plus.filter(p => (p.cat !== 1 || catalogActive())).filter(p => !q || p.plu.startsWith(q) || String(p.upc || '').startsWith(q) || String(p.desc).toLowerCase().includes(q));
+  const have = new Set(state.lbossDb.plus.map(p => p.plu));
+  const catTotal = catalogActive() ? catalogCount(q) : 0;
+  const total = demo.length + catTotal, pages = Math.max(1, Math.ceil(total / PLU_PAGE));
+  pluFind.page = Math.min(pluFind.page, pages - 1);
+  const start = pluFind.page * PLU_PAGE;
+  let list = demo.slice(start, start + PLU_PAGE);
+  if (list.length < PLU_PAGE && catTotal) list = list.concat(catalogSearch(q, start + PLU_PAGE - demo.length + have.size).filter(p => !have.has(p.plu)).slice(Math.max(0, start - demo.length), Math.max(0, start - demo.length) + PLU_PAGE - list.length));
+  const row = p => `<div style="padding:6px 8px; border-bottom:1px solid #cbd5e1; cursor:pointer; font-size:12px;" onclick="loadPluEdit('${p.plu}')"><div><strong>${p.plu}</strong> - ${escHtml(p.desc)} <span style="float:right; font-weight:700; color:#0a246a;">${fmtMoney(p.price)}</span></div><div style="font-size:10.5px; color:#475569;">UPC: ${escHtml(p.upc)} | Sold: <strong>${p.soldQty || 0}</strong> | Stk: ${p.stock ?? 50}${p.cat ? ' | Sdp ' + (p.sdp || '—') : ''}</div></div>`;
+  const pager = total > PLU_PAGE ? `<div class="plu-pager">Rows ${start + 1}–${Math.min(total, start + PLU_PAGE)} of ${total.toLocaleString()} <button class="win-btn" ${pluFind.page ? '' : 'disabled'} onclick="pluPage(-1)">◄ Prev</button> Page ${pluFind.page + 1} of ${pages} <button class="win-btn" ${pluFind.page < pages - 1 ? '' : 'disabled'} onclick="pluPage(1)">Next ►</button></div>` : '';
+  const note = catalogActive() ? `<div class="plu-pager trainer-aid" title="Trainer aid">Trainer: the list and Find are a shortcut for big catalogs. Real L-BOSS Maintenance opens one record at a time.</div>` : '';
+  return `<div class="plu-find"><input id="plu-find-q" class="win-input" placeholder="Find: PLU, UPC or description" value="${escHtml(pluFind.q)}" onkeydown="if(event.key==='Enter') pluFindGo()"/><button class="win-btn" onclick="pluFindGo()">Find</button></div>
+    <div class="win-inset" style="max-height:330px; overflow:auto;">${list.length ? list.map(row).join('') : `<div style="padding:8px; font-size:12px;">No items match '${escHtml(pluFind.q)}'. Try fewer letters, or search by PLU.</div>`}</div>${pager}${note}`;
+}
+window.pluFindGo = function() { pluFind.q = document.getElementById('plu-find-q').value; pluFind.page = 0; renderLbossSub(); setTimeout(() => { const el = document.getElementById('plu-find-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); };
+window.pluPage = function(d) { pluFind.page += d; renderLbossSub(); };
+
+// Editing a catalog item copies it into L-BOSS first (a delta).
+(function () { const orig = window.loadPluEdit; window.loadPluEdit = function(id) { adoptCatalogItem(String(id)); return orig(id); }; })();
+
+// Start-up: bring back a stored catalog.
+loadStoredCatalog();
