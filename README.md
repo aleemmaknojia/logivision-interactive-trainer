@@ -71,7 +71,7 @@ Notes:
 - All scripts end up in **one** `<script>` block in that order, so they share variables and functions just like before the split. Keep plain scripts (no `import`/`export`).
 - Include markers must be alone on their line; the marker's indentation is added to every line of the included file.
 - **Writing a lesson:** add it to `11-lesson-data.js`. Each step has `text`, a `target` (`key:Label` or a CSS selector) and `on: e => …`, which checks an event from `emit()` (`key`, `line_added`, `tender`, `sale_complete`, `signin`, `lboss_screen`, …). Run `eventLog` in the browser console to see the events a real attempt produces.
-- **Store data stays local:** real item dumps go in `dump/`, which is git-ignored. Never commit them or build them into the exe. `build.ps1` refuses any include from `dump/` or any included file over 300 KB, and warns if `app.html` grows by more than 200 KB.
+- **Store data:** the old item dump in `dump/` is kept in this private repo (approved by the owner). It is never built into the app or the exe. `build.ps1` refuses any include from `dump/` or any included file over 300 KB, and warns if `app.html` grows by more than 200 KB.
 
 ## Building
 
@@ -88,3 +88,10 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -HtmlOnly
 ```
 
 The full build prints a green "smoke test passed" line on success (the smoke test checks the embedded page and the save/load round trip).
+
+## Working on two PCs
+
+The repo must be at `D:\logivision-interactive-trainer` on both PCs. `claude-chat/` holds a copy of the Claude Code chats and memory for this project.
+- Before you leave a PC: `.\claude-chat\sync-chat.ps1 -Save`, then commit and push.
+- On the other PC: `git pull`, then `.\claude-chat\sync-chat.ps1 -Restore`, then open the project in Claude, or run the `claude --resume <id>` line it prints.
+- Use one PC at a time. The chat files don't merge: if you chat on both PCs between syncs, the last save wins.

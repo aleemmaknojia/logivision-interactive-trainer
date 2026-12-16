@@ -6,8 +6,8 @@ desktop.ini
 .vs/
 .vscode/
 
-# Real store data (item dumps, catalogs) stays on this PC only
-dump/
+# Catalog saves from the exe (dump/ is committed on purpose: the owner approved it for this private repo)
 catalog*.json
 *.dump.csv
 /samples-private/
+claude-chat/redact.txt
