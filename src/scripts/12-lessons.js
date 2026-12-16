@@ -241,13 +241,17 @@ window.lessonShowMe = async function() {
   try {
     for (const sel of seq) {
       if (!L) break;
-      const el = resolveTarget(sel); if (!el) continue;
+      // 'fill:#field=value' types into a form field (L-BOSS steps); anything else is clicked.
+      const fill = sel.startsWith('fill:') ? sel.slice(5).match(/^([^=]+)=(.*)$/) : null;
+      const el = resolveTarget(fill ? fill[1] : sel); if (!el) continue;
       el.scrollIntoView({ block: 'nearest' });
       const r = el.getBoundingClientRect();
       ghost.classList.remove('hidden');
       ghost.style.left = (r.left + r.width / 2) + 'px'; ghost.style.top = (r.top + r.height / 2) + 'px';
       await sleep(reduce ? 150 : 650);
-      ghost.classList.add('ghost-press'); el.click(); await sleep(250); ghost.classList.remove('ghost-press');
+      ghost.classList.add('ghost-press');
+      if (fill) { el.focus(); el.value = fill[2]; el.dispatchEvent(new Event('input', { bubbles: true })); } else el.click();
+      await sleep(250); ghost.classList.remove('ghost-press');
       await sleep(reduce ? 100 : 300);
     }
   } finally { ghost.classList.add('hidden'); showing = false; }

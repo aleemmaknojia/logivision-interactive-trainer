@@ -287,7 +287,123 @@ const COURSE = [
       }
     ]
   },
-  { id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items in L-BOSS and send them to the lanes.', soon: 'Phase 3', missions: ['m3', 'm9', 'm10'] },
+  {
+    id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items, cashiers and promotions in L-BOSS, send them to the lane, and check the lane got them. Tickets T3–T5.', missions: ['m3', 'm9', 'm10'],
+    lessons: [
+      {
+        id: '3.1', title: 'Change a price and send it', minutes: 6, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
+        why: 'Prices are changed in the back office, never on the lane. A change only reaches the lane when you send it (DG §5.1).',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['10'] }); saveState(); },
+        steps: [
+          { text: 'In L-BOSS <strong>Maintenance → PLU</strong>, click <strong>10 - KODAK FILM</strong> in the list.', target: `[onclick="loadPluEdit('10')"]`, on: e => e.type === 'plu_opened' && e.plu === '10', hint: 'The list is on the left of the PLU tab. Click the row that starts with 10.', tick: 'The item opens in the editor. The dashed Trainer box shows what Lane 001 has right now: $7.59.' },
+          { text: 'Change <strong>Base Price</strong> to <strong>6.99</strong> and click <strong>Post Changes</strong>.', target: '#edit-plu-price', on: e => e.type === 'plu_posted' && e.plu === '10' && Math.abs(e.price - 6.99) < 0.001, show: ['fill:#edit-plu-price=6.99', '#lb-post'], hint: 'Select the price box, type 6.99, then click ↩ Post Changes under the form.', tick: 'Posted: saved in the office. The Trainer box still says $7.59: the lane has not got it yet.' },
+          { text: 'Send it to the lane: click <strong>📡 Satellite (Send to Register)</strong>. It turned green because a change is ready.', target: '#lb-sat', on: e => e.type === 'deploy_applied' && e.plus.includes('10'), hint: 'The Satellite button is at the top right of the PLU screen.', tick: 'Sent and applied on Lane 001.' },
+          { text: 'Check on the lane: switch to <strong>L-POS</strong>, type <kbd>10</kbd> and press <kbd>Price Check</kbd>. It should show $6.99.', target: '#lesson-screen-lpos', on: e => e.type === 'price_check' && e.plu === '10' && Math.abs((findPlu('10') || {}).price - 6.99) < 0.001, show: ['#lesson-screen-lpos', 'key:1', 'key:0', 'key:Price Check'], tick: 'The lane rings the new price. Change, post, send, check: that is the whole loop.' }
+        ],
+        solo: { goal: 'Change PLU 4 (salad dressing) to $3.29, send it to the lane, and prove the lane has it.', setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['4'] }); saveState(); },
+          steps: [ { text: 'PLU 4 posted at $3.29', on: e => e.type === 'plu_posted' && e.plu === '4' && Math.abs(e.price - 3.29) < 0.001 },
+            { text: 'Sent to the lane', on: e => e.type === 'deploy_applied' && e.plus.includes('4') },
+            { text: 'Price Check on L-POS shows $3.29', on: e => e.type === 'price_check' && e.plu === '4' && Math.abs((findPlu('4') || {}).price - 3.29) < 0.001 } ] },
+        debrief: { did: ['Changed a price in L-BOSS, posted it, sent it with Satellite, and checked it on the lane.'], matters: 'Most "wrong price" calls are a change that was posted but never sent. Always finish with a check on the lane.', mistake: 'Stopping after Post Changes: posting saves the change in the office only.' }
+      },
+      {
+        id: '3.2', title: 'Add a new item', minutes: 6, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
+        why: 'New products are created in L-BOSS with a PLU or barcode, a description and a price, then sent to the lanes.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ removePlus: ['120'] }); saveState(); },
+        steps: [
+          { text: 'In L-BOSS <strong>Maintenance → PLU</strong>, click <strong>+ New PLU / Barcode</strong>.', target: '[onclick="openNewPluForm()"]', on: e => e.type === 'lboss_action' && e.action === 'openNewPluForm', tick: 'The new item form opens on the right.' },
+          { text: 'Fill in PLU <strong>120</strong>, description <strong>SPEARMINT GUM</strong>, price <strong>1.25</strong>. Then click <strong>↩ Save &amp; Stage</strong>.', target: '#new-plu-id', on: e => e.type === 'plu_posted' && e.isNew && e.plu === '120', show: ['fill:#new-plu-id=120', 'fill:#new-plu-desc=SPEARMINT GUM', 'fill:#new-plu-price=1.25', '[onclick="saveNewPluRecord(false)"]'], hint: 'Replace the suggested PLU number with 120. The barcode can stay blank: it takes the PLU number.', tick: 'Saved in the office and waiting to be sent.' },
+          { text: 'Send it: click <strong>📡 Satellite (Send to Register)</strong>.', target: '#lb-sat', on: e => e.type === 'deploy_applied' && e.plus.includes('120'), tick: 'Lane 001 now knows PLU 120.' },
+          { text: 'Switch to <strong>L-POS</strong> and ring it: <kbd>120</kbd> then <kbd>PLU</kbd>.', target: '#lesson-screen-lpos', on: e => lineOf(e, l => l.plu === '120'), show: ['#lesson-screen-lpos', 'key:1', 'key:2', 'key:0', 'key:PLU'], tick: 'The new item rings at $1.25.' }
+        ],
+        solo: { goal: 'Create PLU 121, LIP BALM, $2.49, send it, and ring it on the lane.', setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ removePlus: ['121'] }); saveState(); },
+          steps: [ { text: 'PLU 121 created', on: e => e.type === 'plu_posted' && e.isNew && e.plu === '121' }, { text: 'Sent to the lane', on: e => e.type === 'deploy_applied' && e.plus.includes('121') }, { text: 'Rung on L-POS', on: e => lineOf(e, l => l.plu === '121') } ] },
+        debrief: { did: ['Created an item in L-BOSS and sent it to the lane.'], matters: 'If a new item scans as "not found" on the lane, check first that it was sent.', mistake: 'Creating the item and telling the store it is done before ringing it on a lane.' }
+      },
+      {
+        id: '3.3', title: 'Add a cashier', minutes: 6, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
+        why: 'Cashiers (operators) are records in L-BOSS too. They travel to the lane the same way as items.',
+        setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['8'] }); saveState(); },
+        steps: [
+          { text: 'In L-BOSS <strong>Maintenance</strong>, open the <strong>Register &gt; Operators</strong> tab.', target: '[data-maint="ops"]', on: e => e.type === 'maint_tab' && e.tab === 'ops', tick: 'The list shows the cashiers this store has.' },
+          { text: 'Add cashier <strong>8</strong>, name <strong>JORDAN</strong>, no password, level <strong>2</strong>. Click <strong>+ Add Operator &amp; Post</strong>.', target: '#lb-op-add', on: e => e.type === 'plu_posted' && e.op === '8', show: ['fill:#new-op-id=8', 'fill:#new-op-name=JORDAN', 'fill:#new-op-lvl=2', '#lb-op-add'], hint: 'Fill the boxes under the table: Op # 8, Name JORDAN, leave Password empty, Level 2.', tick: 'Posted in the office.' },
+          { text: 'Send it: click <strong>📡 Send to register</strong> on this tab.', target: '#lb-sat-ops', on: e => e.type === 'deploy_applied' && (e.ops || []).includes('8'), tick: 'Lane 001 now has cashier 8.' },
+          { text: 'Switch to <strong>L-POS</strong> and sign on as the new cashier: <kbd>8</kbd> then <kbd>Cshr ID #</kbd>.', target: '#lesson-screen-lpos', on: e => e.type === 'signin' && e.id === '8', show: ['#lesson-screen-lpos', 'key:8', 'key:Cshr ID #'], tick: 'JORDAN is signed on.' }
+        ],
+        solo: { goal: 'Add cashier 9, SAM, level 2, send it, and sign SAM on at the lane.', setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); saveState(); },
+          steps: [ { text: 'Cashier 9 posted', on: e => e.type === 'plu_posted' && e.op === '9' }, { text: 'Sent to the lane', on: e => e.type === 'deploy_applied' && (e.ops || []).includes('9') }, { text: 'SAM signed on at L-POS', on: e => e.type === 'signin' && e.id === '9' } ] },
+        debrief: { did: ['Added a cashier in L-BOSS, sent it, and signed on with it at the lane.'], matters: 'A new cashier who gets "Unknown Operator" usually means the record was never sent. Ticket T4 is exactly that.', mistake: 'Giving the cashier a password and forgetting to tell them what it is.' }
+      },
+      {
+        id: '3.4', title: 'Promotions and Deploy all changes', minutes: 7, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
+        why: 'Price batches (promotions) do not go with Satellite. They reach the lanes only with Events/Tasks → Deploy all changes (DG §5.4).',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['1'], batches: true }); saveState(); },
+        steps: [
+          { text: 'Open <strong>Price Batches / Mix</strong> in the L-BOSS menu.', target: '[data-lboss="batches"]', on: e => e.type === 'lboss_screen' && e.sub === 'batches', tick: 'Oreo already has a flyer batch at $2.49.' },
+          { text: 'Create a batch on PLU <strong>1</strong> at <strong>1.99</strong>: type a name, check PLU 1 and price 1.99, click <strong>+ Create</strong>.', target: '#bat-name', on: e => e.type === 'plu_posted' && e.batch && e.plu === '1' && (state.lbossDb.plus.find(p => p.plu === '1') || {}).salePrice === 1.99, show: ['fill:#bat-name=LESSON PROMO', 'fill:#bat-plu=1', 'fill:#bat-price=1.99', '[onclick="addPriceBatch()"]'], hint: 'The PLU and price boxes are pre-filled with 1 and 1.99. Two batches now overlap: L-BOSS picks the lowest price.', tick: 'Best price chosen: $1.99. It is waiting for Deploy all changes.' },
+          { text: 'Try the quick way: open <strong>Maintenance</strong> and click <strong>📡 Satellite</strong>. Read the message, then close it.', target: '[data-lboss="maint"]', on: e => e.type === 'lboss_action' && e.action === 'deploySingleSatellite', show: ['[data-lboss="maint"]', '#lb-sat'], tick: 'Satellite only sends posted items, cashiers and accounts. Batches need the full deploy.' },
+          { text: 'Open <strong>Tasks / Deploy</strong> and click <strong>Execute</strong> on <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], tick: 'Everything was sent: items, cashiers, accounts and the promotion.' },
+          { text: 'On <strong>L-POS</strong>, ring PLU <strong>1</strong>. It should ring at $1.99.', target: '#lesson-screen-lpos', on: e => lineOf(e, l => l.plu === '1' && Math.abs(l.unitPrice - 1.99) < 0.001), show: ['#lesson-screen-lpos', 'key:1', 'key:PLU'], tick: 'The promotion is live on the lane.' }
+        ],
+        solo: { goal: 'Put PLU 2 (rice) on promotion at $2.29, get it to the lane, and ring it.', setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'], batches: true }); saveState(); },
+          steps: [ { text: 'Batch on PLU 2 at $2.29', on: e => e.type === 'plu_posted' && e.batch && e.plu === '2' && (state.lbossDb.plus.find(p => p.plu === '2') || {}).salePrice === 2.29 },
+            { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all' },
+            { text: 'PLU 2 rings at $2.29', on: e => lineOf(e, l => l.plu === '2' && Math.abs(l.unitPrice - 2.29) < 0.001) } ] },
+        debrief: { did: ['Created an overlapping promotion, saw that Satellite does not send it, and used Deploy all changes.'], matters: 'Satellite: posted items, cashiers and accounts. Deploy all changes: everything, including promotions and PosSetup.', mistake: 'Pressing Satellite for a promotion and telling the store it is live.' }
+      },
+      {
+        id: 'T3', title: 'Lane rings the old price', minutes: 7, kind: 'ticket', views: ['lpos', 'lboss'],
+        ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'We changed the price of the salad dressing this morning. The shelf tag says $2.99, but Lane 1 still rings $3.49.' },
+        why: 'Find out why the lane has a different price from the office, fix it, and prove it.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['4'] }); const p = state.lbossDb.plus.find(x => x.plu === '4'); p.price = 2.99; state.pendingDeployItems = ['4']; saveState(); renderStoreBar(); },
+        solo: { goal: 'Make Lane 1 ring the new price for PLU 4.', steps: [
+          { text: 'See what the lane rings now (Price Check PLU 4)', on: e => e.type === 'price_check' && e.plu === '4', hint: 'On L-POS: type <kbd>4</kbd>, press <kbd>Price Check</kbd>.' },
+          { text: 'Check the price in the office (open PLU 4 in L-BOSS)', on: e => e.type === 'plu_opened' && e.plu === '4', hint: 'L-BOSS → Maintenance → PLU → click 4 in the list.' },
+          { text: 'Get the change to the lane', on: e => e.type === 'deploy_applied' && e.plus.includes('4'), hint: 'The Satellite button is green: a posted change is waiting. Click it.' },
+          { text: 'Prove it: Price Check on the lane shows $2.99', on: e => e.type === 'price_check' && e.plu === '4' && Math.abs((findPlu('4') || {}).price - 2.99) < 0.001 }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The new price was posted in L-BOSS but never sent to the lane.', ok: true, why: 'Right. Post Changes saves it in the office; Send to register (Satellite) or Deploy all changes takes it to the lane.' },
+          { t: 'The lane was offline.', ok: false, why: 'The lane was reachable: the change went through as soon as it was sent.' },
+          { t: 'The shelf tag was wrong.', ok: false, why: 'The office had $2.99, the same as the tag. Only the lane was behind.' } ] } ],
+        debrief: { did: ['Compared lane and office prices, sent the waiting change, and checked it.'], matters: 'Lane and office disagree → look for a change that was posted but not sent.', mistake: 'Fixing it with [Price Modify] on the lane: that changes one sale, not the item.', real: 'Real L-BOSS shows the Send to register icon in green while posted changes are waiting (DG §5.1).' }
+      },
+      {
+        id: 'T4', title: 'New cashier cannot sign on', minutes: 6, kind: 'ticket', views: ['lpos', 'lboss'],
+        ticket: { from: 'Assistant manager, by phone', priority: 'High', text: 'We set up our new cashier Jordan (number 8) in the office yesterday. At the lane it says "Unknown Operator".' },
+        why: 'A new cashier exists in one place but not the other. Find it and fix it.',
+        setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['8'] }); state.lbossDb.ops.push({ id: '8', name: 'JORDAN', printName: 'JORDAN', pass: '', level: 2, target: 'PAL' }); state.pendingOps = ['8']; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get cashier 8 signed on at Lane 1.', steps: [
+          { text: 'See the error at the lane (try 8 → Cshr ID #)', on: e => e.type === 'key' && e.label === 'Cshr ID #', hint: 'On L-POS: type <kbd>8</kbd>, press <kbd>Cshr ID #</kbd>.' },
+          { text: 'Find cashier 8 in L-BOSS', on: e => e.type === 'maint_tab' && e.tab === 'ops', hint: 'L-BOSS → Maintenance → <strong>Register &gt; Operators</strong>.' },
+          { text: 'Send the cashier to the lane', on: e => e.type === 'deploy_applied' && (e.ops || []).includes('8'), hint: 'The <strong>Send to register</strong> button on the Operators tab.' },
+          { text: 'Sign cashier 8 on at the lane', on: e => e.type === 'signin' && e.id === '8' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'Cashier 8 was added in L-BOSS but never sent to the lane.', ok: true, why: 'Right. Cashiers travel to the lane like items: post, then send.' },
+          { t: 'The cashier typed the wrong number.', ok: false, why: '8 was right. The lane simply did not have that cashier yet.' },
+          { t: 'Cashier 8 needs a higher security level.', ok: false, why: 'Level 2 is a normal cashier. "Unknown Operator" means the lane has no record at all.' } ] } ],
+        debrief: { did: ['Found the cashier waiting in L-BOSS, sent it, and signed on.'], matters: 'Items, cashiers and accounts all need sending after they are posted.', mistake: 'Adding the cashier again: the record was there, it just had not been sent.', real: 'Same green Send to register icon as T3.' }
+      },
+      {
+        id: 'T5', title: 'Price change while the lane was down', minutes: 8, kind: 'ticket', views: ['lboss', 'lpos'],
+        ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'We sent new rice prices yesterday while Lane 1 had a network problem. It still rings $2.79 instead of $2.49.' },
+        why: 'The change left the office but never arrived. Find where it is waiting.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.49; state.networkDown = true; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get the new rice price onto Lane 1.', steps: [
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look at the Local Outbox.' },
+          { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
+          { text: 'Get the waiting change delivered', done: () => !state.networkDown && state.localOutbox.length === 0 && Math.abs(((state.posDb.plus.find(p => p.plu === '2')) || {}).price - 2.49) < 0.001, hint: 'Polling delivers the Local Outbox on its next cycle. <strong>Communicate Now</strong> in L-BOSS Polling does it at once.' },
+          { text: 'Prove it: Price Check PLU 2 on the lane shows $2.49', on: e => e.type === 'price_check' && e.plu === '2' && Math.abs((findPlu('2') || {}).price - 2.49) < 0.001 }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The change was sent while the lane was unreachable, so it waited in the L-BOSS Local Outbox.', ok: true, why: 'Right. L-BOSS keeps changes it cannot deliver in its Local Outbox and sends them when polling reaches the lane again.' },
+          { t: 'The change was never posted.', ok: false, why: 'It was posted and sent. It was stuck on the office side, in the Local Outbox.' },
+          { t: 'The change was lost and has to be typed again.', ok: false, why: 'Nothing is lost: it waits in the Local Outbox. Typing it again would only add another copy.' } ] } ],
+        debrief: { did: ['Found the change in the Local Outbox, restored the link, and checked the lane price.'], matters: 'T1 was sales stuck on the lane; T5 is changes stuck in the office. Same cause, opposite direction.', mistake: 'Re-entering the price instead of finding the waiting file.', real: 'View Log → Status lists files waiting in the Local Outbox (PG §13.1.1).' }
+      }
+    ]
+  },
   { id: 'M4', num: 4, title: 'End of day', blurb: 'Cashier reports, pick-up and media declaration, L-BOSS reports.', soon: 'Phase 3', missions: [] },
   { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },
   { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },

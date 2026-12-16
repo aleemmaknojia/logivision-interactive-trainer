@@ -190,6 +190,21 @@ function resetStoreQueues() {
   state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
   state.urgentMsgs = []; state.demoMode = false; state.demoSalesTotal = 0;
 }
+// Module 3 lessons edit the item file, so each attempt starts from known demo data: office and lane agree,
+// lesson-made records are gone, and only the starting flyer batch is left on PLU 1.
+function lessonResetItems(opts) {
+  opts = opts || {};
+  const base = createInitialState().lbossDb;
+  const both = [state.lbossDb, state.posDb];
+  (opts.plus || []).forEach(id => {
+    const orig = base.plus.find(p => p.plu === id); if (!orig) return;
+    both.forEach(db => { const i = db.plus.findIndex(p => p.plu === id); if (i >= 0) db.plus[i] = clone(orig); else db.plus.push(clone(orig)); });
+  });
+  (opts.removePlus || []).forEach(id => both.forEach(db => { db.plus = db.plus.filter(p => p.plu !== id); }));
+  (opts.removeOps || []).forEach(id => both.forEach(db => { db.ops = db.ops.filter(o => o.id !== id); }));
+  if (opts.batches) state.lbossDb.batches = clone(base.batches);
+  currentLbossSub = 'maint'; currentMaintTab = opts.tab || 'plu';
+}
 // Sales the lane wrote to its Outbox before the learner arrived (made-up demo items only).
 function seedLaneSales(n, offline) {
   const picks = [['1', 2], ['10', 1], ['4', 1], ['5', 3]];
