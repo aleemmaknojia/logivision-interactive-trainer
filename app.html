@@ -1327,6 +1327,15 @@
     .sb-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
     .sb-chip:disabled { opacity: .55; cursor: not-allowed; }
 
+    /* Program tabs: one program at a time at full size (plan §5.4). */
+    .store-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border-strong); margin: 4px 0 12px; }
+    .store-tab { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-bottom: none; border-radius: 10px 10px 0 0; padding: 9px 18px; margin-bottom: -2px; color: var(--text-2); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .store-tab:hover { color: var(--text); border-color: var(--border-strong); }
+    .store-tab.on { background: var(--surface); color: var(--text); border-color: var(--border-strong); border-top: 3px solid var(--accent); border-bottom: 2px solid var(--surface); font-weight: 800; }
+    .store-tab .st-ic { color: var(--accent); }
+    .store-tab .st-sub { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .store-tab.lesson-spot { outline: 3px solid var(--accent); outline-offset: 2px; }
+
     /* ================== STORE CATALOG WIZARD (TRAINER AID) ================== */
     .wz-card-frame { border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; max-width: 1040px; max-height: calc(100vh - 130px); }
     .wz-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
@@ -1678,23 +1687,9 @@
     .ch-tip { fill: #4c3bb5; font-size: 10.5px; font-weight: 700; text-anchor: middle; }
     .points-cap { font-size: 11px; color: rgba(255, 255, 255, 0.75); text-align: right; margin-top: 2px; }
 
-    /* ---------- The real LogiVision screens keep their previous look ---------- */
-    #view-lpos, #view-lboss, #view-tools {
-      --bg: #0b1120; --sidebar: #0f172a; --surface: #131c31; --surface-2: #19243d; --surface-3: #1e293b;
-      --border: rgba(148, 163, 184, 0.16); --border-strong: rgba(148, 163, 184, 0.28);
-      --text: #f1f5f9; --text-2: #cbd5e1; --muted: #94a3b8;
-      --accent: #3b82f6; --accent-hover: #2563eb; --accent-soft: rgba(59, 130, 246, 0.14);
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25); --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
-      --radius: 12px; --radius-sm: 8px;
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-      color: var(--text);
-    }
-    body.light-theme #view-lpos, body.light-theme #view-lboss, body.light-theme #view-tools {
-      --bg: #f3f6fb; --sidebar: #ffffff; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #f1f5f9;
-      --border: #e2e8f0; --border-strong: #cbd5e1; --text: #0f172a; --text-2: #334155; --muted: #64748b;
-      --accent: #2563eb; --accent-hover: #1d4ed8; --accent-soft: rgba(37, 99, 235, 0.09);
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06); --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
-    }
+    /* The trainer cards around the real screens (scanner bar, receipt panel, captions) use the app's own colours.
+       The real L-POS and L-BOSS screens set their own colours, so they keep their look. */
+    #view-lpos, #view-lboss, #view-tools { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; color: var(--text); }
 
     /* Progress page (P3.6) */
     #progress-page { display: flex; flex-direction: column; gap: 12px; }
@@ -2011,6 +2006,7 @@
         <div class="view-container">
           <div id="preview-bar" class="preview-bar hidden" role="status"></div>
           <div id="store-bar" class="store-bar hidden" role="region" aria-label="Trainer view of the store"></div>
+          <div id="store-tabs" class="store-tabs hidden" role="tablist" aria-label="Store programs"></div>
 
           <!-- VIEW 0: HOME (dashboard: next step, modules, practice areas, activity) -->
           <section id="view-home" class="view-section">
@@ -2784,7 +2780,7 @@
       closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
     };
     function resetStoreData() {
-      const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags, catalogOn: state.catalogOn, catalogRef: state.catalogRef, classOwner: state.classOwner, classDirty: state.classDirty, classPending: state.classPending };
+      const keep = { learner: state.learner, learning: state.learning, missionsDone: state.missionsDone, tourDone: state.tourDone, taxProvince: state.taxProvince, flags: state.flags, catalogOn: state.catalogOn, catalogRef: state.catalogRef, classOwner: state.classOwner, registerModes: state.registerModes, classDirty: state.classDirty, classPending: state.classPending };
       state = createInitialState(); Object.assign(state, keep);
       pos.receipt = []; pos.buffer = ''; pos.cashier = null; pos.customer = null; pos.heldSales = []; pos.holdSeq = 1; pos.drawerMode = null; pos.mode = null; pos.screen = 'main';
       saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
@@ -3519,7 +3515,7 @@
     // Global keyboard + USB HID Barcode Scanner Wedge capture on L-POS
     let wedgeBuf = '', wedgeLastTs = 0;
     document.addEventListener('keydown', (e) => {
-      if (document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
+      if (currentView !== 'lpos' || document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
       if (!state.lane.posRunning) return;
       if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
@@ -3567,7 +3563,7 @@
     window.openOptionMenu = function() {
       if (!requireCashier()) return;
       openModal('Option Menu', `<div style="display:flex; flex-direction:column; gap:8px;">
-        <button class="lv-btn" onclick="openLaneReports('menu')" style="justify-content:flex-start;">Reports <span class="tv-user" style="margin-left:auto;">Ctrl-F5</span></button>
+        <button class="lv-btn" id="opt-reports" onclick="openLaneReports('menu')" style="justify-content:flex-start;">Reports <span class="tv-user" style="margin-left:auto;">Ctrl-F5</span></button>
         <button class="lv-btn" onclick="closeModal(); toggleTrainingMode()" style="justify-content:flex-start;">Training mode on / off <span class="tv-user" style="margin-left:auto;">Ctrl-T</span></button>
         <button class="lv-btn" onclick="posAlert('Price Verify', 'Use [Price Check]: type the PLU, then press the key.')" style="justify-content:flex-start;">Price Verify</button>
         <button class="lv-btn" onclick="posAlert('Cleanup', 'Cleanup is a store-manager task on the real lane; it is not part of this trainer.')" style="justify-content:flex-start;">Cleanup</button>
@@ -4561,7 +4557,7 @@
             steps: [
               { text: 'On L-POS, ring PLU 15 (type <kbd>15</kbd>, press <kbd>PLU</kbd>).', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '15'), show: ['key:1', 'key:5', 'key:PLU'] },
               { text: 'Press <kbd>Sub Total</kbd>, then <kbd>Cash</kbd> to pay the exact amount.', target: 'key:Sub Total', on: e => e.type === 'sale_complete', allow: ['Cash'], show: ['key:Sub Total', 'key:Cash'], tick: 'Sale written to the lane Outbox. L-BOSS collects it within a second.' },
-              { text: 'Close the receipt and switch to <strong>L-BOSS</strong> with the screen button in this panel.', target: '#lesson-screen-lboss', on: e => e.type === 'view' && e.name === 'lboss', tick: 'This is the back office. In this lesson you can look but not change.' },
+              { text: 'Close the receipt and switch to <strong>L-BOSS</strong> with its tab above the register.', target: '#lesson-screen-lboss', on: e => e.type === 'view' && e.name === 'lboss', tick: 'This is the back office. In this lesson you can look but not change.' },
               { text: 'Click <strong>View Journal (EJ)</strong> in the L-BOSS menu.', target: '[data-lboss="ej"]', on: e => e.type === 'lboss_screen' && e.sub === 'ej', tick: 'The Journal lists every collected sale, newest first.' },
               { text: 'Find your sale at the top. Check its invoice number and total match the receipt you saw. Then click <strong>I found it</strong>.', target: '#lesson-confirm', on: e => e.type === 'lesson_confirm', confirm: 'I found it' }
             ],
@@ -4821,7 +4817,7 @@
             steps: [
               { text: 'First a sale to report on: ring PLU <strong>1</strong>, then <strong>[Sub Total]</strong> and <strong>[Cash]</strong> with nothing typed.', target: 'key:PLU', allow: ['Sub Total', 'Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && !e.training, show: ['key:1', 'key:PLU', 'key:Sub Total', 'key:Cash'] },
               { text: 'Press <strong>[Option Menu]</strong>.', target: 'key:Option Menu', on: e => e.type === 'key' && e.label === 'Option Menu' },
-              { text: 'Choose <strong>Reports</strong>, then <strong>Cashier report: current cashier, today</strong>.', target: '#rep-cashier', on: e => e.type === 'lane_report' && e.kind === 'cashier', hint: 'Reports opens a short list; the cashier report is the first line.', tick: 'Read it: the sale, the cash it brought in, and the cash the drawer should hold. Close it when you are done.' },
+              { text: 'Choose <strong>Reports</strong>, then <strong>Cashier report: current cashier, today</strong>.', target: '#rep-cashier', on: e => e.type === 'lane_report' && e.kind === 'cashier', show: ['#opt-reports', '#rep-cashier'], hint: 'Reports opens a short list; the cashier report is the first line.', tick: 'Read it: the sale, the cash it brought in, and the cash the drawer should hold. Close it when you are done.' },
               { text: 'The shortcut: close the report, then press <kbd>Alt</kbd>+<kbd>F2</kbd> on your keyboard.', target: '#lesson-screen-lpos', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.via === 'keyboard', hint: 'Hold Alt and press F2 while L-POS is on screen. <kbd>Ctrl</kbd>+<kbd>F5</kbd> opens the Reports list.', tick: 'Same report, two keys.' }
             ],
             solo: { goal: 'Ring one sale paid by MC/Visa, then print the terminal report for Lane 001.', setup: () => presetStore({ signedIn: true }),
@@ -4837,7 +4833,7 @@
             why: 'Extra cash goes to the office as a pick-up during the day. At close, the cashier counts the drawer and the office enters the count in L-BOSS: Entry → Pick-up / Media Declaration (DG §5.3). L-BOSS shows over or short.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.drawerTotals = { Cash: 412.35, Check: 0, 'MC/Visa': 58.20, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = null; state.declarations = []; currentEntryTab = 'inv'; saveState(); renderLposAll(); renderStoreBar(); },
             steps: [
-              { text: 'The drawer is full. On L-POS, pick up <strong>$300</strong> cash: type <kbd>300</kbd>, open <strong>[Tender Menu]</strong>, press <strong>[Pickup]</strong>, then <strong>[Cash]</strong>, then <strong>[Pickup]</strong> again.', target: 'key:Pickup', allow: ['Tender Menu', 'Cash'], on: e => e.type === 'drawer_op' && e.kind === 'pickup', show: ['key:3', 'key:0', 'key:0', 'key:Tender Menu', 'key:Pickup'], hint: 'Amount first, then the key, as in lesson 2.5.', tick: '$300 cash went to the office. The drawer should now hold $112.35.' },
+              { text: 'The drawer is full. On L-POS, pick up <strong>$300</strong> cash: type <kbd>300</kbd>, open <strong>[Tender Menu]</strong>, press <strong>[Pickup]</strong>, then <strong>[Cash]</strong>, then <strong>[Pickup]</strong> again.', target: 'key:Pickup', allow: ['Tender Menu', 'Cash'], on: e => e.type === 'drawer_op' && e.kind === 'pickup', show: ['key:3', 'key:0', 'key:0', 'key:Tender Menu', 'key:Pickup', 'key:Cash', 'key:Pickup'], hint: 'Amount first, then the key, as in lesson 2.5.', tick: '$300 cash went to the office. The drawer should now hold $112.35.' },
               { text: 'L-BOSS only knows the drawer totals polling has collected. In L-BOSS open <strong>File: View Polling Status</strong> and click <strong>Communicate Now</strong>.', target: '#lb-polling-menu', on: e => e.type === 'drawer_collected', show: ['#lb-polling-menu', '#lb-comm-now'], tick: 'Drawer totals collected from Lane 001.' },
               { text: 'Open <strong>Entry</strong>, then the <strong>Pick-up / Media Declaration</strong> tab.', target: '[data-lboss="entry"]', on: e => e.type === 'entry_tab' && e.tab === 'decl', show: ['[data-lboss="entry"]', '#lb-entry-decl'] },
               { text: 'The cashier counted <strong>$112.35</strong> in cash. Type it in the Cash <strong>Counted</strong> box and click <strong>Post Declaration</strong>.', target: '#decl-Cash', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 112.35) < 0.005, show: ['fill:#decl-Cash=112.35', '#lb-decl-post'], hint: 'Leave MC/Visa empty: it matches the lane.', tick: 'Balanced: the count matches the lane.' }
@@ -5293,6 +5289,7 @@
       L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
       document.body.classList.remove('lesson-active', 'aids-hidden');
       setReadOnlyBanner(false);
+      if (typeof renderStoreTabs === 'function') renderStoreTabs();
       if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
       if (!silent) { switchView('learn'); }
     }
@@ -5432,7 +5429,6 @@
       const st = currentStep(); if (!st) return;
       const seq = L.lesson.keyboardOnly ? [] : (st.show || (st.target ? [st.target] : []));
       if (!seq.length) { L.help = true; L.hintLevel = 1; showHint(false); return; }
-      if (!document.getElementById('sim-modal').classList.contains('hidden')) closeModal();
       showing = true; L.help = true; L.hintLevel = 2;
       L.feedback = '👀 Watch the pointer. The lesson is marked "with help"; you can earn the star by redoing it later.'; renderRail();
       const ghost = document.getElementById('ghost-cursor');
@@ -5443,13 +5439,15 @@
           // 'fill:#field=value' types into a form field (L-BOSS steps); anything else is clicked.
           const fill = sel.startsWith('fill:') ? sel.slice(5).match(/^([^=]+)=(.*)$/) : null;
           const el = resolveTarget(fill ? fill[1] : sel); if (!el) continue;
+          // A step can happen inside a dialog (Option Menu → Reports); any other dialog is closed first.
+          const modal = document.getElementById('sim-modal'); if (!modal.classList.contains('hidden') && !modal.contains(el)) closeModal();
           el.scrollIntoView({ block: 'nearest' });
           const r = el.getBoundingClientRect();
           ghost.classList.remove('hidden');
           ghost.style.left = (r.left + r.width / 2) + 'px'; ghost.style.top = (r.top + r.height / 2) + 'px';
           await sleep(reduce ? 150 : 650);
           ghost.classList.add('ghost-press');
-          if (fill) { el.focus(); el.value = fill[2]; el.dispatchEvent(new Event('input', { bubbles: true })); } else el.click();
+          if (fill) { el.focus(); el.value = fill[2]; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } else el.click();
           await sleep(250); ghost.classList.remove('ghost-press');
           await sleep(reduce ? 100 : 300);
         }
@@ -5536,7 +5534,7 @@
       const pos_ = mLessons.indexOf(lesson);
       const dots = mLessons.map(l => `<span class="rail-dot ${lessonMark(l.id).cls}${l === lesson ? ' current' : ''}" title="${escHtml(l.id + ' ' + l.title)}"></span>`).join('');
       let body = '';
-      const screens = (lesson.views || []).length > 1 ? `<div class="rail-screens" role="group" aria-label="Screens">${lesson.views.map(v => `<button class="lv-btn lv-btn-sm ${currentView === v ? 'lv-btn-primary' : ''}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')">${v === 'lpos' ? 'L-POS register' : v === 'lboss' ? 'L-BOSS back office' : v === 'tools' ? 'PosSetup & Tools' : escHtml(v)}</button>`).join('')}</div>` : '';
+      const screens = '';   // the program tabs above the store replace the old rail screen buttons
       const fb = L.feedback ? `<div class="rail-feedback" role="status" aria-live="polite">${L.feedback}</div>` : `<div class="rail-feedback empty" role="status" aria-live="polite"></div>`;
 
       const t = lesson.ticket;
@@ -5561,7 +5559,7 @@
         body = `<div class="rail-phase solo">New ticket</div>${ticketCard}
           <p class="rail-why">${escHtml(lesson.why)}</p>
           <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${hiddenGoals ? '<em>Hidden goal</em>' : s.text}</span></li>`).join('')}</ul>
-          <p class="rail-why" style="font-size:12px;">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store bar is off too: use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
+          <p class="rail-why" style="font-size:12px;">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store chips are off too (the ⚙ Trainer switches stay): use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
           <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Take the ticket</button></div>`;
       } else if (L.phase === 'solo' && t) {
         body = `<div class="rail-phase solo">${isCheck() ? 'Module check · practical' : 'Working the ticket'}</div>${ticketCard}
@@ -5834,7 +5832,7 @@
     function renderStoreBar() {
       const bar = document.getElementById('store-bar'); if (!bar) return;
       const show = STORE_BAR_VIEWS.includes(currentView) && state.storeBarOn !== false;
-      bar.classList.toggle('hidden', !show); if (!show) return;
+      bar.classList.toggle('hidden', !show); renderStoreTabs(); if (!show) return;
       const c = storeCounts(), up = laneReachable(), run = state.lane.posRunning;
       const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok">✓ Online</span>`;
       const toLane = c.localOutbox + c.laneInbox;
@@ -5852,6 +5850,20 @@
         <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
         <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
     }
+    // ---------- Program tabs (plan §5.4, switcher layout) ----------
+    // One program at a time at full size, with tabs to switch, in lessons and tickets that use both L-POS and L-BOSS.
+    // The tabs are the lesson's screens (ids lesson-screen-*, which lesson steps point at).
+    const STORE_TAB_LABEL = { lpos: ['▣', 'L-POS register', 'Lane 001'], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
+    function renderStoreTabs() {
+      const el = document.getElementById('store-tabs'); if (!el) return;
+      // Only in a lesson or ticket that uses both L-POS and L-BOSS; elsewhere the sidebar does the switching.
+      const views = L ? (L.lesson.views || []).filter(v => STORE_TAB_LABEL[v]) : [];
+      const show = STORE_BAR_VIEWS.includes(currentView) && views.includes('lpos') && views.includes('lboss');
+      el.classList.toggle('hidden', !show); if (!show) return;
+      el.innerHTML = views.map(v => { const [ic, name, sub] = STORE_TAB_LABEL[v], on = v === currentView;
+        return `<button class="store-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')"><span class="st-ic" aria-hidden="true">${ic}</span>${name}${sub ? `<span class="st-sub">${sub}</span>` : ''}</button>`; }).join('');
+    }
+
     window.openStoreStatus = function() { switchView('lboss'); lbossSub('viewlog'); setViewLogTab('S'); };
     window.openStorePending = function() { switchView('lboss'); lbossSub(state.pendingBatchPlus.length || state.pendingPosSetupDeploy ? 'tasks' : 'maint'); };
 

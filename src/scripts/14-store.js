@@ -130,7 +130,7 @@ const STORE_BAR_VIEWS = ['lpos', 'lboss', 'tools'];
 function renderStoreBar() {
   const bar = document.getElementById('store-bar'); if (!bar) return;
   const show = STORE_BAR_VIEWS.includes(currentView) && state.storeBarOn !== false;
-  bar.classList.toggle('hidden', !show); if (!show) return;
+  bar.classList.toggle('hidden', !show); renderStoreTabs(); if (!show) return;
   const c = storeCounts(), up = laneReachable(), run = state.lane.posRunning;
   const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok">✓ Online</span>`;
   const toLane = c.localOutbox + c.laneInbox;
@@ -148,6 +148,20 @@ function renderStoreBar() {
     <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
     <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
 }
+// ---------- Program tabs (plan §5.4, switcher layout) ----------
+// One program at a time at full size, with tabs to switch, in lessons and tickets that use both L-POS and L-BOSS.
+// The tabs are the lesson's screens (ids lesson-screen-*, which lesson steps point at).
+const STORE_TAB_LABEL = { lpos: ['▣', 'L-POS register', 'Lane 001'], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
+function renderStoreTabs() {
+  const el = document.getElementById('store-tabs'); if (!el) return;
+  // Only in a lesson or ticket that uses both L-POS and L-BOSS; elsewhere the sidebar does the switching.
+  const views = L ? (L.lesson.views || []).filter(v => STORE_TAB_LABEL[v]) : [];
+  const show = STORE_BAR_VIEWS.includes(currentView) && views.includes('lpos') && views.includes('lboss');
+  el.classList.toggle('hidden', !show); if (!show) return;
+  el.innerHTML = views.map(v => { const [ic, name, sub] = STORE_TAB_LABEL[v], on = v === currentView;
+    return `<button class="store-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')"><span class="st-ic" aria-hidden="true">${ic}</span>${name}${sub ? `<span class="st-sub">${sub}</span>` : ''}</button>`; }).join('');
+}
+
 window.openStoreStatus = function() { switchView('lboss'); lbossSub('viewlog'); setViewLogTab('S'); };
 window.openStorePending = function() { switchView('lboss'); lbossSub(state.pendingBatchPlus.length || state.pendingPosSetupDeploy ? 'tasks' : 'maint'); };
 

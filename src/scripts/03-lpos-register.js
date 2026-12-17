@@ -652,7 +652,7 @@ function openPosMenuModal() { openModal('L-POS Top Bar Menu', `<div style="margi
 // Global keyboard + USB HID Barcode Scanner Wedge capture on L-POS
 let wedgeBuf = '', wedgeLastTs = 0;
 document.addEventListener('keydown', (e) => {
-  if (document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
+  if (currentView !== 'lpos' || document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
   if (!state.lane.posRunning) return;
   if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
@@ -700,7 +700,7 @@ const DRAWER_FLOAT = 200;
 window.openOptionMenu = function() {
   if (!requireCashier()) return;
   openModal('Option Menu', `<div style="display:flex; flex-direction:column; gap:8px;">
-    <button class="lv-btn" onclick="openLaneReports('menu')" style="justify-content:flex-start;">Reports <span class="tv-user" style="margin-left:auto;">Ctrl-F5</span></button>
+    <button class="lv-btn" id="opt-reports" onclick="openLaneReports('menu')" style="justify-content:flex-start;">Reports <span class="tv-user" style="margin-left:auto;">Ctrl-F5</span></button>
     <button class="lv-btn" onclick="closeModal(); toggleTrainingMode()" style="justify-content:flex-start;">Training mode on / off <span class="tv-user" style="margin-left:auto;">Ctrl-T</span></button>
     <button class="lv-btn" onclick="posAlert('Price Verify', 'Use [Price Check]: type the PLU, then press the key.')" style="justify-content:flex-start;">Price Verify</button>
     <button class="lv-btn" onclick="posAlert('Cleanup', 'Cleanup is a store-manager task on the real lane; it is not part of this trainer.')" style="justify-content:flex-start;">Cleanup</button>

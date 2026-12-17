@@ -210,23 +210,9 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .ch-tip { fill: #4c3bb5; font-size: 10.5px; font-weight: 700; text-anchor: middle; }
 .points-cap { font-size: 11px; color: rgba(255, 255, 255, 0.75); text-align: right; margin-top: 2px; }
 
-/* ---------- The real LogiVision screens keep their previous look ---------- */
-#view-lpos, #view-lboss, #view-tools {
-  --bg: #0b1120; --sidebar: #0f172a; --surface: #131c31; --surface-2: #19243d; --surface-3: #1e293b;
-  --border: rgba(148, 163, 184, 0.16); --border-strong: rgba(148, 163, 184, 0.28);
-  --text: #f1f5f9; --text-2: #cbd5e1; --muted: #94a3b8;
-  --accent: #3b82f6; --accent-hover: #2563eb; --accent-soft: rgba(59, 130, 246, 0.14);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25); --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
-  --radius: 12px; --radius-sm: 8px;
-  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-  color: var(--text);
-}
-body.light-theme #view-lpos, body.light-theme #view-lboss, body.light-theme #view-tools {
-  --bg: #f3f6fb; --sidebar: #ffffff; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #f1f5f9;
-  --border: #e2e8f0; --border-strong: #cbd5e1; --text: #0f172a; --text-2: #334155; --muted: #64748b;
-  --accent: #2563eb; --accent-hover: #1d4ed8; --accent-soft: rgba(37, 99, 235, 0.09);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06); --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
-}
+/* The trainer cards around the real screens (scanner bar, receipt panel, captions) use the app's own colours.
+   The real L-POS and L-BOSS screens set their own colours, so they keep their look. */
+#view-lpos, #view-lboss, #view-tools { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; color: var(--text); }
 
 /* Progress page (P3.6) */
 #progress-page { display: flex; flex-direction: column; gap: 12px; }

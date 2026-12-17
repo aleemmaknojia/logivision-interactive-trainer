@@ -109,6 +109,7 @@ function exitLessonMode(silent) {
   L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
   document.body.classList.remove('lesson-active', 'aids-hidden');
   setReadOnlyBanner(false);
+  if (typeof renderStoreTabs === 'function') renderStoreTabs();
   if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
   if (!silent) { switchView('learn'); }
 }
@@ -248,7 +249,6 @@ window.lessonShowMe = async function() {
   const st = currentStep(); if (!st) return;
   const seq = L.lesson.keyboardOnly ? [] : (st.show || (st.target ? [st.target] : []));
   if (!seq.length) { L.help = true; L.hintLevel = 1; showHint(false); return; }
-  if (!document.getElementById('sim-modal').classList.contains('hidden')) closeModal();
   showing = true; L.help = true; L.hintLevel = 2;
   L.feedback = '👀 Watch the pointer. The lesson is marked "with help"; you can earn the star by redoing it later.'; renderRail();
   const ghost = document.getElementById('ghost-cursor');
@@ -259,13 +259,15 @@ window.lessonShowMe = async function() {
       // 'fill:#field=value' types into a form field (L-BOSS steps); anything else is clicked.
       const fill = sel.startsWith('fill:') ? sel.slice(5).match(/^([^=]+)=(.*)$/) : null;
       const el = resolveTarget(fill ? fill[1] : sel); if (!el) continue;
+      // A step can happen inside a dialog (Option Menu → Reports); any other dialog is closed first.
+      const modal = document.getElementById('sim-modal'); if (!modal.classList.contains('hidden') && !modal.contains(el)) closeModal();
       el.scrollIntoView({ block: 'nearest' });
       const r = el.getBoundingClientRect();
       ghost.classList.remove('hidden');
       ghost.style.left = (r.left + r.width / 2) + 'px'; ghost.style.top = (r.top + r.height / 2) + 'px';
       await sleep(reduce ? 150 : 650);
       ghost.classList.add('ghost-press');
-      if (fill) { el.focus(); el.value = fill[2]; el.dispatchEvent(new Event('input', { bubbles: true })); } else el.click();
+      if (fill) { el.focus(); el.value = fill[2]; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } else el.click();
       await sleep(250); ghost.classList.remove('ghost-press');
       await sleep(reduce ? 100 : 300);
     }
@@ -352,7 +354,7 @@ function renderRail() {
   const pos_ = mLessons.indexOf(lesson);
   const dots = mLessons.map(l => `<span class="rail-dot ${lessonMark(l.id).cls}${l === lesson ? ' current' : ''}" title="${escHtml(l.id + ' ' + l.title)}"></span>`).join('');
   let body = '';
-  const screens = (lesson.views || []).length > 1 ? `<div class="rail-screens" role="group" aria-label="Screens">${lesson.views.map(v => `<button class="lv-btn lv-btn-sm ${currentView === v ? 'lv-btn-primary' : ''}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')">${v === 'lpos' ? 'L-POS register' : v === 'lboss' ? 'L-BOSS back office' : v === 'tools' ? 'PosSetup & Tools' : escHtml(v)}</button>`).join('')}</div>` : '';
+  const screens = '';   // the program tabs above the store replace the old rail screen buttons
   const fb = L.feedback ? `<div class="rail-feedback" role="status" aria-live="polite">${L.feedback}</div>` : `<div class="rail-feedback empty" role="status" aria-live="polite"></div>`;
 
   const t = lesson.ticket;
@@ -377,7 +379,7 @@ function renderRail() {
     body = `<div class="rail-phase solo">New ticket</div>${ticketCard}
       <p class="rail-why">${escHtml(lesson.why)}</p>
       <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${hiddenGoals ? '<em>Hidden goal</em>' : s.text}</span></li>`).join('')}</ul>
-      <p class="rail-why" style="font-size:12px;">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store bar is off too: use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
+      <p class="rail-why" style="font-size:12px;">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store chips are off too (the ⚙ Trainer switches stay): use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
       <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Take the ticket</button></div>`;
   } else if (L.phase === 'solo' && t) {
     body = `<div class="rail-phase solo">${isCheck() ? 'Module check · practical' : 'Working the ticket'}</div>${ticketCard}
