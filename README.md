@@ -101,7 +101,42 @@ The full build prints green "smoke test passed" and "Built LogiVisionServerSetup
 
 ## Working on two PCs
 
-The repo must be at `D:\logivision-interactive-trainer` on both PCs. `claude-chat/` holds a copy of the Claude Code chats and memory for this project.
-- Before you leave a PC: `.\claude-chat\sync-chat.ps1 -Save`, then commit and push.
-- On the other PC: `git pull`, then `.\claude-chat\sync-chat.ps1 -Restore`, then open the project in Claude, or run the `claude --resume <id>` line it prints.
+`claude-chat/` holds a copy of the Claude Code chats and memory for this project, so you can carry on with the same chat on another PC. The repo can be in any folder on either PC.
+
+**First time on a new PC**
+
+1. Install Git and Claude Code, and sign in to both.
+2. Clone the repo into any folder, for example:
+   ```powershell
+   git clone https://github.com/aleemmaknojia/logivision-interactive-trainer.git C:\Work\logivision-interactive-trainer
+   cd C:\Work\logivision-interactive-trainer
+   ```
+3. Put the chats where Claude looks for them:
+   ```powershell
+   .\claude-chat\sync-chat.ps1 -Restore
+   ```
+   If PowerShell refuses to run the script, run it as
+   `powershell -ExecutionPolicy Bypass -File .\claude-chat\sync-chat.ps1 -Restore`.
+4. Open that folder in the Claude app and pick the chat, or run the `claude --resume <id>` line the restore printed.
+
+**Every time you switch PCs**
+
+- Before you leave a PC:
+  ```powershell
+  .\claude-chat\sync-chat.ps1 -Save
+  git add -A
+  git commit -m "Save the Claude chats"
+  git push
+  ```
+- On the other PC:
+  ```powershell
+  git pull
+  .\claude-chat\sync-chat.ps1 -Restore
+  ```
+  Then open the chat again. A chat that is already open does not pick up the restored messages: close it and open it again.
+
+**Good to know**
+
 - Use one PC at a time. The chat files don't merge: if you chat on both PCs between syncs, the last save wins.
+- If the repo is in a different folder on each PC, `-Restore` changes the old folder path inside the chats to this PC's, so the chat's file links still work. `claude-chat/saved-from.txt` records which folder the last save came from.
+- `-Save` copies the chats as they are. To blank passwords or other secrets first, create `claude-chat/redact.txt` (never committed) with one secret per line.
