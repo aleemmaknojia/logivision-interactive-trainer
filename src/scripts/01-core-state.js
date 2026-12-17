@@ -201,6 +201,8 @@ function openModal(title, html) {
   if (m.classList.contains('hidden')) modalOpener = document.activeElement;
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').innerHTML = html;
+  // Dialogs opened from the L-POS, L-BOSS or PosSetup screens keep their size when the text size is larger.
+  m.classList.toggle('from-sim', typeof currentView !== 'undefined' && ['lpos', 'lboss', 'tools'].includes(currentView));
   m.classList.remove('hidden');
   setTimeout(() => {
     const body = document.getElementById('modal-body');

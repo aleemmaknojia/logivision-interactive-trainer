@@ -26,7 +26,7 @@ function renderMissionCard(m) {
   const [gv, gs] = m.go;
   const goCall = `jumpToMissionTarget('${gv}', ${gs ? `'${gs}'` : 'null'})`;
   return `<div class="mission-card ${ok ? 'done' : ''}">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+    <div class="lv-spread">
       <strong style="font-size:13px; color:${ok ? 'var(--ok)' : 'var(--text)'};">${m.title}</strong>
       <span class="badge ${ok ? 'badge-ok' : 'badge-blue'}">${ok ? '✓ Done' : '○ Pending'}</span>
     </div>

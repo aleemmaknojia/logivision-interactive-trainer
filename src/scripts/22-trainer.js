@@ -111,11 +111,11 @@ function renderClassPage() {
       <td class="num hide-sm">${i.t ? '★ ' + i.t.stars : ''}</td>
       <td><span class="tv-flags">${tvFlagsHtml(i)}</span></td></tr>`).join('');
     const calm = !stuck.length && !all.some(i => i.look.length) ? `<p class="tv-quiet">Everyone's on track. Nobody needs a look right now.</p>` : '';
-    body = `${calm}${list.length ? `<div style="overflow-x:auto;"><table class="tv-table ${clsLive.error ? 'tv-stale' : ''}"><caption class="sr-only">Students, those who need a look first</caption>
+    body = `${calm}${list.length ? `<div class="u-scroll-x"><table class="tv-table ${clsLive.error ? 'tv-stale' : ''}"><caption class="sr-only">Students, those who need a look first</caption>
       <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col" class="hide-sm">Current lesson</th><th scope="col">Progress</th><th scope="col" class="num hide-sm">Stars</th><th scope="col">Flags</th></tr></thead>
       <tbody>${rows}</tbody></table></div>` : '<p class="tv-quiet">Nobody matches this filter.</p>'}`;
   }
-  const strip = stuck.length ? `<div class="tv-card"><div class="tv-head"><h2>⚠ Stuck now <span class="tv-user">(${stuck.length})</span></h2><span class="tv-lead" style="margin:0;">Online, in a lesson for a long time or using many hints or quiz tries.</span></div>
+  const strip = stuck.length ? `<div class="tv-card"><div class="tv-head"><h2>⚠ Stuck now <span class="tv-user">(${stuck.length})</span></h2><span class="tv-lead u-m0">Online, in a lesson for a long time or using many hints or quiz tries.</span></div>
     <div class="tv-stuck">${stuck.map(i => `<button type="button" class="tv-stuck-card" onclick="openStudentDrawer('${escHtml(i.a.username)}')"><span class="n">${escHtml(i.a.name)}</span><span class="l">${escHtml(i.stuck.id)} ${escHtml(i.stuck.title)}</span><span class="m">⚠ ${escHtml(i.stuck.why.join(' · '))}</span></button>`).join('')}</div></div>` : '';
   box.innerHTML = `${tvErrorBanner()}${strip}<div class="tv-card">
     <div class="tv-head"><h2>Class <span class="tv-user">(${all.length} student${all.length === 1 ? '' : 's'}${clsLive.counts ? ', ' + all.filter(i => i.online).length + ' online' : ''})</span></h2>
@@ -198,7 +198,7 @@ function renderLessonsPage() {
       <p style="margin:8px 0 0;"><button class="lv-btn lv-btn-sm" onclick="event.stopPropagation(); previewLesson('${r.l.id}')">Answer key</button></p></td></tr>` : ''}`).join('');
   box.innerHTML = `${tvErrorBanner()}<div class="tv-card"><div class="tv-head"><h2>Lessons</h2><span class="tv-head-right">${tvUpdatedHtml()}<button class="lv-btn lv-btn-sm" onclick="loadLive()">Refresh</button></span></div>
     <p class="tv-lead">Hardest first: students stuck now, then lessons finished with help, many hints or quiz misses. Click a lesson to see who struggles with it. Use it to plan what to re-teach.</p>
-    ${!n && clsLive.accounts ? '<p class="tv-quiet">No students yet.</p>' : `<div style="overflow-x:auto;"><table class="tv-table"><caption class="sr-only">Lessons, hardest first</caption><thead><tr><th scope="col">Lesson</th><th scope="col">Finished</th><th scope="col" class="num hide-sm">Without help</th><th scope="col" class="num">Avg hints</th><th scope="col" class="num hide-sm">Quiz misses</th><th scope="col">Needs attention</th><th scope="col" class="num hide-sm">Not started</th></tr></thead><tbody>${table}</tbody></table></div>`}</div>`;
+    ${!n && clsLive.accounts ? '<p class="tv-quiet">No students yet.</p>' : `<div class="u-scroll-x"><table class="tv-table"><caption class="sr-only">Lessons, hardest first</caption><thead><tr><th scope="col">Lesson</th><th scope="col">Finished</th><th scope="col" class="num hide-sm">Without help</th><th scope="col" class="num">Avg hints</th><th scope="col" class="num hide-sm">Quiz misses</th><th scope="col">Needs attention</th><th scope="col" class="num hide-sm">Not started</th></tr></thead><tbody>${table}</tbody></table></div>`}</div>`;
 }
 
 // ---------- Accounts (trainers) and Trainer accounts (admin) ----------
@@ -210,7 +210,7 @@ function tvAccountsTable(list, admin) {
     const act = me ? '<span class="tv-user">You</span>' : a.role === 'admin' ? '' : `<button class="lv-btn lv-btn-sm" onclick="tvResetAsk('${escHtml(a.username)}')">Reset password</button> <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>`;
     return `<tr><td><div class="tv-name">${escHtml(a.name)}</div><div class="tv-user">${escHtml(a.username)}</div></td><td>${roleTxt[a.role] || escHtml(a.role)}</td><td><span class="tv-st ${st === 'Online' ? 'on' : ''}">${escHtml(st)}</span></td><td class="hide-sm">${escHtml((a.createdAt || '').slice(0, 10))}</td><td style="white-space:nowrap; text-align:right;">${act}</td></tr>`;
   }).join('');
-  return `<div style="overflow-x:auto;"><table class="tv-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="hide-sm">Created</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="u-scroll-x"><table class="tv-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="hide-sm">Created</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function renderAccountsPage() {
   const box = document.getElementById('t-accounts'); if (!box) return;
@@ -225,16 +225,16 @@ function renderAccountsPage() {
 window.tvResetAsk = function(username) {
   const a = (clsLive.accounts || []).find(x => x.username === username) || { name: username };
   closeStudentDrawer(true);
-  openModal('Reset password?', `<p style="margin-top:0;">Give <strong>${escHtml(a.name)}</strong> (${escHtml(username)}) a new temporary password? Their old password stops working and they are signed out everywhere.</p>
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="classReset('${escHtml(username)}')">Reset password</button></div>`);
+  openModal('Reset password?', `<p class="u-mt0">Give <strong>${escHtml(a.name)}</strong> (${escHtml(username)}) a new temporary password? Their old password stops working and they are signed out everywhere.</p>
+    <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="classReset('${escHtml(username)}')">Reset password</button></div>`);
 };
 // Several students at once: one per line, "Full Name" or "Full Name, username". Then one page of login slips to print or copy.
 window.openAddMany = function() {
-  openModal('Add students', `<form onsubmit="event.preventDefault(); tvAddMany()" style="display:flex; flex-direction:column; gap:10px;">
+  openModal('Add students', `<form onsubmit="event.preventDefault(); tvAddMany()" class="lv-stack">
     <label class="field-label">One student per line: <em>Full name</em>, or <em>Full name, username</em>
       <textarea id="acc-many" class="lv-textarea" rows="8" placeholder="Sam Rivera&#10;Jordan Lee, jlee"></textarea></label>
     <div id="cls-msg" role="alert"></div>
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button type="button" class="lv-btn" onclick="closeModal()">Cancel</button><button type="submit" class="lv-btn lv-btn-primary" id="acc-many-go">Create accounts</button></div></form>`);
+    <div class="lv-actions"><button type="button" class="lv-btn" onclick="closeModal()">Cancel</button><button type="submit" class="lv-btn lv-btn-primary" id="acc-many-go">Create accounts</button></div></form>`);
   setTimeout(() => { const f = document.getElementById('acc-many'); if (f) f.focus(); }, 50);
 };
 let tvSlips = [];
@@ -252,9 +252,9 @@ window.tvAddMany = async function() {
   const slip = d => `Name: ${d.name}\r\nUsername: ${d.username}\r\nTemporary password: ${d.tempPassword}`;
   const web = CLS && CLS.server ? CLS.server : '';
   openModal(`Login slips (${made.length})`, `${failed.length ? `<div class="wz-error" role="alert">Not created:<br/>${failed.map(escHtml).join('<br/>')}</div>` : ''}
-    ${made.length ? `<p style="margin-top:0;">Give each student their slip. Temporary passwords are shown only now; if one is lost, use <strong>Reset password</strong>.</p>
+    ${made.length ? `<p class="u-mt0">Give each student their slip. Temporary passwords are shown only now; if one is lost, use <strong>Reset password</strong>.</p>
     <pre class="cls-slip" style="max-height:260px; overflow:auto;">${escHtml(made.map(slip).join('\r\n\r\n'))}</pre>` : ''}
-    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">${made.length ? `<button class="lv-btn" onclick="tvCopySlips()">Copy all</button><button class="lv-btn" onclick="tvPrintSlips('${escHtml(web)}')">Print slips</button>` : ''}<button class="lv-btn lv-btn-primary" onclick="closeModal()">Done</button></div>`);
+    <div class="lv-actions wrap">${made.length ? `<button class="lv-btn" onclick="tvCopySlips()">Copy all</button><button class="lv-btn" onclick="tvPrintSlips('${escHtml(web)}')">Print slips</button>` : ''}<button class="lv-btn lv-btn-primary" onclick="closeModal()">Done</button></div>`);
 };
 window.tvCopySlips = async function() {
   const t = tvSlips.map(d => `Name: ${d.name}\r\nUsername: ${d.username}\r\nTemporary password: ${d.tempPassword}`).join('\r\n\r\n');
@@ -288,12 +288,12 @@ function renderAdminPage() {
 // ---------- Preview course ----------
 function tvLessonKeyHtml(l) {
   const steps = (list, cls) => `<ol>${list.map(s => `<li>${s.text}${s.hint ? `<span class="hint">Hint: ${s.hint}</span>` : ''}</li>`).join('')}</ol>`;
-  const out = [`<div class="tp-key"><p class="tv-lead" style="margin-top:0;">Module ${escHtml(String(l.module.num))}: ${escHtml(l.module.title)} · ${l.minutes} min · ${l.kind === 'ticket' ? 'support ticket' : l.kind === 'read' ? 'reading + check' : l.kind === 'tour' ? 'orientation tour' : 'guided practice'}</p>`];
+  const out = [`<div class="tp-key"><p class="tv-lead u-mt0">Module ${escHtml(String(l.module.num))}: ${escHtml(l.module.title)} · ${l.minutes} min · ${l.kind === 'ticket' ? 'support ticket' : l.kind === 'read' ? 'reading + check' : l.kind === 'tour' ? 'orientation tour' : 'guided practice'}</p>`];
   if (l.ticket) out.push(`<div class="tp-ticket"><strong>${escHtml(l.ticket.from)}</strong> · ${escHtml(l.ticket.priority)} priority<br/>“${escHtml(l.ticket.text)}”</div>`);
-  if (l.why) out.push(`<h3>Why it matters</h3><p style="margin:0; font-size:13px;">${l.why}</p>`);
+  if (l.why) out.push(`<h3>Why it matters</h3><p class="u-m0 u-text-13">${l.why}</p>`);
   if (l.steps && l.steps.length) out.push(`<h3>Guided steps</h3>${steps(l.steps)}`);
   if (l.solo) out.push(`<h3>${l.kind === 'ticket' ? 'Goals (any order)' : 'Try it yourself'}</h3>${l.solo.goal ? `<p style="margin:0 0 4px; font-size:13px;"><strong>${escHtml(l.solo.goal)}</strong></p>` : ''}${l.solo.steps ? steps(l.solo.steps) : ''}`);
-  if (l.pages && l.pages.length) out.push(`<h3>Reading</h3><p style="margin:0; font-size:13px;">${l.pages.length} page${l.pages.length > 1 ? 's' : ''} of reading, then the check below.</p>`);
+  if (l.pages && l.pages.length) out.push(`<h3>Reading</h3><p class="u-m0 u-text-13">${l.pages.length} page${l.pages.length > 1 ? 's' : ''} of reading, then the check below.</p>`);
   if (l.quiz && l.quiz.length) out.push(`<h3>${l.kind === 'ticket' ? 'What was wrong? (answer)' : 'Check (answers)'}</h3><ol>${l.quiz.map(q => { const ok = q.options.find(o => o.ok); return `<li>${escHtml(q.q)}<span class="hint"><span class="ok">✓ ${escHtml(ok ? ok.t : '')}</span>${ok && ok.why ? ' · ' + escHtml(ok.why) : ''}</span></li>`; }).join('')}</ol>`);
   if (l.debrief) out.push(`<h3>Debrief</h3><ul style="margin:0; padding-left:20px; font-size:13px;">${(l.debrief.did || []).map(d => `<li>${escHtml(d)}</li>`).join('')}</ul>${l.debrief.matters ? `<p style="margin:6px 0 0; font-size:13px;">${escHtml(l.debrief.matters)}</p>` : ''}`);
   out.push('</div>');
@@ -316,12 +316,12 @@ window.exitPreview = function() {
 function renderPreviewBar() {
   const bar = document.getElementById('preview-bar'); if (!bar) return;
   const on = isPreviewing(); document.body.classList.toggle('previewing', on); bar.classList.toggle('hidden', !on);
-  if (on) bar.innerHTML = `<span><strong>👁 Preview:</strong> changes are not saved and students don't see this.</span><span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="switchView('tpreview')">◄ Preview course</button><button class="lv-btn lv-btn-sm" onclick="exitPreview()">Exit preview</button></span>`;
+  if (on) bar.innerHTML = `<span><strong>👁 Preview:</strong> changes are not saved and students don't see this.</span><span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="switchView('tpreview')">◄ Preview course</button><button class="lv-btn lv-btn-sm" onclick="exitPreview()">Exit preview</button></span>`;
 }
 function renderPreviewPage() {
   const box = document.getElementById('t-preview'); if (!box) return;
   const open = [['lpos', 'L-POS Register', 'The lane, as students see it'], ['lboss', 'L-BOSS Back Office', 'Items, prices, journal, View Log'], ['tools', 'PosSetup & Tools', 'PosSetup, FileMaint, FixSIL, KeyRdr'], ['staging', 'Staging Lab', 'Back office and lane setup checklist']];
-  const mods = COURSE.filter(m => (m.lessons || []).length).map(m => `<div class="tp-mod"><h3>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</h3>${m.lessons.map(l => `<div class="tp-lesson"><span>${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)} <span class="tv-user">· ${l.minutes} min${l.optional ? ' · optional' : ''}</span></span><span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="previewLesson('${l.id}')">Answer key</button>${l.kind !== 'tour' ? `<button class="lv-btn lv-btn-sm" onclick="tvTryLesson('${l.id}')">Try it</button>` : ''}</span></div>`).join('')}</div>`).join('');
+  const mods = COURSE.filter(m => (m.lessons || []).length).map(m => `<div class="tp-mod"><h3>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</h3>${m.lessons.map(l => `<div class="tp-lesson"><span>${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)} <span class="tv-user">· ${l.minutes} min${l.optional ? ' · optional' : ''}</span></span><span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="previewLesson('${l.id}')">Answer key</button>${l.kind !== 'tour' ? `<button class="lv-btn lv-btn-sm" onclick="tvTryLesson('${l.id}')">Try it</button>` : ''}</span></div>`).join('')}</div>`).join('');
   box.innerHTML = `<div class="tv-banner">👁 <span><strong>Preview:</strong> this is the students' course, for you to look at. Nothing you do here is saved or seen by students; the store resets when you exit the preview.</span></div>
     <div class="tv-card"><h2>Open the store</h2><div class="tp-grid">${open.map(o => `<button type="button" class="tp-open" onclick="tvOpenPreview('${o[0]}')"><b>${o[1]}</b><span>${o[2]}</span></button>`).join('')}</div></div>
     <div class="tv-card"><h2>Lessons and answer keys</h2><p class="tv-lead">The steps, the expected result and the hints for every lesson and ticket, so you know the path when a student is stuck.</p>${mods}</div>

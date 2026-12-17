@@ -441,10 +441,10 @@ function saveTextFile(name, text) {
 window.openLbossExport = function() {
   if (!CAT) return showToast('Load a store catalog first.');
   const ph = LB_EXPORT_FIELDS.filter(f => !f[2]);
-  openModal('Make an L-BOSS import file', `<p style="margin-top:0;">Saves <strong>${LB_EXPORT_NAME}.csv</strong> (${CAT.rows.length.toLocaleString()} items) and <strong>${LB_EXPORT_NAME}.hdr</strong> to your Downloads folder. Edits made in L-BOSS Maintenance are included.</p>
+  openModal('Make an L-BOSS import file', `<p class="u-mt0">Saves <strong>${LB_EXPORT_NAME}.csv</strong> (${CAT.rows.length.toLocaleString()} items) and <strong>${LB_EXPORT_NAME}.hdr</strong> to your Downloads folder. Edits made in L-BOSS Maintenance are included.</p>
     <div class="wz-error" role="alert"><strong>Draft: do not load it into a real L-BOSS yet.</strong> ${ph.length} columns use placeholder field names (${ph.map(f => escHtml(f[0])).join(', ')}). They need the real field numbers from the store's ServDic.csv, which we are waiting on from the supervisor.</div>
-    <table class="wz-table" style="margin:10px 0;"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>${f[2] ? '✓ From the manual' : '⚠ Placeholder'}</td></tr>`).join('')}</table>
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveLbossExport()">Save both files</button></div>`);
+    <table class="wz-table u-my10"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>${f[2] ? '✓ From the manual' : '⚠ Placeholder'}</td></tr>`).join('')}</table>
+    <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveLbossExport()">Save both files</button></div>`);
 };
 window.saveLbossExport = function() {
   const x = lbossExportFiles();
@@ -455,17 +455,17 @@ window.saveLbossExport = function() {
 
 // ---------- Settings block + switching + removing (UX2) ----------
 function catalogSettingsHtml() {
-  if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div style="font-size:12.5px; color:var(--muted);">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
+  if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div class="u-muted">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
   const on = state.catalogOn !== false;
   return `<fieldset class="wz-mode compact"><legend>Practice catalog <span class="trainer-tag">Trainer</span></legend>
     <label><input type="radio" name="set-cat" ${on ? '' : 'checked'} onchange="setCatalogOn(false)"/> Demo store</label>
     <label><input type="radio" name="set-cat" ${on ? 'checked' : ''} onchange="setCatalogOn(true)"/> ${escHtml(CAT.meta.name)}: ${CAT.rows.length.toLocaleString()} items, loaded ${escHtml(CAT.meta.loadedAt)}</label>
-    <div style="font-size:12px; color:var(--muted);">Lessons always use the demo store.</div>
+    <div class="u-muted-sm">Lessons always use the demo store.</div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></div></fieldset>`;
 }
 window.setCatalogOn = function(on) { state.catalogOn = on; saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
 window.confirmRemoveCatalog = function() {
-  openModal('Remove the store catalog?', `<p style="margin-top:0;">Remove the store catalog from this PC? This cannot be undone. Your progress is kept.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="removeCatalog()">Remove</button></div>`);
+  openModal('Remove the store catalog?', `<p class="u-mt0">Remove the store catalog from this PC? This cannot be undone. Your progress is kept.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="removeCatalog()">Remove</button></div>`);
 };
 window.removeCatalog = async function() {
   await deleteCatalog(); CAT = null; state.catalogRef = null;

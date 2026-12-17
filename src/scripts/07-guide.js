@@ -3,7 +3,7 @@ const GUIDE_SECTIONS = [
   {
     id: 'g-start', title: '0. Beginner Map, Demo Logins & About This Simulator',
     html: `
-      <p style="margin-top:0;"><strong>About this simulator:</strong> it is based on the L-POS 2.x / L-BOSS 1.6 manuals (2007). Today's LogiVision screens may look different, but the ideas (lanes, back office, Inbox/Outbox, deploy) are the same.</p>
+      <p class="u-mt0"><strong>About this simulator:</strong> it is based on the L-POS 2.x / L-BOSS 1.6 manuals (2007). Today's LogiVision screens may look different, but the ideas (lanes, back office, Inbox/Outbox, deploy) are the same.</p>
       <p><strong>Demo logins:</strong> Cashier <code>6</code> then [Cshr ID #] (Owner, no password) • Manager override <code>5</code> then [Managr ID#], password <code>5</code> • Accounts <code>1</code> (Logivision) and <code>3344556</code> (Joe Black) • PLUs <code>1–5, 10–12, 15, 20</code>.</p>
       <p><strong>Store taxes:</strong> Manitoba by default. Tax 1 = GST 5%, Tax 2 = RST 7% (charged on the price before GST). Change the province in Settings.</p>
       <ul>
@@ -17,7 +17,7 @@ const GUIDE_SECTIONS = [
   {
     id: 'g-arch', title: '1. Overview, Requirements & Databases',
     html: `
-      <p style="margin-top:0;"><strong>L-BOSS</strong> (Back Office System Software) &amp; <strong>L-POS</strong> (Front-End Register) combine SQL, proprietary <code>@</code> commands, and <strong>SIL</strong> (Standard Interchange Language, Uniform Code Council format).</p>
+      <p class="u-mt0"><strong>L-BOSS</strong> (Back Office System Software) &amp; <strong>L-POS</strong> (Front-End Register) combine SQL, proprietary <code>@</code> commands, and <strong>SIL</strong> (Standard Interchange Language, Uniform Code Council format).</p>
       <ul>
         <li><strong>Minimum Hardware:</strong> PIII 733 MHz+, 128 MB RAM+, 40 GB HDD+, <strong>High Color (16-bit)+</strong> (256 colors breaks L-POS UI), Parallel/Serial ports, NIC. Multi-store: 56k dial-up min (DSL/cable recommended).</li>
         <li><strong>Paradox (BDE):</strong> Lightweight; deleted records stay until <code>Pack</code>; crashes require <code>Re-Index</code> via <code>FileMaint.exe</code> and manual removal of leftover <code>.lck</code> files. Block size limits: <code>2048</code>=393,216 recs | <code>4096</code>=786,432 | <code>8192</code>=1,572,864 | <code>16k</code>=3,145,728 | <code>32k</code>=6,291,456.</li>

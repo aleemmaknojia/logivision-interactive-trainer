@@ -99,14 +99,14 @@ window.toggleDemoKey = function() { state.demoMode = !state.demoMode; addMailslo
 let autoPollHoldUntil = 0;
 function trainerOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Trainer tools'; }
 window.openTrainerTools = function() {
-  const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div style="font-size:12px; color:var(--muted);">Real cause: ${real}</div></div>${btn}</div>`;
-  openModal('Trainer tools', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
+  const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div class="u-muted-sm">Real cause: ${real}</div></div>${btn}</div>`;
+  openModal('Trainer tools', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
     ${LANE_IDS.map(id => { const d = laneData(id); return row(`Network: ${laneName(id)} to back office`, 'cable or switch unplugged, back-office PC off', d.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork('${id}')">${d.networkDown ? 'Restore network' : 'Take network down'}</button>`); }).join('')}
     ${row(`L-POS program on ${laneName()} (the register you are at)`, 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
     ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
     ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
-    ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
-    ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>${state.unprocessed.length ? '<button class="lv-btn lv-btn-sm" onclick="state.unprocessed = []; saveState(); renderLbossSub(); openTrainerTools()">Clear</button>' : ''}</span>`)}
+    ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span class="u-muted-sm">Finish or leave the lesson first</span>' : '<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
+    ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>${state.unprocessed.length ? '<button class="lv-btn lv-btn-sm" onclick="state.unprocessed = []; saveState(); renderLbossSub(); openTrainerTools()">Clear</button>' : ''}</span>`)}
     ${row('Polling', 'someone used Quit polling in the Polling viewer', state.pollingStopped ? '⛔ Stopped' : '✓ Running', `<button class="lv-btn lv-btn-sm" onclick="togglePolling(); openTrainerTools()">${state.pollingStopped ? 'Start polling' : 'Quit polling'}</button>`)}`);
 };
 window.toggleNetwork = function(id) {
@@ -127,25 +127,35 @@ window.toggleNetwork = function(id) {
 };
 
 // ---------- Settings: learner, province, theme, resets ----------
-function applyTheme() { document.body.classList.toggle('light-theme', !!(state.learner && state.learner.theme === 'light')); }
+function applyTheme() {
+  const l = state.learner || {};
+  document.body.classList.toggle('light-theme', l.theme === 'light');
+  // Text size: zooms the app's own panels only (see 18-layout.css); the simulator screens keep their real size.
+  ['large', 'larger'].forEach(t => document.body.classList.toggle('text-' + t, l.textSize === t));
+}
+function textSizeField(l) {
+  const opt = (v, label) => `<option value="${v}" ${(l.textSize || 'normal') === v ? 'selected' : ''}>${label}</option>`;
+  return `<label class="field-label">Text size (lessons, menus and dialogs; not the L-POS and L-BOSS screens)<select id="set-text" class="lv-select">${opt('normal', 'Normal')}${opt('large', 'Large')}${opt('larger', 'Larger')}</select></label>`;
+}
 window.openSettings = function() {
   const l = state.learner || {};
   if (signedRole() === 'trainer' || signedRole() === 'admin') return openStaffSettings();
   const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}: ${p.t1.name} ${(p.t1.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%${p.t2.rate ? ` + ${p.t2.name} ${(p.t2.rate * 100).toFixed(3).replace(/\.?0+$/, '')}%` : ''}</option>`).join('');
-  openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
+  openModal('Settings', `<div class="lv-stack-lg">
     <label class="field-label">Your name (for the supervisor report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
     <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
     ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
     <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
+    ${textSizeField(l)}
+    <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
     <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;"/>
-    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-      <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span style="font-size:12px; color:var(--muted);">Store back to normal; keeps your progress.</span>
+    <div class="lv-toolbar">
+      <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span class="u-muted-sm">Store back to normal; keeps your progress.</span>
     </div>
-    <div class="trainer-only" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-      <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span style="font-size:12px; color:var(--muted);">Also deletes your name and mission progress.</span>
+    <div class="trainer-only lv-toolbar">
+      <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span class="u-muted-sm">Also deletes your name and mission progress.</span>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+    <div class="lv-toolbar">
       <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm trainer-only" onclick="closeModal(); openClassResults()">Instructor: class results</button>
     </div>
   </div>`);
@@ -154,18 +164,19 @@ window.openSettings = function() {
 function openStaffSettings() {
   const l = state.learner || {}, trainer = signedRole() === 'trainer';
   const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}</option>`).join('');
-  openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
+  openModal('Settings', `<div class="lv-stack-lg">
     <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
+    ${textSizeField(l)}
     ${trainer ? `<label class="field-label">Store province in the preview store (Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>` : ''}
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveStaffSettings()">Save</button></div></div>`);
+    <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveStaffSettings()">Save</button></div></div>`);
 }
 window.saveStaffSettings = function() {
-  state.learner = Object.assign({}, state.learner || {}, { theme: document.getElementById('set-theme').value });
+  state.learner = Object.assign({}, state.learner || {}, { theme: document.getElementById('set-theme').value, textSize: document.getElementById('set-text').value });
   const p = document.getElementById('set-prov'); if (p) state.taxProvince = p.value;
   closeModal(); applyTheme(); saveState(); renderLposAll(); showToast('Settings saved.');
 };
 window.saveSettings = function() {
-  state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), theme: document.getElementById('set-theme').value });
+  state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), theme: document.getElementById('set-theme').value, textSize: document.getElementById('set-text').value });
   state.taxProvince = document.getElementById('set-prov').value;
   closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
 };
@@ -176,27 +187,27 @@ function resetStoreData() {
   saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
 }
 window.confirmResetStore = function() {
-  openModal('Reset store?', `<p style="margin-top:0;">The register, back office and tools go back to their starting data. Your name and mission progress are kept. A loaded store catalog stays loaded.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
+  openModal('Reset store?', `<p class="u-mt0">The register, back office and tools go back to their starting data. Your name and mission progress are kept. A loaded store catalog stays loaded.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
 };
 window.confirmResetEverything = function(step) {
-  if (step === 1) { openModal('Reset everything?', `<p style="margin-top:0;">This deletes your name and <strong>all mission progress</strong>, and resets the store.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
-  openModal('Are you sure?', `<p style="margin-top:0;">Your progress cannot be recovered after this.</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Keep my progress</button><button class="lv-btn lv-btn-danger" onclick="closeModal(); state = createInitialState(); resetStoreData(); applyTheme(); showWelcome();">Delete everything</button></div>`);
+  if (step === 1) { openModal('Reset everything?', `<p class="u-mt0">This deletes your name and <strong>all mission progress</strong>, and resets the store.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
+  openModal('Are you sure?', `<p class="u-mt0">Your progress cannot be recovered after this.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Keep my progress</button><button class="lv-btn lv-btn-danger" onclick="closeModal(); state = createInitialState(); resetStoreData(); applyTheme(); showWelcome();">Delete everything</button></div>`);
 };
 document.getElementById('btn-about').addEventListener('click', () => {
   openModal('About LogiVision Training Studio', `
-    <div style="display:flex; flex-direction:column; gap:10px;">
+    <div class="lv-stack">
       <div style="display:flex; align-items:center; gap:12px;">
         <div class="brand-logo" style="width:42px;height:42px;">LV</div>
         <div>
           <div style="font-size:16px; font-weight:800;">LogiVision Training Studio</div>
-          <div style="font-size:12px; color:var(--muted);">Practicum Training Edition (2026)</div>
+          <div class="u-muted-sm">Practicum Training Edition (2026)</div>
         </div>
       </div>
       <div style="background:var(--surface-2); border:1px solid var(--border); padding:12px; border-radius:8px; font-size:13px;">
         <div><strong>Author:</strong> Aleem Maknojia</div>
-        <div style="margin-top:4px;"><strong>Documentation Covered:</strong> L-BOSS &amp; L-POS Programmer's Guide, L-POS &amp; L-BOSS Demo Guide, and POS SYSTEMS General Staging Procedure.</div>
+        <div class="u-mt4"><strong>Documentation Covered:</strong> L-BOSS &amp; L-POS Programmer's Guide, L-POS &amp; L-BOSS Demo Guide, and POS SYSTEMS General Staging Procedure.</div>
       </div>
-      <div style="font-size:12px; color:var(--muted);">Designed to help new practicum students learn L-POS, L-BOSS, PosSetup, troubleshooting, and store staging interactively.</div>
+      <div class="u-muted-sm">Designed to help new practicum students learn L-POS, L-BOSS, PosSetup, troubleshooting, and store staging interactively.</div>
     </div>
   `);
 });

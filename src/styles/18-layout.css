@@ -1,0 +1,41 @@
+/* ================== SHARED LAYOUT CLASSES (P4.4) ==================
+   Replace the inline style="" attributes the trainee and trainer screens used to repeat.
+   The L-POS, L-BOSS and PosSetup screens keep their own styles: they copy the real programs.
+   Spacing and text helpers use !important so they win exactly as the inline styles did. */
+
+/* Rows and stacks */
+.lv-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.lv-actions.wrap { flex-wrap: wrap; }
+.lv-row { display: flex; gap: 6px; }
+.lv-stack { display: flex; flex-direction: column; gap: 10px; }
+.lv-stack-lg { display: flex; flex-direction: column; gap: 12px; }
+.lv-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lv-spread { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lv-check { display: flex; gap: 8px; align-items: center; font-size: 12.5px; cursor: pointer; }
+.lv-check-line { display: block; font-size: 13px; margin: 4px 0; }
+.u-scroll-x { overflow-x: auto; }
+
+/* Spacing */
+.u-m0 { margin: 0 !important; }
+.u-mt0 { margin-top: 0 !important; }
+.u-mt4 { margin-top: 4px !important; }
+.u-mt6 { margin-top: 6px !important; }
+.u-mt8 { margin-top: 8px !important; }
+.u-mt10 { margin-top: 10px !important; }
+.u-mt12 { margin-top: 12px !important; }
+.u-mt16 { margin-top: 16px !important; }
+.u-mb10 { margin-bottom: 10px !important; }
+.u-my10 { margin-top: 10px !important; margin-bottom: 10px !important; }
+
+/* Text */
+.u-text-sm { font-size: 12px !important; }
+.u-text-13 { font-size: 13px !important; }
+.u-text-lg { font-size: 16px !important; }
+.u-muted-sm { font-size: 12px !important; color: var(--muted) !important; }
+.u-muted { font-size: 12.5px !important; color: var(--muted) !important; }
+
+/* Text size (Settings → Text size). CSS zoom on the app's own panels: sidebar, topbar, lesson rail,
+   dialogs and the trainee/trainer views. The L-POS, L-BOSS and PosSetup screens, and dialogs opened
+   from them, are left at their real size. */
+body.text-large  :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: 1.1; }
+body.text-larger :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: 1.2; }

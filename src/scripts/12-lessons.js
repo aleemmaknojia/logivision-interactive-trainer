@@ -333,7 +333,7 @@ function guardLbossActions() { LBOSS_EDIT_ACTIONS.forEach(name => {
     const free = !L && typeof lbossReadOnlyNow === 'function' && lbossReadOnlyNow();
     if (((L && L.lesson.lbossReadOnly) || free) && currentView === 'lboss') {
       posAlert('Trainer: look, don\'t change', free
-        ? 'In the Guided register L-BOSS is read-only until you reach <strong>Module 3</strong>. <div style="margin-top:12px;"><button class="lv-btn lv-btn-primary lv-btn-sm" onclick="closeModal(); setRegisterMode(\'full\')">Switch to Full</button></div>'
+        ? 'In the Guided register L-BOSS is read-only until you reach <strong>Module 3</strong>. <div class="u-mt12"><button class="lv-btn lv-btn-primary lv-btn-sm" onclick="closeModal(); setRegisterMode(\'full\')">Switch to Full</button></div>'
         : 'In this lesson L-BOSS is read-only. Changing items and settings is covered in <strong>Module 3</strong>.');
       emit('readonly_blocked', { action: name }); return;
     }
@@ -384,26 +384,26 @@ function renderRail() {
       <div class="rail-actions">${r.examPassed
         ? `<button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Start the practical</button><button class="lv-btn lv-btn-sm" onclick="startCheckQuiz()">Retake the quiz</button>`
         : `<button class="lv-btn lv-btn-primary" id="check-quiz" onclick="startCheckQuiz()">${sc ? 'Try the quiz again' : 'Start the quiz'}</button>`}</div>
-      ${sc && !r.examPassed ? `<p class="rail-why" style="font-size:12px;">Each try draws different questions. Review the module's lessons first if you like.</p>` : ''}`;
+      ${sc && !r.examPassed ? `<p class="rail-why u-text-sm">Each try draws different questions. Review the module's lessons first if you like.</p>` : ''}`;
   } else if (L.phase === 'brief') {
     body = `<div class="rail-phase solo">New ticket</div>${ticketCard}
       <p class="rail-why">${escHtml(lesson.why)}</p>
       <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${hiddenGoals ? '<em>Hidden goal</em>' : s.text}</span></li>`).join('')}</ul>
-      <p class="rail-why" style="font-size:12px;">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store chips are off too (the ⚙ Trainer switches stay): use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
+      <p class="rail-why u-text-sm">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store chips are off too (the ⚙ Trainer switches stay): use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
       <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Take the ticket</button></div>`;
   } else if (L.phase === 'solo' && t) {
     body = `<div class="rail-phase solo">${isCheck() ? 'Module check · practical' : 'Working the ticket'}</div>${ticketCard}
       ${screens}<div class="rail-label">${L.done.length} of ${L.steps.length} done</div>
-      <ul class="rail-steps ticket">${L.steps.map((s, i) => { const d = L.done.includes(i); const hid = hiddenGoals && !d && !(L.revealed || []).includes(i); return `<li class="${d ? 'done' : ''}"><span class="rail-tick" aria-label="${d ? 'done' : 'not done'}">${d ? '✓' : '☐'}</span><span>${hid ? '<em>Hidden goal</em>' : s.text}${!d && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`; }).join('')}</ul>
+      <ul class="rail-steps ticket">${L.steps.map((s, i) => { const d = L.done.includes(i); const hid = hiddenGoals && !d && !(L.revealed || []).includes(i); return `<li class="${d ? 'done' : ''}"><span class="rail-tick" aria-label="${d ? 'done' : 'not done'}">${d ? '✓' : '☐'}</span><span>${hid ? '<em>Hidden goal</em>' : s.text}${!d && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary u-mt6" id="lesson-confirm" onclick="lessonConfirm()">${escHtml(s.confirm)}</button>` : ''}</span></li>`; }).join('')}</ul>
       ${fb}
-      ${isCheck() ? '<p class="rail-why" style="font-size:12px;">No hints in a check. Stuck? Restart, or leave and review the lessons.</p>' : ''}
+      ${isCheck() ? '<p class="rail-why u-text-sm">No hints in a check. Stuck? Restart, or leave and review the lessons.</p>' : ''}
       <div class="rail-actions">${isCheck() ? '' : '<button class="lv-btn lv-btn-sm" onclick="lessonHint()">Hint</button>'}<button class="lv-btn lv-btn-sm" onclick="restartLessonPhase()" title="Start again from the same store">Restart</button></div>`;
   } else if (L.phase === 'guided' || L.phase === 'solo') {
     const guided = L.phase === 'guided';
     const list = guided
-      ? `<ol class="rail-steps">${L.steps.map((s, i) => `<li class="${i < L.idx ? 'done' : i === L.idx ? 'current' : ''}">${i < L.idx ? '<span class="rail-tick" aria-label="done">✓</span>' : i === L.idx ? '<span class="rail-tick" aria-label="current">▶</span>' : '<span class="rail-tick"></span>'}<span>${s.text}${i === L.idx && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`).join('')}</ol>`
+      ? `<ol class="rail-steps">${L.steps.map((s, i) => `<li class="${i < L.idx ? 'done' : i === L.idx ? 'current' : ''}">${i < L.idx ? '<span class="rail-tick" aria-label="done">✓</span>' : i === L.idx ? '<span class="rail-tick" aria-label="current">▶</span>' : '<span class="rail-tick"></span>'}<span>${s.text}${i === L.idx && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary u-mt6" id="lesson-confirm" onclick="lessonConfirm()">${escHtml(s.confirm)}</button>` : ''}</span></li>`).join('')}</ol>`
       : `<div class="rail-goal"><div class="rail-label">Your goal</div>${escHtml(lesson.solo.goal)}</div>
-         <div class="rail-label" style="margin-top:10px;">${L.idx} of ${L.steps.length} done</div>
+         <div class="rail-label u-mt10">${L.idx} of ${L.steps.length} done</div>
          <ul class="rail-steps solo">${L.steps.slice(0, L.idx).map(s => `<li class="done"><span class="rail-tick">✓</span><span>${escHtml(s.text)}</span></li>`).join('')}</ul>`;
     body = `<div class="rail-phase ${guided ? '' : 'solo'}">${guided ? 'Guided practice' : 'Try it yourself'}</div>
       ${guided ? `<p class="rail-why">${escHtml(lesson.why)}</p>` : ''}
@@ -441,7 +441,7 @@ function renderRail() {
       ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
       ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
       ${d.real ? `<div class="rail-label">On a real site</div><p class="rail-why">${escHtml(d.real)}</p>` : ''}
-      ${r.help ? `<p class="rail-why" style="font-size:12px;">Redo the lesson without Show me (or without wrong answers) to earn the ★.</p>` : ''}
+      ${r.help ? `<p class="rail-why u-text-sm">Redo the lesson without Show me (or without wrong answers) to earn the ★.</p>` : ''}
       <div class="rail-actions">
         ${nx ? `<button class="lv-btn lv-btn-primary" onclick="startLesson('${nx.id}')">Next: ${escHtml(nx.id)} ${escHtml(nx.title)} →</button>` : ''}
         <button class="lv-btn lv-btn-sm" onclick="startLesson('${lesson.id}')">Practise again</button>
@@ -470,7 +470,7 @@ function renderCourseMap() {
     if (!m.lessons) return `<div class="module-card soon ${m.stretch ? 'stretch' : ''}">
         <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge">Lessons in ${escHtml(m.soon)}</span></div>
         <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
-        ${m.missions.length ? `<div class="rail-label" style="margin-top:8px;">Practise now</div><div class="mission-chips">${m.missions.map(missionChip).join('')}</div>` : ''}
+        ${m.missions.length ? `<div class="rail-label u-mt8">Practise now</div><div class="mission-chips">${m.missions.map(missionChip).join('')}</div>` : ''}
       </div>`;
     const p = moduleProgress(m);
     return `<div class="module-card">
@@ -492,7 +492,7 @@ function renderCourseMap() {
         <div class="rail-label">Side quest · any time after Module 0</div>
         ${SIDE_QUESTS.map(s => `<div class="module-card side"><div class="module-title">${escHtml(s.title)}</div><div class="module-blurb">${escHtml(s.blurb)}</div>
           <div class="mission-chips">${s.missions.map(missionChip).join('')}</div>
-          <button class="lv-btn lv-btn-sm" onclick="switchView('${s.view}')" style="margin-top:8px;">Open ${escHtml(s.title)}</button></div>`).join('')}
+          <button class="lv-btn lv-btn-sm u-mt8" onclick="switchView('${s.view}')">Open ${escHtml(s.title)}</button></div>`).join('')}
       </aside>
     </div>
     <div class="course-divider"><span>Stretch (optional)</span></div>

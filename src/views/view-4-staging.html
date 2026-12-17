@@ -14,7 +14,7 @@
       <div class="stg-step" data-step="1">
         <div class="stg-step-title">1. The BackOffice PC (BOH)</div>
         <p class="stg-why">L-BOSS and the store data live on this PC. The lanes find it by name, so the name and the offline user must be exactly the standard ones.</p>
-        <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label><label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label><label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="training value: Training123"/><span style="font-size:11px; color:var(--muted); font-weight:400;">Training value only. The real staging password comes from your supervisor.</span></label><label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-fw"/> Firewall Off, Guest Off, UAC Never, Sleep Never</label>
+        <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label><label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label><label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="training value: Training123"/><span style="font-size:11px; color:var(--muted); font-weight:400;">Training value only. The real staging password comes from your supervisor.</span></label><label class="lv-check"><input type="checkbox" id="stg-fw"/> Firewall Off, Guest Off, UAC Never, Sleep Never</label>
         <div class="stg-step-msg" id="stg-msg-1" role="status" aria-live="polite"></div>
       </div>
       <div class="stg-step hidden" data-step="2">
@@ -38,7 +38,7 @@
         <p class="stg-why">The wrong cable means a dead receipt printer on install day. TeamViewer lets support reach the store later.</p>
         <label class="field-label">Serial Cables &amp; UPS Sizing
           <select id="stg-hw" class="lv-select"><option value="">-- Select hardware kit --</option><option value="ok">RJ45-to-DB9 Rcpt / RJ45-to-DB25 Kitch / 650VA BOH / 350VA Term</option><option value="wrong">RJ45-to-DB25 Rcpt &amp; 350VA BOH</option></select>
-        </label><label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-tv"/> TeamViewer + POS Installer Folder in My Docs</label>
+        </label><label class="lv-check"><input type="checkbox" id="stg-tv"/> TeamViewer + POS Installer Folder in My Docs</label>
         <div class="stg-step-msg" id="stg-msg-4" role="status" aria-live="polite"></div>
       </div>
       <div class="stg-step hidden" data-step="5">

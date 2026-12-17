@@ -181,7 +181,7 @@ function deployMessage(where, label) {
   if (typeof where === 'string') return one(where, state.activeLane);
   const ids = Object.keys(where), all = ids.every(id => where[id] === 'applied');
   if (all) return `${escHtml(label)} sent to ${ids.map(laneName).join(' and ')} and applied.`;
-  return ids.map(id => `<div style="margin-bottom:4px;">${one(where[id], id)}</div>`).join('') + (ids.some(id => where[id] === 'local_outbox') ? '<span style="font-size:12px;">Real: View Log → Status shows files in the Local Outbox.</span>' : '');
+  return ids.map(id => `<div style="margin-bottom:4px;">${one(where[id], id)}</div>`).join('') + (ids.some(id => where[id] === 'local_outbox') ? '<span class="u-text-sm">Real: View Log → Status shows files in the Local Outbox.</span>' : '');
 }
 
 // ---------- Store bar (TRAINER AID, plan §5.3) ----------
@@ -251,7 +251,7 @@ window.openStoreTimeline = function() {
   const body = rows.length ? rows.map((r, i) => `<div class="tl-row"><span class="tl-time">${new Date(r.t).toLocaleTimeString()}</span><span class="tl-src tl-${r.src.toLowerCase().replace('-', '')}">${r.src}</span><span class="tl-text">${escHtml(r.text)}
       <details class="tl-why"><summary>Why?</summary>${escHtml(r.why)}</details></span><button class="lv-btn lv-btn-sm" onclick="timelineShow(${i})">Show</button></div>`).join('')
     : '<p style="color:var(--muted);">Nothing has happened in the store yet. Ring a sale or post a change in L-BOSS.</p>';
-  openModal('Store timeline', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span><span>A real store has no single timeline. Technicians piece this together from <strong>View Log</strong> (U/S/N/Ck/Lo), the <strong>Polling</strong> viewer and <strong>View Internal Process</strong>. [Show] opens the real screen.</span></div><div class="tl-list">${body}</div>`);
+  openModal('Store timeline', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span><span>A real store has no single timeline. Technicians piece this together from <strong>View Log</strong> (U/S/N/Ck/Lo), the <strong>Polling</strong> viewer and <strong>View Internal Process</strong>. [Show] opens the real screen.</span></div><div class="tl-list">${body}</div>`);
   window._tlRows = rows;
 };
 window.timelineShow = function(i) {

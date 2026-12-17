@@ -22,7 +22,7 @@ const qsWhy = t => String(t || '').replace(/^\s*(Right|Correct|Yes)[.!,]\s*/i, '
 function qsFeedback(q, chosen) {
   if (chosen.correct) return '✓ Right. ' + escHtml(qsWhy(chosen.why));
   const ok = q.options.find(o => o.correct) || {};
-  return '✗ Not quite. ' + escHtml(chosen.why || '') + `<div style="margin-top:6px;"><strong>Answer:</strong> ${escHtml(String(ok.text || '').replace(/\s+$/, ''))}${/[.!?]["')]?$/.test(String(ok.text || '').trim()) ? '' : '.'} ${escHtml(qsWhy(ok.why))}</div>`;
+  return '✗ Not quite. ' + escHtml(chosen.why || '') + `<div class="u-mt6"><strong>Answer:</strong> ${escHtml(String(ok.text || '').replace(/\s+$/, ''))}${/[.!?]["')]?$/.test(String(ok.text || '').trim()) ? '' : '.'} ${escHtml(qsWhy(ok.why))}</div>`;
 }
 function runQuestionSet(opts) {
   if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
@@ -149,5 +149,5 @@ window.openRefresher = function() {
   const rows = Object.keys(MODULE_CHECKS).map(mid => { const c = MODULE_CHECKS[mid], r = lessonResult(c.id);
     return `<li style="display:flex; gap:10px; align-items:center; margin:6px 0;"><span style="flex:1;"><strong>${escHtml(c.title)}</strong>: ${escHtml(c.ticket.text.slice(0, 90))}…</span>
       <button class="lv-btn lv-btn-sm" ${r.examPassed ? '' : 'disabled title="Pass this check once first"'} onclick="closeModal(); startLesson('${c.id}')">${r.done ? 'Run again' : 'Not passed yet'}</button></li>`; }).join('');
-  openModal('Refresher: the core practicals again', `<p style="margin-top:0;">Before the stretch modules and the capstone, run each core practical again with no hints and the trainer aids off. Your quiz pass is kept; go straight to the practical.</p><ul style="list-style:none; padding:0; margin:0;">${rows}</ul>`);
+  openModal('Refresher: the core practicals again', `<p class="u-mt0">Before the stretch modules and the capstone, run each core practical again with no hints and the trainer aids off. Your quiz pass is kept; go straight to the practical.</p><ul style="list-style:none; padding:0; margin:0;">${rows}</ul>`);
 };

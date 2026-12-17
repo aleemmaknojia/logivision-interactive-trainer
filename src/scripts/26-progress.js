@@ -51,7 +51,7 @@ function renderProgressPage() {
     : `${m.check.quizBest === null ? '<span class="pg-muted">Quiz not taken</span>' : `Quiz ${m.check.quizBest}%${m.check.quizPassed ? ' ✓' : ''}`} · ${m.check.practical ? 'Practical ✓' : '<span class="pg-muted">Practical to do</span>'}`;
   box.innerHTML = `
     <div class="card pg-head">
-      <div><h2 class="card-title" style="font-size:16px;">${escHtml(l.name || 'Your progress')}</h2>
+      <div><h2 class="card-title u-text-lg">${escHtml(l.name || 'Your progress')}</h2>
         <p class="card-desc">Started ${escHtml(l.startedAt || '-')} · ${l.track === 'core+support' ? 'Core + support stretch' : 'Core track'}. A module is complete when its module check is passed: the quiz (80 %) and the practical with no hints.</p></div>
       <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save as file (JSON)</button></div>
     </div>
@@ -69,7 +69,7 @@ function renderProgressPage() {
     <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>
     <div class="pg-mods">${p.mods.filter(m => REAL_DIFFERS[m.id]).map(m => `<details class="card pg-mod"${m.done ? '' : ''}>
       <summary><strong>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</strong>${m.seen ? ' <span class="badge badge-ok">seen on the job</span>' : ''}</summary>
-      <div class="rail-label" style="margin-top:8px;">How the real system differs <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div>
+      <div class="rail-label u-mt8">How the real system differs <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div>
       <ul class="rail-list">${REAL_DIFFERS[m.id].map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
       <div class="rail-label">Seen on the job (optional)</div>
       <p class="card-desc" style="margin:2px 0 6px;">If you did this at a customer site with a colleague, write one line. Your supervisor initials it on the printed report. It is never needed to pass.</p>

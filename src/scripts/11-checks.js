@@ -235,7 +235,53 @@ const QUESTION_BANK = [
   { id: 'q7.7', module: 'M7', type: 'mcq', stem: 'You finished a Pack in FileMaint. What must you do before you leave?', source: 'Lesson 7.3', options: [
     { text: 'Launch L-BOSS again so polling starts.', correct: true, why: 'A closed L-BOSS collects no sales: the next morning nothing has polled (ticket 5b.2).' },
     { text: 'Nothing: L-BOSS starts by itself.', correct: false, why: 'It stays closed until someone launches it.' },
-    { text: 'Run Report_Blank.sql.', correct: false, why: 'That is the demo-limit reset, not part of maintenance.' } ] }
+    { text: 'Run Report_Blank.sql.', correct: false, why: 'That is the demo-limit reset, not part of maintenance.' } ] },
+  // ---- Second question-bank pass (17 Dec 2026): Modules 3, 4 and 5a ----
+  { id: 'q3.6', module: 'M3', type: 'mcq', stem: 'You changed a price and clicked Post Changes. Is the job done?', source: 'Lesson 3.1', options: [
+    { text: 'No: send it (Satellite), then check the price on the lane.', correct: true, why: 'Posting saves the change in the office only.' },
+    { text: 'Yes: Post Changes updates every lane.', correct: false, why: 'The lanes keep their own copy until the change is sent.' },
+    { text: 'Yes, after the next polling cycle.', correct: false, why: 'Polling collects sales; it does not send changes out.' } ] },
+  { id: 'q3.7', module: 'M3', type: 'mcq', stem: 'You created a promotion (a price batch) and pressed Satellite. What happens on the lane?', source: 'Lesson 3.4 (DG §5.4)', options: [
+    { text: 'Nothing yet: price batches reach the lanes only with Deploy all changes.', correct: true, why: 'Satellite sends posted items, cashiers and accounts, not promotions.' },
+    { text: 'The promotion goes live straight away.', correct: false, why: 'That is the mistake this lesson warns about.' },
+    { text: 'The promotion is deleted.', correct: false, why: 'It stays in L-BOSS, waiting to be deployed.' } ] },
+  { id: 'q3.8', module: 'M3', type: 'mcq', stem: 'A new item scans as "not found" on the lane, but it is in L-BOSS. What do you check first?', source: 'Lesson 3.2', options: [
+    { text: 'That it was sent to the lane.', correct: true, why: 'A new item lives only in the office until it is sent.' },
+    { text: 'Add the item again in L-BOSS.', correct: false, why: 'It is already there; a second copy splits sales and prices.' },
+    { text: 'The scanner table.', correct: false, why: 'Possible, but first prove the item reached the lane: type its PLU.' } ] },
+  { id: 'q3.9', module: 'M3', type: 'case', stem: 'The lane rings $3.49 but the shelf says $2.99, and the office has $2.99. A cashier offers to use [Price Modify] on every sale. Is that a fix?', source: 'Ticket T3', options: [
+    { text: 'No: it changes one sale at a time. Send the waiting change from L-BOSS.', correct: true, why: 'The office price is right; it just has not reached the lane.' },
+    { text: 'Yes, until the end of the week.', correct: false, why: 'Every customer depends on the cashier remembering, and reports show price overrides.' },
+    { text: 'Yes, if a manager approves it.', correct: false, why: 'Approval does not change the item on the lane.' } ] },
+  { id: 'q4.5', module: 'M4', type: 'mcq', stem: 'The network is down at close. Can the cashier still print their cashier report on the lane?', source: 'Lesson 4.1', options: [
+    { text: 'Yes: it reads the lane\'s own journal.', correct: true, why: 'Only the floating-cashier report needs L-BOSS.' },
+    { text: 'No: every report needs L-BOSS.', correct: false, why: 'The cashier and terminal reports work offline.' },
+    { text: 'Only after a restart.', correct: false, why: 'Restarting changes nothing; the report is on the lane already.' } ] },
+  { id: 'q4.6', module: 'M4', type: 'mcq', stem: 'At a LogiVision store, what do the staff and the manuals call the cashier\'s end-of-shift report?', source: 'Lesson 4.1 (PG §16.1)', options: [
+    { text: 'The cashier report.', correct: true, why: 'Using the store\'s own words makes calls faster.' },
+    { text: 'The X read.', correct: false, why: 'Other POS systems use that name; the LogiVision manuals do not.' },
+    { text: 'The Z tape.', correct: false, why: 'Not a LogiVision term.' } ] },
+  { id: 'q4.7', module: 'M4', type: 'mcq', stem: 'The drawer has too much cash in the afternoon. What keeps the count right at close?', source: 'Lesson 4.2', options: [
+    { text: 'A pick-up on the lane (amount, Tender Menu → Pickup → Cash → Pickup).', correct: true, why: 'The lane records the cash that left, so the declaration still balances.' },
+    { text: 'Take the cash to the office and write it on a note.', correct: false, why: 'The lane would expect the cash to still be in the drawer.' },
+    { text: 'A refund for the amount.', correct: false, why: 'A refund is a customer return, not cash leaving for the office.' } ] },
+  { id: 'q4.8', module: 'M4', type: 'mcq', stem: 'Where does the office read the day\'s sales, tax and payment types?', source: 'Lesson 4.3 (DG §5.2)', options: [
+    { text: 'L-BOSS Reports (Report & SQL Editor).', correct: true, why: 'It reports what polling has collected from the lanes.' },
+    { text: 'The receipt printer on Lane 1.', correct: false, why: 'That is one lane, not the store.' },
+    { text: 'PosSetup.', correct: false, why: 'PosSetup holds lane settings, not sales.' } ] },
+  { id: 'q5.6', module: 'M5a', type: 'case', stem: 'At close L-BOSS says the drawer should hold $212.40, but the cashier counted $350.40. What do you check before calling it a shortage or overage?', source: 'Ticket 5a.1', options: [
+    { text: 'When L-BOSS last collected the lane\'s totals; poll first, then compare.', correct: true, why: 'A difference against old figures is not a real difference.' },
+    { text: 'Nothing: post the declaration as it is.', correct: false, why: 'L-BOSS may be comparing against this morning\'s totals.' },
+    { text: 'Ask the cashier to count again.', correct: false, why: 'The count may be right; the office figures may be stale.' } ] },
+  { id: 'q5.7', module: 'M5a', type: 'case', stem: 'A price change and a new cashier both fail to reach Lane 1. On site you have no status lights. Where do you look?', source: 'Ticket 5a.5', options: [
+    { text: 'View Log → Status in L-BOSS: it shows what is waiting and where.', correct: true, why: 'That is how you diagnose on a real call.' },
+    { text: 'Restart L-BOSS and the lane.', correct: false, why: 'Guessing first loses time and can lose waiting sales.' },
+    { text: 'Enter both again in L-BOSS.', correct: false, why: 'The first ones are still waiting somewhere; find them.' } ] },
+  { id: 'q5.8', module: 'M5a', type: 'case', stem: 'You fixed the network after a power cut, and the lane can reach the office. The price is still old. What else do you check?', source: 'Ticket 5a.3', options: [
+    { text: 'That L-POS is running on the lane: a closed program does not read its Inbox.', correct: true, why: 'Two things often fail at once after a power cut.' },
+    { text: 'Nothing: wait for the next day.', correct: false, why: 'The change is on the lane, waiting to be read.' },
+    { text: 'Change the price again in L-BOSS.', correct: false, why: 'It would only add another copy behind the first.' } ] }
+
 
 ];
 

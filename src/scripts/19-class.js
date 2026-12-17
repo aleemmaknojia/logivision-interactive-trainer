@@ -218,7 +218,7 @@ function applyStore(snap) {
 }
 function clearCourseState(owner, name, track) {
   state.learning = { current: null, results: {} }; state.missionsDone = {};
-  state.learner = { name, track: track || 'core', theme: (state.learner && state.learner.theme) || 'dark', startedAt: todayIso(), lastVisit: todayIso() };
+  state.learner = { name, track: track || 'core', theme: (state.learner && state.learner.theme) || 'dark', textSize: (state.learner && state.learner.textSize) || 'normal', startedAt: todayIso(), lastVisit: todayIso() };
   state.classOwner = owner;
 }
 async function enterApp() {
@@ -276,7 +276,7 @@ function classChipHtml() {
 function refreshClassChip() { const el = document.getElementById('btn-class'); if (el) el.innerHTML = classChipHtml(); if (typeof refreshGreeting === 'function') refreshGreeting(); }
 window.openClassMenu = function() {
   if (!CLS) return gateShow('signin');
-  const intro = `<p style="margin-top:0;">Signed in as <strong>${escHtml(CLS.name)}</strong> (${escHtml(CLS.username)}, ${CLS.role}).</p>${CLS.role === 'student' ? '<p style="font-size:12.5px; color:var(--muted);">Your course progress is saved to the class server as you work, so your instructor can see it and you can continue on any PC in the class.</p>' : ''}`;
+  const intro = `<p class="u-mt0">Signed in as <strong>${escHtml(CLS.name)}</strong> (${escHtml(CLS.username)}, ${CLS.role}).</p>${CLS.role === 'student' ? '<p class="u-muted">Your course progress is saved to the class server as you work, so your instructor can see it and you can continue on any PC in the class.</p>' : ''}`;
   openModal('Your account', `${intro}
     <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
       ${CLS.role === 'trainer' || CLS.role === 'admin' ? '<button class="lv-btn lv-btn-primary" onclick="closeModal(); openClassResults()">Open class dashboard</button>' : ''}
@@ -284,13 +284,13 @@ window.openClassMenu = function() {
       <button class="lv-btn lv-btn-danger" onclick="classSignOut()">Sign out</button></div>`);
 };
 window.openChangePassword = function() {
-  openModal('Change password', `<form onsubmit="event.preventDefault(); classChangePassword()" style="display:flex; flex-direction:column; gap:10px;">
+  openModal('Change password', `<form onsubmit="event.preventDefault(); classChangePassword()" class="lv-stack">
     <input type="text" autocomplete="username" value="${escHtml(CLS.username)}" class="hidden" readonly/>
     <label class="field-label">Current password<input id="pw-old" class="lv-input" type="password" autocomplete="current-password"/></label>
     <label class="field-label">New password (at least 8 characters)<input id="pw-new" class="lv-input" type="password" autocomplete="new-password"/></label>
     <label class="field-label">New password again<input id="pw-new2" class="lv-input" type="password" autocomplete="new-password"/></label>
     <div id="cls-msg" role="alert"></div>
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button type="button" class="lv-btn" onclick="closeModal()">Cancel</button><button type="submit" class="lv-btn lv-btn-primary">Save new password</button></div></form>`);
+    <div class="lv-actions"><button type="button" class="lv-btn" onclick="closeModal()">Cancel</button><button type="submit" class="lv-btn lv-btn-primary">Save new password</button></div></form>`);
   setTimeout(() => { const f = document.getElementById('pw-old'); if (f) f.focus(); }, 50);
 };
 function clsMsg(t) { const m = document.getElementById('cls-msg'); if (m) { m.className = 'wz-error'; m.textContent = t; } }
@@ -339,8 +339,8 @@ window.classSignOut = async function(force) {
   if (!CLS) return;
   if (CLS.role === 'student' && !force) {
     await classSyncNow();
-    if (state.classDirty) return openModal('Sign out?', `<p style="margin-top:0;">Your last changes could not be saved to the class server yet (${clsSync.status === 'offline' ? 'no connection' : 'sign-in expired'}). If you sign out now, they wait on this PC and are sent the next time you sign in here.</p>
-      <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Stay signed in</button><button class="lv-btn lv-btn-danger" onclick="classSignOut(true)">Sign out anyway</button></div>`);
+    if (state.classDirty) return openModal('Sign out?', `<p class="u-mt0">Your last changes could not be saved to the class server yet (${clsSync.status === 'offline' ? 'no connection' : 'sign-in expired'}). If you sign out now, they wait on this PC and are sent the next time you sign in here.</p>
+      <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Stay signed in</button><button class="lv-btn lv-btn-danger" onclick="classSignOut(true)">Sign out anyway</button></div>`);
   }
   if (CLS.token) classApi('logout', 'POST');
   const tc = document.getElementById('tour-card');   // close an open orientation without marking it done for this student
@@ -374,12 +374,12 @@ function ago(iso, nowIso) {
 function liveEntries() { return (clsLive.accounts || []).filter(a => a.role === 'student' && a.summary && a.summary.modules).map(a => ({ file: '(class)', r: Object.assign({}, a.summary, { learner: Object.assign({}, a.summary.learner || {}, { name: a.name }) }), ok: true })); }
 window.openAddAccount = function() {
   const admin = CLS.role === 'admin';
-  openModal(admin ? 'Add a trainer' : 'Add an account', `<form onsubmit="event.preventDefault(); classAddAccount()" style="display:flex; flex-direction:column; gap:10px;">
+  openModal(admin ? 'Add a trainer' : 'Add an account', `<form onsubmit="event.preventDefault(); classAddAccount()" class="lv-stack">
     <label class="field-label">Full name<input id="acc-name" class="lv-input" placeholder="First and last name"/></label>
     <label class="field-label">Username (letters, numbers, dots, dashes)<input id="acc-user" class="lv-input" autocapitalize="none" placeholder="for example jsmith"/></label>
     ${admin ? '<input type="hidden" id="acc-role" value="trainer"/>' : '<label class="field-label">Role<select id="acc-role" class="lv-select"><option value="student">Student</option><option value="trainer">Trainer (can manage accounts and see everyone)</option></select></label>'}
     <div id="cls-msg" role="alert"></div>
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button type="button" class="lv-btn" onclick="closeModal()">Cancel</button><button type="submit" class="lv-btn lv-btn-primary">Create account</button></div></form>`);
+    <div class="lv-actions"><button type="button" class="lv-btn" onclick="closeModal()">Cancel</button><button type="submit" class="lv-btn lv-btn-primary">Create account</button></div></form>`);
   setTimeout(() => { const f = document.getElementById('acc-name'); if (f) f.focus(); }, 50);
   document.getElementById('acc-name').addEventListener('input', e => { const u = document.getElementById('acc-user'); if (!u.dataset.touched) u.value = e.target.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 32); });
   document.getElementById('acc-user').addEventListener('input', e => { e.target.dataset.touched = '1'; });
@@ -398,8 +398,8 @@ window.classReset = async function(username) {
 };
 window.classRemoveAsk = function(username) {
   const a = (clsLive.accounts || []).find(x => x.username === username) || { name: username };
-  openModal('Remove account?', `<p style="margin-top:0;">Remove <strong>${escHtml(a.name)}</strong> (${escHtml(username)})${a.role === 'student' ? ' and delete their saved progress from the class' : ''}? This cannot be undone.${a.role === 'student' ? ' Save a class summary first if you need a record.' : ''}</p>
-    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="classRemove('${escHtml(username)}')">Remove account</button></div>`);
+  openModal('Remove account?', `<p class="u-mt0">Remove <strong>${escHtml(a.name)}</strong> (${escHtml(username)})${a.role === 'student' ? ' and delete their saved progress from the class' : ''}? This cannot be undone.${a.role === 'student' ? ' Save a class summary first if you need a record.' : ''}</p>
+    <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="classRemove('${escHtml(username)}')">Remove account</button></div>`);
 };
 window.classRemove = async function(username) {
   const r = await classApi('accounts/remove', 'POST', { username });
@@ -410,9 +410,9 @@ let slipText = '';
 function loginSlip(d, title) {
   const side = d.role === 'student' ? 'Student' : 'Trainer', web = CLS && CLS.server && !/127\.0\.0\.1|localhost/.test(CLS.server) ? CLS.server : '';
   slipText = `LogiVision Training Studio: your ${side.toLowerCase()} account\r\n\r\nName: ${d.name}\r\nUsername: ${d.username}\r\nTemporary password: ${d.tempPassword}\r\n\r\nOpen LogiVision Training Studio and sign in on the ${side} side with the details above.\r\nYou will be asked to choose your own password the first time.\r\nYou must be on the training network to sign in.` + (web ? `\r\nNo app on your PC? Open ${web} in Edge or Chrome.` : '');
-  openModal(title, `<p style="margin-top:0;">Send these login details to <strong>${escHtml(d.name)}</strong>. The temporary password is shown only now; if it is lost, use <strong>Reset password</strong>.</p>
+  openModal(title, `<p class="u-mt0">Send these login details to <strong>${escHtml(d.name)}</strong>. The temporary password is shown only now; if it is lost, use <strong>Reset password</strong>.</p>
     <pre class="cls-slip">${escHtml(slipText)}</pre>
-    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;"><button class="lv-btn" onclick="classCopySlip()">Copy</button><a class="lv-btn" href="mailto:?subject=${encodeURIComponent('Your LogiVision account')}&body=${encodeURIComponent(slipText)}">Email…</a><button class="lv-btn lv-btn-primary" onclick="closeModal()">Done</button></div>`);
+    <div class="lv-actions wrap"><button class="lv-btn" onclick="classCopySlip()">Copy</button><a class="lv-btn" href="mailto:?subject=${encodeURIComponent('Your LogiVision account')}&body=${encodeURIComponent(slipText)}">Email…</a><button class="lv-btn lv-btn-primary" onclick="closeModal()">Done</button></div>`);
 }
 window.classCopySlip = async function() {
   try { await navigator.clipboard.writeText(slipText); showToast('Login details copied.'); }

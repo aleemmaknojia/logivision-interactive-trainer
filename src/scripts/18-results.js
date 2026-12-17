@@ -70,7 +70,7 @@ function capstoneResult() {
 }
 function capstoneLine() {
   const c = capstoneResult(); if (!c) return '';
-  return `<p style="font-size:13px; margin:0;"><strong>Capstone:</strong> ${escHtml(c.grade)} on ${escHtml(c.doneAt)} (${c.track === 'core+support' ? 'core + support track' : 'core track'}; quiz ${c.quizBest === null ? '-' : c.quizBest + '%'}; ${c.tries === 1 ? 'first try' : c.tries + ' tries'}${c.minutes ? '; ' + c.minutes + ' min' : ''}).</p>`;
+  return `<p class="u-m0 u-text-13"><strong>Capstone:</strong> ${escHtml(c.grade)} on ${escHtml(c.doneAt)} (${c.track === 'core+support' ? 'core + support track' : 'core track'}; quiz ${c.quizBest === null ? '-' : c.quizBest + '%'}; ${c.tries === 1 ? 'first try' : c.tries + ' tries'}${c.minutes ? '; ' + c.minutes + ' min' : ''}).</p>`;
 }
 window.printCertificate = function() {
   const r = buildResults(), done = r.modules.filter(moduleDone), complete = done.length === r.modules.length;
@@ -150,7 +150,7 @@ window.classClear = function() { CLASS = []; renderClassResults(); };
 window.classDetail = function(i) {
   const c = CLASS[i]; if (!c) return;
   const sym = { star: '★', help: '●', progress: '◐', new: '○' };
-  openModal(`${escHtml(c.r.learner.name || c.file)}: lesson detail`, c.r.modules.map(m => `<div class="field-label" style="margin-top:8px;">Module ${escHtml(m.num)}: ${escHtml(m.title)}</div>
+  openModal(`${escHtml(c.r.learner.name || c.file)}: lesson detail`, c.r.modules.map(m => `<div class="field-label u-mt8">Module ${escHtml(m.num)}: ${escHtml(m.title)}</div>
     <table class="wz-table"><thead><tr><th></th><th>Lesson</th><th>Finished</th><th>Attempts</th><th>Hints</th><th>Quiz misses</th></tr></thead><tbody>${m.lessons.map(x =>
       `<tr><td>${sym[x.status]}</td><td>${escHtml(x.id)} ${escHtml(x.title)}</td><td>${escHtml(x.doneAt)}</td><td>${x.attempts || ''}</td><td>${x.hints || ''}</td><td>${x.quizMisses || ''}</td></tr>`).join('')}</tbody></table>`).join(''));
 };
@@ -175,13 +175,13 @@ function renderClassResults() {
   box.innerHTML = `<div class="wz-card-frame" style="max-width:none;">
     <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="switchView('taccounts')">◄ Accounts</button><span class="trainer-tag">Trainer</span><strong>Results files</strong></div>
     <div class="wz-body">
-      <p class="wz-lead" style="margin-top:0;">Trainees who work without an account can save a results file from the Course page (<strong>Save my results</strong>) and send it to you. Open all of them here to see them side by side.</p><p class="hidden">Each trainee saves a results file from the Course page (<strong>Save my results</strong>) and sends it to you. Open all of them here to see the class side by side.</p>
+      <p class="wz-lead u-mt0">Trainees who work without an account can save a results file from the Course page (<strong>Save my results</strong>) and send it to you. Open all of them here to see them side by side.</p><p class="hidden">Each trainee saves a results file from the Course page (<strong>Save my results</strong>) and sends it to you. Open all of them here to see the class side by side.</p>
       <div class="wz-drop" ondragover="event.preventDefault()" ondrop="classDrop(event)" onclick="classPick()" role="button" tabindex="0">Drop results files here, or <u>choose files</u> (you can pick several)</div>
       <input id="cls-file" type="file" accept=".json,application/json" multiple class="hidden" onchange="classFiles(this.files); this.value=''"/>
-      <div class="wz-row" style="margin:10px 0;">${CLASS.length || (typeof liveEntries === 'function' && liveEntries().length) ? `<button class="lv-btn lv-btn-sm" onclick="classSaveCsv()">Save class summary (.csv)</button><button class="lv-btn lv-btn-sm" onclick="classClear()">Clear list</button>` : ''}</div>
-      ${CLASS.length ? `<div style="overflow-x:auto;"><table class="wz-table cls-table"><thead><tr><th>Trainee</th><th>Done</th><th>★</th>${mods.map(m => `<th title="${escHtml(m.title)}">M${escHtml(m.num)}</th>`).join('')}<th>Needs a look</th><th>Last visit</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="wz-row u-my10">${CLASS.length || (typeof liveEntries === 'function' && liveEntries().length) ? `<button class="lv-btn lv-btn-sm" onclick="classSaveCsv()">Save class summary (.csv)</button><button class="lv-btn lv-btn-sm" onclick="classClear()">Clear list</button>` : ''}</div>
+      ${CLASS.length ? `<div class="u-scroll-x"><table class="wz-table cls-table"><thead><tr><th>Trainee</th><th>Done</th><th>★</th>${mods.map(m => `<th title="${escHtml(m.title)}">M${escHtml(m.num)}</th>`).join('')}<th>Needs a look</th><th>Last visit</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="wz-tip">★ = done without help. "Needs a look" lists lessons still in progress, or with 3+ hints or 2+ quiz misses. Click a name for every lesson.</p>` : '<p class="wz-tip">No files opened yet.</p>'}
-      <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Privacy</span><span>Files opened here stay on this PC and are forgotten when you close the app. Nothing is uploaded. A results file can be edited by hand; "⚠ changed" means it no longer matches its check value.</span></div>
+      <div class="trainer-note u-mt12"><span class="trainer-tag">Privacy</span><span>Files opened here stay on this PC and are forgotten when you close the app. Nothing is uploaded. A results file can be edited by hand; "⚠ changed" means it no longer matches its check value.</span></div>
     </div></div>`;
 }
 window.renderClassResults = renderClassResults;

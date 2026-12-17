@@ -73,7 +73,7 @@ function markSoftLocks() {
 function softLockAlert(what, n) {
   emit('soft_locked', { what, module: n });
   posAlert('Trainer: not yet', `<strong>${escHtml(what)}</strong> is covered ${n >= 6 ? 'in a stretch module' : 'in Module ' + n}. You can still explore it: switch the register to <strong>Full</strong>.
-    <div style="margin-top:12px;"><button class="lv-btn lv-btn-primary lv-btn-sm" onclick="closeModal(); setRegisterMode('full')">Switch to Full</button></div>`);
+    <div class="u-mt12"><button class="lv-btn lv-btn-primary lv-btn-sm" onclick="closeModal(); setRegisterMode('full')">Switch to Full</button></div>`);
 }
 window.setRegisterMode = function(mode) {
   if (L) { showToast('Trainer: the lesson decides which keys are active. Leave it to switch.'); return; }
