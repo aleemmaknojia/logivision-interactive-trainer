@@ -858,6 +858,27 @@
     .c-brown { background: linear-gradient(180deg, #e7e5e4 0%, #a8a29e 55%, #78716c 100%); }
     .c-silver { background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%); }
 
+    /* Win32 menu bar and drop-down (L-BOSS Maintenance → PLU → File → Tests, IM12) */
+    .win-menubar { display: flex; gap: 2px; background: #d4d0c8; border-bottom: 1px solid #808080; padding: 1px 2px; font-size: 12px; color: #111; }
+    .win-menu-top { padding: 2px 8px; }
+    .win-menu-top:first-child { background: #0a246a; color: #fff; }
+    .win-menu-dim { color: #808080; }
+    .win-menu { background: #d4d0c8; border: 2px outset #ffffff; box-shadow: 2px 2px 0 #404040; padding: 2px; font-size: 12px; color: #111; align-self: start; }
+    .win-menu-head { padding: 3px 10px; font-weight: 700; border-bottom: 1px solid #808080; margin-bottom: 2px; }
+    .win-menu-item { padding: 3px 18px; cursor: default; }
+    .win-menu-item:hover, .win-menu-item:focus, .win-menu-sel { background: #0a246a; color: #fff; outline: none; }
+
+    /* Windows Open dialog (L-BOSS File → Execute command file, IM16) */
+    .win-dialog { background: #d4d0c8; color: #111; border: 2px outset #ffffff; max-width: 560px; }
+    .win-file { padding: 2px 6px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .win-file:focus { outline: 1px dotted #000; }
+    .win-file-sel { background: #0a246a; color: #fff; }
+
+    /* L-BOSS: flashers on the main menu (F8) and the Pending Deploy counter marked as a trainer aid (F10) */
+    .lboss-flashers { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .lboss-flashers:not(:has(button:not(.hidden))) { display: none; }
+    .lboss-pending { margin-left: auto; font-weight: 700; color: #1e3a8a; font-size: 12px; border: 1px dashed #1e3a8a; padding: 0 6px; background: rgba(255, 255, 255, 0.5); }
+
     /* ================== L-BOSS CLASSIC DESKTOP WORKSPACE ================== */
     .lboss-toolbar {
       background: #d4d0c8;
@@ -1350,6 +1371,12 @@
     .lane-switch .ls-btn.on { background: var(--accent-fill, var(--accent)); color: #fff; }
     .lane-switch .ls-btn.on .sb-bad { color: #fff; }
     .lane-switch .ls-btn.lesson-spot { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+    /* Packet animation (trainer aid): a file moving between L-BOSS and a lane */
+    .sb-packet { position: fixed; z-index: 60; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--accent); pointer-events: none; }
+    .sb-packet-in { background: var(--ok); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--ok); }
+    .sb-packet-wait { background: var(--warn); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--warn); }
+    @media (prefers-reduced-motion: reduce) { .sb-packet { display: none; } }
 
     /* ================== STORE CATALOG WIZARD (TRAINER AID) ================== */
     .wz-card-frame { border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; max-width: 1040px; max-height: calc(100vh - 130px); }
@@ -2309,7 +2336,7 @@
                 <button class="win-btn" onclick="lbossSub('vip')">File: View Internal Process</button>
                 <button class="win-btn" id="lb-polling-menu" onclick="lbossSub('polling')">File: View Polling Status</button>
                 <button class="win-btn" id="lb-config" onclick="lbossSub('config')">File: Configuration</button>
-                <span style="margin-left:auto; font-weight:700; color:#1e3a8a; font-size:12px;">Pending Deploy: <span id="lboss-pending-cnt">0</span></span>
+                <span class="trainer-aid lboss-pending" title="Trainer aid: not in L-BOSS. On a real site the cue is the green Send to register icon in Maintenance.">Pending Deploy: <span id="lboss-pending-cnt">0</span></span>
               </div>
 
               <div class="lboss-split">
@@ -2320,20 +2347,20 @@
                   <button class="win-btn" style="text-align:left;" data-lboss="report" onclick="lbossSub('report')">📊 Report &amp; SQL Editor</button>
                   <button class="win-btn" style="text-align:left;" data-lboss="entry" onclick="lbossSub('entry')">📦 Entry (RPT_ITM_D)</button>
                   <button class="win-btn" style="text-align:left;" data-lboss="impexp" onclick="lbossSub('impexp')">🔁 Import / Export (.hdr)</button>
-                  <button class="win-btn" style="text-align:left;" data-lboss="tasks" onclick="lbossSub('tasks')">⏱️ Tasks / Deploy</button>
-                  <button class="win-btn" style="text-align:left;" data-lboss="viewlog" onclick="lbossSub('viewlog')">📋 View Log (U/S/N/Ck/Lo)</button>
+                  <button class="win-btn" style="text-align:left;" data-lboss="tasks" onclick="lbossSub('tasks')">⏱️ Events/Tasks</button>
+                  <button class="win-btn" style="text-align:left;" data-lboss="viewlog" onclick="lbossSub('viewlog')">📋 View Log</button>
                   <button class="win-btn" style="text-align:left;" data-lboss="ej" onclick="lbossSub('ej')">🧾 Journal (EJ)</button>
                   <button class="win-btn" style="text-align:left;" data-lboss="formmgr" onclick="lbossSub('formmgr')">🎨 Form Manager &amp; Labels</button>
+                  <div class="lboss-flashers">
+                    <button id="warn-urgent" class="hidden flash-alert" style="background:#dc2626; color:#fff; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('U')">⚠ Urgent Message</button>
+                    <button id="warn-unproc" class="hidden flash-alert" style="background:#f59e0b; color:#111; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="emit('unprocessed_clicked'); lbossSub('viewlog'); setViewLogTab('S')">⚠ Unprocessed</button>
+                  </div>
                 </nav>
                 <div id="lboss-workspace" class="win-frame" style="padding:12px; background:#e2e8f0; overflow:auto;"></div>
               </div>
 
               <div class="lboss-statusbar">
                 <span id="lboss-statusbar">System ready (901 901) | Paradox / BDE | ServDic.csv loaded</span>
-                <div style="display:flex; gap:6px;">
-                  <button id="warn-urgent" class="hidden flash-alert" style="background:#dc2626; color:#fff; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('U')">⚠ Urgent Message</button>
-                  <button id="warn-unproc" class="hidden flash-alert" style="background:#f59e0b; color:#111; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('S')">⚠ Unprocessed</button>
-                </div>
               </div>
             </div>
           </section>
@@ -4095,8 +4122,7 @@
         const satReady = postedCount() > 0;
         ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px;"><strong>PLU Maintenance — Master Catalog, Prices &amp; Live Stock</strong><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" onclick="openNewPluForm()">+ New PLU / Barcode</button><button id="lb-sat" class="win-btn ${satReady ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Satellite (Send to Register) ${satReady ? '(' + postedCount() + ' ready)' : ''}</button></div></div><div style="display:grid; grid-template-columns: 260px 1fr; gap:8px;"><div>${pluListHtml()}</div><div id="plu-edit-pane" style="background:#d4d0c8; padding:10px; border:1px solid #808080;">Click any PLU on the left (e.g. <strong>10 - KODAK FILM</strong>) or click <strong>+ New PLU / Barcode</strong>.</div></div></div>`;
       } else if (currentMaintTab === 'tests') {
-        const z = state.lbossDb.plus.filter(p => p.price <= 0), o = state.lbossDb.plus.filter(p => p.price > 100), nd = state.lbossDb.plus.filter(p => !p.dept);
-        ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><strong>PLU &gt; File &gt; Tests</strong><ul style="margin:8px 0; font-size:12px;"><li><strong>Zero price level 1:</strong> ${z.length ? z.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>No sub-department:</strong> ${nd.length ? nd.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>Price over $100.00:</strong> ${o.length ? o.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>Targets:</strong> All assigned to <code>PAL</code></li></ul></div>`;
+        ws.innerHTML = tabs + renderPluTests();
       } else if (currentMaintTab === 'client') {
         ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Client Maintenance (Clt_tab)</strong><span style="display:flex; gap:6px;"><button id="lb-sat-clt" class="win-btn ${postedCount() ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Send to register${postedCount() ? ' (' + postedCount() + ' ready)' : ''}</button><button class="win-btn" onclick="deployAllChanges()">Deploy all changes</button></span></div><table class="sim-table" style="margin-bottom:8px;"><tr><th>Client #</th><th>Name</th><th>Balance</th><th>Limit</th><th>Contacts</th></tr>${state.lbossDb.clients.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td>${fmtMoney(c.balance)}</td><td>${fmtMoney(c.limit)}</td><td>${c.contacts.join(', ')}</td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px;"><input id="new-clt-id" class="win-input" placeholder="Client # (500)" style="width:110px;"/><input id="new-clt-name" class="win-input" placeholder="Name" style="width:130px;"/><input id="new-clt-lim" class="win-input" placeholder="Limit (300)" style="width:90px;"/><button class="win-btn" onclick="addClientRecord()">+ Add Client &amp; Post</button> </div></div>`;
       } else if (currentMaintTab === 'ops') {
@@ -4164,7 +4190,55 @@
       if (pushNow) deploySingleSatellite();
       else { renderLbossSub(); loadPluEdit(plu); showToast(`Created PLU ${plu}. Send to register (Satellite) to reach the lane.`); }
     };
+    // Maintenance → PLU → File → Tests (IM12, PG p.126–127): the 8 real tests. Each opens a list box;
+    // double-click an item (or select it and press Enter) to edit it. The two "Show … targets" act on the
+    // item last opened in PLU maintenance.
+    const PLU_TESTS = ['PLU at zero price in level 1', 'No sub-department', 'Unreferenced sub-department', 'Unreferenced bottle link', 'Unreferenced tare link', 'PLU price over 100.00', 'Show POS targets', 'Show Price targets'];
+    let pluTestIdx = null, lastOpenedPlu = null;
+    function pluTestItems() {   // every item L-BOSS holds: its own records, plus the store catalog when one is in use
+      const own = state.lbossDb.plus.filter(p => p.cat !== 1 || (typeof catalogActive === 'function' && catalogActive()));
+      const out = own.map(p => ({ plu: p.plu, desc: p.desc, price: p.price, sdp: p.sdp, dept: p.dept }));
+      if (typeof catalogActive === 'function' && catalogActive()) {
+        const have = new Set(own.map(p => p.plu));
+        CAT.rows.forEach(r => { const plu = String(r[0]).replace(/^0+/, '') || String(r[0]); if (!have.has(plu)) out.push({ plu, desc: r[1], price: r[4] / 100, sdp: r[3], cat: true }); });
+      }
+      return out;
+    }
+    function runPluTest(i) {
+      const items = pluTestItems(), sdps = typeof catalogActive === 'function' && catalogActive() ? CAT.subDepts : null;
+      if (i === 0) return items.filter(p => !(p.price > 0));
+      if (i === 1) return items.filter(p => !p.sdp && !p.dept);
+      if (i === 2) return sdps ? items.filter(p => p.sdp && !sdps.has(String(p.sdp))) : [];
+      if (i === 3 || i === 4) return [];   // the demo and catalog items carry no bottle or tare links, so nothing can be unreferenced
+      if (i === 5) return items.filter(p => p.price > 100);
+      return [];
+    }
+    function renderPluTests() {
+      const menu = PLU_TESTS.map((t, i) => `<div class="win-menu-item ${pluTestIdx === i ? 'win-menu-sel' : ''}" role="menuitem" tabindex="0" onclick="openPluTest(${i})" onkeydown="if(event.key==='Enter') openPluTest(${i})">${t}</div>`).join('');
+      let box = '<div style="font-size:12px; color:#333;">Choose a test from the File → Tests menu.</div>';
+      if (pluTestIdx !== null && pluTestIdx < 6) {
+        const hits = runPluTest(pluTestIdx), shown = hits.slice(0, 500);
+        box = `<div style="font-weight:700; margin-bottom:4px;">${PLU_TESTS[pluTestIdx]}</div>
+          <select id="plu-test-list" size="14" class="win-input" style="width:100%; font-family:Consolas,monospace; font-size:12px;" ondblclick="editFromPluTest()" onkeydown="if(event.key==='Enter') editFromPluTest()">${shown.map(p => `<option value="${escHtml(p.plu)}">${escHtml(p.plu.padEnd(14, ' '))} ${escHtml(String(p.desc || ''))}${pluTestIdx === 0 || pluTestIdx === 5 ? '  ' + fmtMoney(p.price) : ''}${pluTestIdx === 2 ? '  sub-dept ' + escHtml(String(p.sdp)) : ''}</option>`).join('')}</select>
+          <div style="font-size:11.5px; margin-top:4px;">${hits.length ? `${hits.length.toLocaleString()} item(s)${hits.length > shown.length ? `, first ${shown.length} shown` : ''}. Double-click an item to edit it.` : 'No items.'}</div>`;
+      } else if (pluTestIdx !== null) {
+        const p = lastOpenedPlu && state.lbossDb.plus.find(x => x.plu === lastOpenedPlu);
+        if (!p) box = `<div style="font-weight:700; margin-bottom:4px;">${PLU_TESTS[pluTestIdx]}</div><div style="font-size:12px;">Open an item in PLU maintenance first. This test acts on the selected item.</div>`;
+        else {
+          const rows = pluTestIdx === 6
+            ? state.lbossDb.terminals.filter(t => t.groups.includes('PAL')).map(t => `${t.store}${t.term} ${t.desc} (group PAL)`)
+            : [`Level 1: ${fmtMoney(p.price)}`].concat(state.lbossDb.batches.filter(b => b.plu === p.plu).map(b => `Batch ${b.id} ${b.name}: ${fmtMoney(b.promoPrice)}${b.active ? '' : ' (inactive)'}`));
+          box = `<div style="font-weight:700; margin-bottom:4px;">${PLU_TESTS[pluTestIdx]}: ${escHtml(p.plu)} ${escHtml(p.desc)}</div><select size="8" class="win-input" style="width:100%; font-size:12px;">${rows.map(r => `<option>${escHtml(r)}</option>`).join('')}</select>
+            <div class="trainer-aid" style="font-size:11px; margin-top:4px; border:1px dashed #475569; padding:3px 6px;" title="Trainer aid">Trainer: the real list shows this item's targets; the lines here are simplified.</div>`;
+        }
+      }
+      return `<div class="win-frame" style="padding:10px;"><div class="win-menubar"><span class="win-menu-top">File</span><span class="win-menu-top win-menu-dim">Edit</span><span class="win-menu-top win-menu-dim">View</span></div>
+        <div style="display:grid; grid-template-columns: 250px 1fr; gap:8px; margin-top:4px;"><div class="win-menu" role="menu" aria-label="File, Tests"><div class="win-menu-head">Tests ▸</div>${menu}</div><div class="win-inset" style="padding:8px;">${box}</div></div></div>`;
+    }
+    window.openPluTest = function(i) { pluTestIdx = i; const hits = i < 6 ? runPluTest(i).length : null; emit('tests_run', { test: PLU_TESTS[i], hits }); renderLbossSub(); setTimeout(() => { const l = document.getElementById('plu-test-list'); if (l) { l.focus(); if (l.options.length) l.selectedIndex = 0; } }, 0); };
+    window.editFromPluTest = function() { const l = document.getElementById('plu-test-list'); if (!l || l.selectedIndex < 0) return; const plu = l.value; currentMaintTab = 'plu'; renderLbossSub(); window.loadPluEdit(plu); };
     window.loadPluEdit = function(pluId) {
+      lastOpenedPlu = String(pluId);
       emit('plu_opened', { plu: String(pluId) });
       const p = state.lbossDb.plus.find(x => x.plu === pluId); if (!p) return;
       const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); emit('sec_blocked', {}); }
@@ -4218,16 +4292,45 @@
     };
     window.runExportSim = function(style) { document.getElementById('export-out').textContent = state.lbossDb.plus.slice(0, 5).map(p => style === 'CSV' ? `${p.upc},${p.desc}` : `${p.upc.padEnd(20,' ')}${p.desc.padEnd(30,' ')}`).join('\n'); };
 
-    function renderExecCmd(ws) { const files = [['Report_Blank.sql', 'Resets report database totals (CLEARS $100 DEMO LIMIT!)'], ['Deploy_POS_chg.sql', 'Deploys modified changes to PAL'], ['Daily_Maintenance.sql', 'Consolidates PLU sales & cleans logs'], ['Monthly_Maintenance.sql', 'Archives processed/journal files'], ['Clear_All_Orders.sql', 'Removes all orders from RPT_ITM_D'], ['Reprocess_day.sql', 'Re-processes sales SIL files']]; ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>File &gt; Execute command file (\\LBOSS\\Office)</strong><div class="win-inset" style="margin-top:8px; padding:6px;">${files.map(([f, d]) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><div><strong>${f}</strong><div style="font-size:11px; color:#475569;">${d}</div></div><button class="win-btn" id="exec-${f.replace('.sql', '')}" onclick="executeSqlFile('${f}')">Execute</button></div>`).join('')}</div></div>`; }
+    // File → Execute command file (IM16, PG p.111–112): a Windows Open dialog that starts in \LBOSS\Office, where the
+    // command files live. Select a file and click Open (or double-click it). Real L-BOSS shows no "executed" message;
+    // the trainer's one-line result is a dashed trainer aid (F2).
+    const EXEC_FILES = ['Clear_All_Orders.sql', 'Daily_Maintenance.sql', 'Deploy_POS_chg.sql', 'Monthly_Maintenance.sql', 'Report_Blank.sql', 'Reprocess_day.sql'];
+    let execSel = null, execLast = null;
+    function renderExecCmd(ws) {
+      const row = f => `<div class="win-file ${execSel === f ? 'win-file-sel' : ''}" id="exec-${f.replace('.sql', '')}" role="option" aria-selected="${execSel === f}" tabindex="0" onclick="execSelect('${f}')" ondblclick="execSelect('${f}'); execOpen()" onkeydown="if(event.key==='Enter'){ execSelect('${f}'); execOpen(); }"><span aria-hidden="true">📄</span> ${f}</div>`;
+      ws.innerHTML = `<div class="win-dialog" role="dialog" aria-label="Open">
+        <div class="win-title"><span>Open</span><span aria-hidden="true">? ✕</span></div>
+        <div style="padding:10px;">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:12px;"><label for="exec-look">Look in:</label><select id="exec-look" class="win-input" style="min-width:220px;"><option>📁 Office</option></select></div>
+          <div class="win-inset" role="listbox" aria-label="Files in Office" style="height:170px; overflow:auto; padding:4px; display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-content:start; gap:2px;">
+            <div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Backup</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Import</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Inbox</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Processed</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Unprocessed</div>
+            ${EXEC_FILES.map(row).join('')}
+          </div>
+          <div style="display:grid; grid-template-columns: 90px 1fr 80px; gap:6px; align-items:center; margin-top:8px; font-size:12px;">
+            <label for="exec-name">File name:</label><input id="exec-name" class="win-input" value="${execSel || ''}" onkeydown="if(event.key==='Enter') execOpen()"/><button class="win-btn" id="exec-open" onclick="execOpen()">Open</button>
+            <label for="exec-type">Files of type:</label><select id="exec-type" class="win-input"><option>Command files (*.sql)</option></select><button class="win-btn" onclick="execSel=null; execLast=null; lbossSub('maint')">Cancel</button>
+          </div>
+          ${execLast ? `<div class="trainer-aid" title="Trainer aid" style="margin-top:8px; font-size:11.5px; border:1px dashed #475569; padding:4px 8px; background:#fff;">Trainer: ${escHtml(execLast)} Real L-BOSS shows no message here.</div>` : ''}
+        </div></div>`;
+    }
+    window.execSelect = function(f) { execSel = f; const n = document.getElementById('exec-name'); if (n) n.value = f; document.querySelectorAll('#lboss-workspace .win-file[id^="exec-"]').forEach(el => { const on = el.id === 'exec-' + f.replace('.sql', ''); el.classList.toggle('win-file-sel', on); el.setAttribute('aria-selected', on); }); };
+    window.execOpen = function() {
+      const name = ((document.getElementById('exec-name') || {}).value || '').trim();
+      const f = EXEC_FILES.find(x => x.toLowerCase() === name.toLowerCase() || x.toLowerCase() === (name + '.sql').toLowerCase());
+      if (!f) { posAlert('Open', name ? `${escHtml(name)}<br>File not found.<br>Please verify the correct file name was given.` : 'Select a command file first.'); return; }
+      executeSqlFile(f);
+    };
     window.executeSqlFile = function(f) {
       emit('sql_exec', { file: f });
-      if (f === 'Report_Blank.sql') { if (state.flags.demoLimitHit) markFlag('reportBlankAfterLimit'); state.demoSalesTotal = 0; addMailslot('@EXEC(SQL=Report_Blank) -> Report totals reset ($0.00). Now run Deploy all changes!'); saveState(); posAlert('Report_Blank.sql Executed', 'Report totals reset! Go to <strong>Tasks</strong> and click <strong>Deploy all changes</strong>.'); }
-      else if (f === 'Deploy_POS_chg.sql') deployAllChanges();
-      else { addMailslot(`@EXEC(SQL=${f.replace('.sql','')}) completed.`); saveState(); posAlert('Executed', `${f} completed.`); }
+      execSel = f;
+      if (f === 'Report_Blank.sql') { if (state.flags.demoLimitHit) markFlag('reportBlankAfterLimit'); state.demoSalesTotal = 0; addMailslot('@EXEC(SQL=Report_Blank) -> Report totals reset ($0.00).'); execLast = 'Report_Blank.sql ran: report totals are back at $0.00. Next: Events/Tasks → Deploy all changes.'; saveState(); }
+      else if (f === 'Deploy_POS_chg.sql') { execLast = null; deployAllChanges(); }
+      else { addMailslot(`@EXEC(SQL=${f.replace('.sql', '')}) completed.`); execLast = `${f} ran.`; saveState(); }
       renderLbossSub();
     };
     function renderTasks(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Automated Tasks (Task_tab)</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Description</th><th>Command</th><th>Cycle</th><th>Action</th></tr><tr><td><strong>Deploy all changes</strong></td><td><code>@EXEC(SQL=Deploy_POS_chg)</code></td><td>Manual</td><td><button id="lb-deploy-all" class="win-btn" onclick="deployAllChanges()">Execute</button></td></tr><tr><td>Daily maintenance</td><td><code>@EXEC(SQL=Daily_Maintenance)</code></td><td>1 Days</td><td><button class="win-btn" onclick="executeSqlFile('Daily_Maintenance.sql')">Execute</button></td></tr><tr><td>Backup</td><td><code>@EXEC(RUN=FileMaint.exe /BACKUP)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('Backup','Weekday SIL backup written to \\\\LBOSS\\\\Office\\\\Backup\\\\')">Execute</button></td></tr><tr><td>Transfer to HO</td><td><code>@EXEC(RUN=LRemote.exe /CLIENT)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('LRemote','Transferred \\\\OutBoxHost\\\\ to Head Office.')">Execute</button></td></tr></table></div>`; }
-    function renderViewLog(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn" style="background:#dc2626; color:#fff;" onclick="setViewLogTab('U')">U (${state.urgentMsgs.length})</button><button class="win-btn" style="background:#fde047;" onclick="setViewLogTab('S')">S (Status)</button><button class="win-btn" style="background:#4ade80;" onclick="setViewLogTab('N')">N (Normal)</button><button class="win-btn" style="background:#cbd5e1;" onclick="setViewLogTab('Ck')">Ck (Check)</button><button class="win-btn" style="background:#22d3ee;" onclick="loViewIdx=(loViewIdx+1)%3; setViewLogTab('Lo')">Lo (Log ${loViewIdx+1}/3)</button></div><div id="viewlog-body" class="win-inset" style="padding:10px; min-height:280px;"></div></div>`; drawViewLogBody(); }
+    function renderViewLog(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn" style="background:#dc2626; color:#fff;" onclick="setViewLogTab('U')">Urgent message (U) · ${state.urgentMsgs.length}</button><button class="win-btn" style="background:#fde047;" onclick="setViewLogTab('S')">Status (S)</button><button class="win-btn" style="background:#4ade80;" onclick="setViewLogTab('N')">Normal messages (N)</button><button class="win-btn" style="background:#cbd5e1;" onclick="setViewLogTab('Ck')">Check (Ck)</button><button class="win-btn" style="background:#22d3ee;" onclick="loViewIdx=(loViewIdx+1)%3; setViewLogTab('Lo')">Log (Lo) · view ${loViewIdx+1}/3</button></div><div id="viewlog-body" class="win-inset" style="padding:10px; min-height:280px;"></div></div>`; drawViewLogBody(); }
     window.setViewLogTab = function(t) { currentViewLogTab = t; emit('viewlog_tab', t === 'Lo' ? { tab: t, view: loViewIdx + 1 } : { tab: t }); if (currentLbossSub === 'viewlog') renderViewLog(document.getElementById('lboss-workspace')); };
     function drawViewLogBody() {
       const b = document.getElementById('viewlog-body'); if (!b) return;
@@ -4237,14 +4340,14 @@
       else if (currentViewLogTab === 'N') b.innerHTML = state.normalMsgs.map(m => `<div>• ${m}</div>`).join('');
       else if (currentViewLogTab === 'Ck') {
         const unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
-        b.innerHTML = `<strong>Ck — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th><th></th></tr>${LANE_IDS.map(id => { const c = ckLane(id);
+        b.innerHTML = `<strong>Check (Ck) — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th><th></th></tr>${LANE_IDS.map(id => { const c = ckLane(id);
           return `<tr><td>001 ${id} Terminal ${Number(id)}</td><td>${fmtMoney(c.posted)}</td><td>${fmtMoney(c.reg)}</td><td style="font-weight:700; color:${c.diff ? '#b91c1c' : '#15803d'};">${fmtMoney(c.diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td><td>${c.diff ? `<button class="win-btn" id="lb-reprocess-day-${id}" onclick="reprocessDay('${id}')">Reprocess day</button>` : ''}</td></tr>`; }).join('')}</table>`;
       } else if (currentViewLogTab === 'Lo') {
         const titles = ['View 1: Sent to lanes (No status returned)', 'View 2: Received by POS (Failed)', 'View 3: ALL Files Transferred (30-day log)'];
         // View 1: copied to a register whose L-POS has not picked the file up, so no status came back. View 2: the register could not load it.
         const rows = loViewIdx === 0 ? LANE_IDS.flatMap(id => laneData(id).lane.inbox.map(p => ({ time: p.time, file: p.file, dir: 'BOSS -> POS', term: '001 ' + id, status: 'No status returned' })))
           : loViewIdx === 1 ? state.loLog.filter(x => /^FAILED/.test(x.status)) : state.loLog;
-        b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${rows.map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px; ${/^FAILED/.test(x.status) ? 'color:#b91c1c; font-weight:700;' : ''}">${x.time} | ${escHtml(x.file)} | ${x.dir}${x.term ? ' | ' + x.term : ''} | ${escHtml(x.status)}</div>`).join('') || 'No entries (click Lo to cycle 1->2->3).'}</div>`;
+        b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${rows.map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px; ${/^FAILED/.test(x.status) ? 'color:#b91c1c; font-weight:700;' : ''}">${x.time} | ${escHtml(x.file)} | ${x.dir}${x.term ? ' | ' + x.term : ''} | ${escHtml(x.status)}</div>`).join('') || 'No entries (press Log again for the next view).'}</div>`;
       }
     }
     // Reprocess tries each file again: a file that was only locked imports; a file with a bad line comes straight back (PG §13.1.1).
@@ -4548,7 +4651,7 @@
         html: `
           <ul>
             <li><strong>11 Screen Zones (1024×768):</strong> (1) General Info top bar (click <code>L-POS</code> to open PosSetup immediately!), (2) Product image, (3) Item Details (shows blue <code>i</code> during Price Check), (4) Blue Receipt Area (touch any line to Error Correct), (5) Totals window, (6–7) Customer Name &amp; Balance, (8) Entry buffer, (9) Icons form (Printer &amp; Hold Hand), (10) Top Function/Sub-Dept grid, (11) Bottom Keypad/Nav grid.</li>
-            <li><strong>Demo Credentials &amp; $100 Limit:</strong> Cashier = <code>6</code> (Owner) + <code>Ctrl-F1</code>; Account = <code>1</code> (Logivision); Demo PLUs = <code>1–30</code>. At <code>$100.00</code>, polling/reports halt: run <code>L-BOSS &gt; File &gt; Execute command file &gt; Report_Blank.sql</code> then <code>Tasks &gt; Deploy all changes</code>.</li>
+            <li><strong>Demo Credentials &amp; $100 Limit:</strong> Cashier = <code>6</code> (Owner) + <code>Ctrl-F1</code>; Account = <code>1</code> (Logivision); Demo PLUs = <code>1–30</code>. At <code>$100.00</code>, polling/reports halt: run <code>L-BOSS &gt; File &gt; Execute command file &gt; Report_Blank.sql</code> then <code>Events/Tasks &gt; Deploy all changes</code>.</li>
             <li><strong>Key Buttons:</strong> <code>@/for</code> (multiply or split price <code>5 @/for 3 @/for 1.00 [Produce]</code>), <code>Hold &amp; Recall</code> (<code>F2</code>, barcode slip), <code>Item List</code> / <code>Find Accnt</code> (virtual keyboard <code>PgDn/PgUp/Down/Up</code> + <code>Enter</code>), <code>Price Check</code> (<code>1x</code>, <code>2x</code> lock, or check Account balance), <code>Managr ID#</code> (<code>1</code>=next fn, <code>2</code>=rest of sale), <code>WIC</code> (must be FIRST tender), <code>Food Stamp</code> (change &lt;$1 coins, &ge;$1 paper), <code>Pickup (8053)</code>, <code>Loan (8052)</code>, <code>Media Swap</code>, <code>Trans Revers</code> (30 days), <code>Tax Exmpt</code> (tax up to that point only).</li>
           </ul>`
       },
@@ -4744,7 +4847,7 @@
       {
         title: '6. Authentic L-BOSS Menu Toolbar (Back Office 001-901)',
         view: 'lboss', sub: 'maint', target: '#lboss-top-toolbar',
-        body: 'This is the classic Windows L-BOSS server interface:<br/><ul class="tour-list u-mt6"><li><strong>File: Login/Out:</strong> Switch security levels (0 = Locked to 7 = Programmer).</li><li><strong>Execute Command File:</strong> Run <code>Report_Blank.sql</code> to clear the $100 Demo Limit.</li><li><strong>View Internal Process / Polling:</strong> Watch live Mailslots &amp; lane sync traffic.</li><li><strong>Pending Deploy:</strong> Shows edits queued for L-POS Inbox.</li></ul>'
+        body: 'This is the classic Windows L-BOSS server interface:<br/><ul class="tour-list u-mt6"><li><strong>File: Login/Out:</strong> Switch security levels (0 = Locked to 7 = Programmer).</li><li><strong>Execute Command File:</strong> Run <code>Report_Blank.sql</code> to clear the $100 Demo Limit.</li><li><strong>View Internal Process / Polling:</strong> Watch live Mailslots &amp; lane sync traffic.</li><li><strong>Pending Deploy (trainer aid):</strong> Shows edits queued for L-POS Inbox.</li></ul>'
       },
       {
         title: '7. PLU Maintenance, + New PLU & Green Satellite',
@@ -4829,6 +4932,13 @@
       return e;
     }
     function onEvent(fn) { eventListeners.push(fn); }
+    // Event names reserved for the Phase 3 import lessons (docs/item-import-ux-design.md §6). Not emitted yet:
+    //   folder_opened {path} · import_file_dropped {file, folder} · file_opened {file, folder, ext} · file_saved {file, folder, valid}
+    //   file_renamed {from, to, folder} · file_props_opened {file} · import_archive_cleared {file} · import_waiting {file, why}
+    //   import_ok {file, added, updated, skipped} · import_unprocessed {file, reason, line} · import_reprocessed {file, ok}
+    //   export_run {cmd, style, ok, reason} · lesson_answer {id, ok} · ticket_answer {ticket, choice}
+    // In use: deploy_all {count, queued}, unprocessed_clicked, urgent_deleted, viewlog_tab {tab}, maint_tab {tab},
+    //   tests_run {test, hits}, plu_posted, plu_not_found {code}, catalog_loaded, catalog_switched {active}, catalog_removed.
 
     // The register redraws after every change, so comparing before/after snapshots there
     // gives one place to notice sign on/off, locks, new or voided lines and pending quantities.
@@ -5163,10 +5273,10 @@
             why: 'Your first support ticket. Find where the sales are, fix the cause, and check the office has them.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get Lane 1 sales into the office.', steps: [
-              { text: 'Find where the sales are waiting (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → the <strong>S</strong> (Status) tab lists the register Outbox.' },
+              { text: 'Find where the sales are waiting (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → the <strong>Status</strong> (S) icon lists the register Outbox.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site you check the network cable or switch. Here: the ⚙ Trainer button → Network → Restore.' },
               { text: 'Get the waiting sales collected', done: () => !state.networkDown && state.posOutbox.length === 0, hint: 'Polling collects them on its next cycle. In L-BOSS you can also press <strong>Communicate Now</strong>.' },
-              { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && state.posOutbox.length === 0, hint: 'View Log → <strong>Ck</strong>: the $ Difference column should be $0.00.' }
+              { text: 'Prove it: View Log → Check (Ck) shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && state.posOutbox.length === 0, hint: 'View Log → <strong>Check</strong> (Ck): the $ Difference column should be $0.00.' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'The network to Lane 1 was down, so its sales stayed in the register Outbox.', ok: true, why: 'Right. The lane kept selling offline and saved each sale in its Outbox until L-BOSS could reach it.' },
@@ -5180,7 +5290,7 @@
             why: 'Some problems are not yours to fix. Recognise this one and pass it to the right person.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
             solo: { goal: 'Find out why sales are not reaching the reports.', steps: [
-              { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> (Urgent) tab.' },
+              { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
               { text: 'Check the licence in KeyRdr', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong> shows whether a hardware key is present or the install is in demo mode.' },
               { text: 'Escalate to your supervisor', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
             ] },
@@ -5247,7 +5357,7 @@
               { text: 'Open <strong>Price Batches / Mix</strong> in the L-BOSS menu.', target: '[data-lboss="batches"]', on: e => e.type === 'lboss_screen' && e.sub === 'batches', tick: 'Oreo already has a flyer batch at $2.49.' },
               { text: 'Create a batch on PLU <strong>1</strong> at <strong>1.99</strong>: type a name, check PLU 1 and price 1.99, click <strong>+ Create</strong>.', target: '#bat-name', on: e => e.type === 'plu_posted' && e.batch && e.plu === '1' && (state.lbossDb.plus.find(p => p.plu === '1') || {}).salePrice === 1.99, show: ['fill:#bat-name=LESSON PROMO', 'fill:#bat-plu=1', 'fill:#bat-price=1.99', '[onclick="addPriceBatch()"]'], hint: 'The PLU and price boxes are pre-filled with 1 and 1.99. Two batches now overlap: L-BOSS picks the lowest price.', tick: 'Best price chosen: $1.99. It is waiting for Deploy all changes.' },
               { text: 'Try the quick way: open <strong>Maintenance</strong> and click <strong>📡 Satellite</strong>. Read the message, then close it.', target: '[data-lboss="maint"]', on: e => e.type === 'lboss_action' && e.action === 'deploySingleSatellite', show: ['[data-lboss="maint"]', '#lb-sat'], tick: 'Satellite only sends posted items, cashiers and accounts. Batches need the full deploy.' },
-              { text: 'Open <strong>Tasks / Deploy</strong> and click <strong>Execute</strong> on <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], tick: 'Everything was sent: items, cashiers, accounts and the promotion.' },
+              { text: 'Open <strong>Events/Tasks</strong> and click <strong>Execute</strong> on <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], tick: 'Everything was sent: items, cashiers, accounts and the promotion.' },
               { text: 'On <strong>L-POS</strong>, ring PLU <strong>1</strong>. It should ring at $1.99.', target: '#lesson-screen-lpos', on: e => lineOf(e, l => l.plu === '1' && Math.abs(l.unitPrice - 1.99) < 0.001), show: ['#lesson-screen-lpos', 'key:1', 'key:PLU'], tick: 'The promotion is live on the lane.' }
             ],
             solo: { goal: 'Put PLU 2 (rice) on promotion at $2.29, get it to the lane, and ring it.', setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'], batches: true }); saveState(); },
@@ -5296,7 +5406,7 @@
             why: 'The change left the office but never arrived. Find where it is waiting.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.49; state.networkDown = true; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get the new rice price onto Lane 1.', steps: [
-              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look at the Local Outbox.' },
+              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S). Look at the Local Outbox.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
               { text: 'Get the waiting change delivered', done: () => !state.networkDown && state.localOutbox.length === 0 && Math.abs(((state.posDb.plus.find(p => p.plu === '2')) || {}).price - 2.49) < 0.001, hint: 'Polling delivers the Local Outbox on its next cycle. <strong>Communicate Now</strong> in L-BOSS Polling does it at once.' },
               { text: 'Prove it: Price Check PLU 2 on the lane shows $2.49', on: e => e.type === 'price_check' && e.plu === '2' && Math.abs((findPlu('2') || {}).price - 2.49) < 0.001 }
@@ -5369,7 +5479,7 @@
             why: 'The office sent the change and the lane is reachable, but the lane still has the old price. Find where the change is waiting.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['5'] }); const p = state.lbossDb.plus.find(x => x.plu === '5'); p.price = 0.99; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
             solo: { goal: 'Get the $0.99 price for PLU 5 onto Lane 1.', steps: [
-              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look under 001 001 Terminal 1.' },
+              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S). Look under 001 001 Terminal 1.' },
               { text: 'Get the lane to read its Inbox', on: e => e.type === 'pos_running' && e.on, hint: 'Files in the register Inbox are read when the L-POS program starts. Look at the L-POS screen.' },
               { text: 'Prove it: Price Check PLU 5 on the lane shows $0.99', on: e => e.type === 'price_check' && e.plu === '5' && Math.abs((findPlu('5') || {}).price - 0.99) < 0.001, hint: 'On L-POS: type <kbd>5</kbd>, press <kbd>Price Check</kbd>.' }
             ] },
@@ -5390,7 +5500,7 @@
             why: 'Before anyone is blamed for a shortage, check that L-BOSS is comparing against today\'s real figures.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; state.drawerTotals = { Cash: 350.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = { at: '09:15:02', date: new Date().toISOString().slice(0, 10), totals: { Cash: 212.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 } }; state.declarations = []; currentEntryTab = 'decl'; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get a true drawer declaration for today.', steps: [
-              { text: 'Find out why L-BOSS has old figures (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: is Lane 001 reachable? The Entry screen also says when the drawer totals were collected.' },
+              { text: 'Find out why L-BOSS has old figures (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): is Lane 001 reachable? The Entry screen also says when the drawer totals were collected.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
               { text: 'Collect today\'s drawer totals', on: e => e.type === 'drawer_collected', hint: 'File: View Polling Status → <strong>Communicate Now</strong>.' },
               { text: 'Post the declaration: $350.40 cash, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 350.40) < 0.005 && Math.abs(e.overShort) < 0.005, hint: 'Entry → Pick-up / Media Declaration → Cash counted 350.40 → Post Declaration.' }
@@ -5409,7 +5519,7 @@
             solo: { goal: 'Make the lane ring $4.49 for PLU 11.', steps: [
               { text: 'Check the lane price (Price Check PLU 11)', on: e => e.type === 'price_check' && e.plu === '11', hint: 'On L-POS: type <kbd>11</kbd>, press <kbd>Price Check</kbd>.' },
               { text: 'Check the office price (open PLU 11 in L-BOSS)', on: e => e.type === 'plu_opened' && e.plu === '11', hint: 'L-BOSS → Maintenance → PLU → 11.' },
-              { text: 'Send the change to the lane', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('11'), hint: 'The green <strong>Satellite</strong> button, or Tasks / Deploy → Deploy all changes.' },
+              { text: 'Send the change to the lane', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('11'), hint: 'The green <strong>Satellite</strong> button, or Events/Tasks → Deploy all changes.' },
               { text: 'Prove it: Price Check shows $4.49', on: e => e.type === 'price_check' && e.plu === '11' && Math.abs((findPlu('11') || {}).price - 4.49) < 0.001 }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
@@ -5424,7 +5534,7 @@
             why: 'Two things went wrong at once. Fix both, in any order.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
             solo: { goal: 'Get the $1.99 price for PLU 3 onto Lane 1.', steps: [
-              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and Lane 001 not reachable.' },
+              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): the Local Outbox, and Lane 001 not reachable.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'The switch did not come back after the power cut. Here: ⚙ Trainer → Network → Restore.' },
               { text: 'Start L-POS on the lane', done: () => state.lane.posRunning, hint: 'The lane PC restarted, but nobody started the L-POS program. Look at the L-POS screen.' },
               { text: 'Prove it: Price Check PLU 3 shows $1.99', on: e => e.type === 'price_check' && e.plu === '3' && Math.abs((findPlu('3') || {}).price - 1.99) < 0.001, hint: 'If it still shows $2.19, the change is still on its way: <strong>Communicate Now</strong> in L-BOSS Polling delivers the Local Outbox.' }
@@ -5441,7 +5551,7 @@
             why: 'Find the cause, then decide whether it is yours to fix.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Find why sales stopped reaching the reports, and act.', steps: [
-              { text: 'Read the urgent message (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> tab.' },
+              { text: 'Read the urgent message (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
               { text: 'Check the licence (KeyRdr)', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong>.' },
               { text: 'Escalate to your supervisor', confirm: 'Escalate to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for your supervisor.' }
             ] },
@@ -5457,7 +5567,7 @@
             why: 'No store status chips this time: only what a technician has on site (plus the ⚙ Trainer switches, which stand in for the cable and the PC).',
             setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToAllLanes(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
-              { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
+              { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): the Local Outbox.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'Here: ⚙ Trainer → Network → Restore.' },
               { text: 'Get cashier 9 to the lane', done: () => state.posDb.ops.some(o => o.id === '9'), hint: 'Polling delivers the Local Outbox; <strong>Communicate Now</strong> does it at once.' },
               { text: 'Sign cashier 9 on', on: e => e.type === 'signin' && e.id === '9', hint: 'On L-POS: <kbd>9</kbd>, then <kbd>Cshr ID #</kbd>.' }
@@ -5480,7 +5590,7 @@
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['20'] }); withLane('002', () => { state.networkDown = true; seedLaneSales(2, true); }); const p = state.lbossDb.plus.find(x => x.plu === '20'); p.price = 4.99; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
             solo: { goal: 'Make Lane 2 ring $4.99 for PLU 20, and get its sales to the office.', steps: [
               { text: 'Go to Lane 2 and check the price (Price Check PLU 20)', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on (<kbd>6</kbd>, <kbd>Cshr ID #</kbd>), then <kbd>20</kbd>, <kbd>Price Check</kbd>.' },
-              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and terminal 001 002 not reachable.' },
+              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): the Local Outbox, and terminal 001 002 not reachable.' },
               { text: 'Fix the link to Lane 2', done: () => !laneData('002').networkDown, hint: 'On site: the cable or switch port for that register. Here: ⚙ Trainer → <strong>Network: Lane 002</strong> → Restore.' },
               { text: 'Get the change and the sales moving', done: () => { const d = laneData('002'), p = d.posDb.plus.find(x => x.plu === '20'); return !!p && Math.abs(p.price - 4.99) < 0.001 && !d.posOutbox.length; }, hint: 'L-BOSS → File: View Polling Status → <strong>Communicate Now</strong> delivers the Local Outbox and collects the Outbox.' },
               { text: 'Prove it on Lane 2: Price Check PLU 20 shows $4.99', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002' && Math.abs((findPlu('20') || {}).price - 4.99) < 0.001, hint: 'Back at Lane 002: <kbd>20</kbd>, <kbd>Price Check</kbd>.' }
@@ -5497,15 +5607,15 @@
             why: 'The goals are hidden. Follow the sales from the lanes to the office and find where they stop.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => seedLaneSales(3, false)); withLane('002', () => seedLaneSales(2, false)); state.pollingStopped = true; state.pollingLog.unshift('09:02:11.410 Quit polling: polling stopped by the user'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get both lanes\' sales into L-BOSS and prove nothing is missing.', steps: [
-              { text: 'Find where the sales are (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: both lanes reachable, sales in both register Outboxes.' },
+              { text: 'Find where the sales are (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): both lanes reachable, sales in both register Outboxes.' },
               { text: 'Check the polling program', on: e => e.type === 'lboss_screen' && e.sub === 'polling', hint: 'L-BOSS → File: <strong>View Polling Status</strong>. What does the Status column say?' },
               { text: 'Start polling again', done: () => !state.pollingStopped, hint: 'Polling viewer → <strong>Start All</strong>. Closing and launching L-BOSS again also restarts it (PG §13.4.3).' },
               { text: 'Get the waiting sales in', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length), hint: '<strong>Communicate Now</strong> collects them at once.' },
-              { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>: $ Difference $0.00 on both terminals.' }
+              { text: 'Prove it: View Log → Check (Ck) shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck): $ Difference $0.00 on both terminals.' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'Someone used Quit polling, so L-BOSS stopped collecting sales from every lane.', ok: true, why: 'Right. The lanes and the network were fine; the Polling viewer said Stopped.' },
-              { t: 'The network to the lanes was down.', ok: false, why: 'View Log → S showed both lanes reachable. Only the collecting had stopped.' },
+              { t: 'The network to the lanes was down.', ok: false, why: 'View Log → Status (S) showed both lanes reachable. Only the collecting had stopped.' },
               { t: 'The lanes were not saving their sales.', ok: false, why: 'The sales were in the register Outboxes, waiting to be collected.' } ] } ],
             debrief: { did: ['Followed the sales to the register Outboxes, found polling stopped, restarted it and checked Ck.'], matters: 'Every lane stuck at once points at the office side (polling, L-BOSS), not at one lane.', mistake: 'Restarting the lane PCs: they were fine, and it loses time on a busy morning.', real: 'If polling stops again by itself, note the time and escalate: something on the server is stopping it.' }
           },
@@ -5515,9 +5625,9 @@
             why: 'Read what L-BOSS says before you press anything. Then decide what is yours to fix.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.unprocessed = [{ name: 'SALEPRICE.csv', reason: 'File was in use by another program during the import', retryOk: true }, { name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }]; state.urgentMsgs = ['Import errors in SALEPRICE.csv (file was in use by another program during the import). File moved to Unprocessed.', 'Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get the good file imported and deal with the one that cannot be.', steps: [
-              { text: 'Read why the files failed (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>U</strong>.' },
-              { text: 'Find the files (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>S</strong> → Unprocessed.' },
-              { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → S → Unprocessed → <strong>Reprocess Files</strong>.' },
+              { text: 'Read why the files failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>Urgent message</strong> (U).' },
+              { text: 'Find the files (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>Status</strong> (S) → Unprocessed.' },
+              { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
               { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
@@ -5532,14 +5642,14 @@
             why: 'No store status chips: use what L-BOSS gives you to compare the lanes with the office.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => { seedLaneSales(3, false); state.posOutbox = []; }); state.normalMsgs.unshift('12:31:07 Polling 001 001: 3 file(s) collected; posting stopped (L-BOSS closed for FileMaint).'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Make L-BOSS agree with Lane 1 for today.', steps: [
-              { text: 'Compare L-BOSS with the lanes (View Log → Ck)', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck', hint: 'View Log → <strong>Ck</strong>: the $ Difference per terminal.' },
-              { text: 'Check nothing is still waiting on the lanes (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'Both register Outboxes are empty: the sales were collected, so they are not lost on the lane.' },
-              { text: 'Reprocess the day for Lane 1', on: e => e.type === 'reprocess_day' && e.lane === '001' && e.count > 0, hint: 'View Log → Ck → <strong>Reprocess day</strong> on 001 001.' },
+              { text: 'Compare L-BOSS with the lanes (View Log → Check (Ck))', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck', hint: 'View Log → <strong>Check</strong> (Ck): the $ Difference per terminal.' },
+              { text: 'Check nothing is still waiting on the lanes (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'Both register Outboxes are empty: the sales were collected, so they are not lost on the lane.' },
+              { text: 'Reprocess the day for Lane 1', on: e => e.type === 'reprocess_day' && e.lane === '001' && e.count > 0, hint: 'View Log → Check (Ck) → <strong>Reprocess day</strong> on 001 001.' },
               { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005 }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'The sales were collected, but L-BOSS stopped posting them when it was closed for the backup, so Ck showed a difference until the day was reprocessed.', ok: true, why: 'Right. Ck compares each lane with what L-BOSS posted; the difference should be zero.' },
-              { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → S showed the Outbox empty: polling had collected them.' },
+              { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → Status (S) showed the Outbox empty: polling had collected them.' },
               { t: 'A cashier voided the sales.', ok: false, why: 'The lane journal still has them; voided sales would not be on the tape either.' } ] } ],
             debrief: { did: ['Used Ck to find the difference, ruled out the Outbox, reprocessed the day and checked Ck again.'], matters: 'The Ck difference should be zero. If it is not, find out whether sales are waiting (S) or were missed (reprocess).', mistake: 'Telling the owner the sales are lost: the lane journal still had every one.', real: 'View Log → Check icon; reprocess the day when the difference is not zero (PG §13.1.1).' }
           },
@@ -5556,7 +5666,7 @@
             },
             solo: { goal: 'Get this week\'s prices onto Lane 2 and prove it.', steps: [
               { text: 'Check the price on Lane 2 (Price Check PLU 12)', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on, then <kbd>12</kbd>, <kbd>Price Check</kbd>.' },
-              { text: 'Find the file Lane 2 could not process (View Log → Lo, view 2)', on: e => e.type === 'viewlog_tab' && e.tab === 'Lo' && e.view === 2, hint: 'L-BOSS → View Log → press <strong>Lo</strong> until it says <strong>View 2</strong>: files a register received but could not process.' },
+              { text: 'Find the file Lane 2 could not process (View Log → Log (Lo), view 2)', on: e => e.type === 'viewlog_tab' && e.tab === 'Lo' && e.view === 2, hint: 'L-BOSS → View Log → press <strong>Log</strong> (Lo) until it says <strong>View 2</strong>: files a register received but could not process.' },
               { text: 'Follow only errors in View Internal Process', done: () => currentLbossSub === 'vip' && vipShow.Errors && !vipShow.MailSlot && !vipShow.EJ && !vipShow.Commands, hint: 'L-BOSS → File: <strong>View Internal Process</strong> → <strong>View</strong> menu: untick MailSlot, EJ and Commands, keep <strong>Errors</strong> ticked. The PG suggests following one type of process to find communication problems.' },
               { text: 'Send the changes again', done: () => { const d = laneData('002'); return [['4', 2.99], ['12', 0.59]].every(([id, pr]) => { const p = d.posDb.plus.find(x => x.plu === id); return p && Math.abs(p.price - pr) < 0.001; }); }, hint: 'L-BOSS → Tasks → <strong>Deploy all changes</strong>. Lane 2 is reachable, so the new copy goes straight in.' },
               { text: 'Prove it on Lane 2: Price Check PLU 12 shows $0.59', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002' && Math.abs((findPlu('12') || {}).price - 0.59) < 0.001, hint: 'Back at Lane 002: <kbd>12</kbd>, <kbd>Price Check</kbd>.' }
@@ -5670,8 +5780,8 @@
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
             steps: [
               { text: 'Open <strong>File: Execute Command File</strong>.', target: '#lb-exec', on: e => e.type === 'lboss_screen' && e.sub === 'exec', show: ['#lb-exec'], hint: 'The File buttons are along the top of L-BOSS.' },
-              { text: 'Execute <strong>Report_Blank.sql</strong>.', target: '#exec-Report_Blank', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', show: ['#exec-Report_Blank'], hint: 'It is the first file in the list.', tick: 'Report totals are back at $0.00.' },
-              { text: 'Close the message, open <strong>Tasks / Deploy</strong> and run <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], hint: 'Tasks / Deploy is in the left menu; the Deploy all changes row has an Execute button.' },
+              { text: 'Open <strong>Report_Blank.sql</strong>: select it and click <strong>Open</strong> (or double-click it).', target: '#exec-Report_Blank', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', show: ['#exec-Report_Blank', '#exec-open'], hint: 'The Open dialog starts in the Office folder, where the command files are.', tick: 'Report totals are back at $0.00.' },
+              { text: 'Open <strong>Events/Tasks</strong> and run <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], hint: 'Events/Tasks is in the left menu; the Deploy all changes row has an Execute button.' },
               { text: 'Get the waiting sales in: <strong>File: View Polling Status → Communicate Now</strong>.', target: '#lb-polling-menu', done: () => !state.posOutbox.length && state.demoSalesTotal > 0, show: ['#lb-polling-menu', '#lb-comm-now'], hint: 'Communicate Now collects them at once.' }
             ],
             solo: { goal: 'Another demo store hit the limit. Reset it and get its sales posted.',
@@ -5706,11 +5816,11 @@
             why: 'The goals and the Trainer store chips are hidden. This is a demo install, so the reset is allowed. Prove nothing is missing when you finish.',
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); withLane('001', () => seedLaneSales(2, false)); withLane('002', () => seedLaneSales(1, false)); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
             solo: { goal: 'Every sale from both lanes posted, and Ck shows no difference.', steps: [
-              { text: 'Read the Urgent message', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'View Log → <strong>U</strong>.' },
+              { text: 'Read the Urgent message', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'View Log → <strong>Urgent message</strong> (U).' },
               { text: 'Reset the report totals', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', hint: 'File: Execute Command File → <strong>Report_Blank.sql</strong>.' },
-              { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Tasks / Deploy → <strong>Deploy all changes</strong>.' },
+              { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Events/Tasks → <strong>Deploy all changes</strong>.' },
               { text: 'Both lanes\' sales posted', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length) && state.demoSalesTotal > 0, hint: 'Polling → <strong>Communicate Now</strong>.' },
-              { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>.' }
+              { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck).' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'The demo licence stopped posting at $100; Report_Blank.sql and Deploy all changes reset it.', ok: true, why: 'Right. The lanes kept the sales in their Outboxes until posting could start again.' },
@@ -5835,7 +5945,7 @@
         { text: 'Whether the lane needs a new item file from a USB stick.', correct: false, why: 'Changes travel over the network when they are sent.' },
         { text: 'Whether the cashier keyed it with [Price Modify].', correct: false, why: 'Price Modify changes one sale, not the item price.' } ] },
       { id: 'q3.2', module: 'M3', type: 'mcq', stem: 'Which one sends everything waiting, including price batches?', source: 'Lesson 3.4', options: [
-        { text: 'Tasks / Deploy → Deploy all changes.', correct: true, why: 'Promotions (batches) only go with Deploy all changes.' },
+        { text: 'Events/Tasks → Deploy all changes.', correct: true, why: 'Promotions (batches) only go with Deploy all changes.' },
         { text: 'The Send to register (Satellite) button.', correct: false, why: 'Satellite sends the item, cashier or account you changed, not batches.' },
         { text: 'File: View Polling Status.', correct: false, why: 'Polling collects sales and delivers waiting files; it does not create them.' } ] },
       { id: 'q3.3', module: 'M3', type: 'mcq', stem: 'You sent a price while Lane 1 was unreachable. Where does the change wait?', source: 'Ticket T5', options: [
@@ -5875,14 +5985,14 @@
         { text: 'A broken item file on the lane.', correct: false, why: 'Rare; check the simple thing first.' },
         { text: 'A cashier using [Price Modify].', correct: false, why: 'That changes one sale, not the item price on the lane.' } ] },
       { id: 'q5.2', module: 'M5a', type: 'case', stem: 'Where do you see whether Lane 1 is reachable and what is waiting for it?', source: 'Tickets T1, T5', options: [
-        { text: 'L-BOSS → View Log → S (Status).', correct: true, why: 'It lists the Local Outbox and the register Outbox.' },
+        { text: 'L-BOSS → View Log → Status (S).', correct: true, why: 'It lists the Local Outbox and the register Outbox.' },
         { text: 'L-BOSS → Journal.', correct: false, why: 'The Journal shows sales already collected.' },
         { text: 'The lane\'s receipt printer.', correct: false, why: 'The lane does not report the office link there.' } ] },
       { id: 'q5.3', module: 'M5a', type: 'case', stem: 'After a power cut, what do you check?', source: 'Ticket 5a.3', options: [
         { text: 'The network gear, and that L-POS was started on each lane.', correct: true, why: 'Either one stops changes and sales moving.' },
         { text: 'Only the printers.', correct: false, why: 'Printers do not stop changes reaching the lane.' },
         { text: 'Nothing: everything restarts by itself.', correct: false, why: 'Switches and programs often do not come back on their own.' } ] },
-      { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → U says "DEMO LIMIT exceeded". What do you do?', source: 'Tickets T2, 5a.4', options: [
+      { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → Urgent message (U) says "DEMO LIMIT exceeded". What do you do?', source: 'Tickets T2, 5a.4', options: [
         { text: 'Escalate to your supervisor: it is a licensing question.', correct: true, why: 'The demo reset is for training installs only.' },
         { text: 'Run Report_Blank.sql to clear it.', correct: false, why: 'Never on a customer site (Module 7).' },
         { text: 'Restart the lane.', correct: false, why: 'The urgent message names the cause; restarting changes nothing.' } ] },
@@ -6809,7 +6919,7 @@
     }
     function deliverToLane(pkg) {
       const term = '001 ' + state.activeLane;
-      // A file the register could not load (ticket 5b.5): it reached the lane but nothing changed there. View Log → Lo, view 2.
+      // A file the register could not load (ticket 5b.5): it reached the lane but nothing changed there. View Log → Log (Lo), view 2.
       if (state.lane.posRunning && state.lane.failNext) {
         const why = state.lane.failNext; state.lane.failNext = null;
         state.loLog.unshift({ file: pkg.file, status: 'FAILED: ' + why, dir: 'BOSS -> POS', time: nowTime(), term });
@@ -6894,6 +7004,7 @@
       state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
       addMailslot('@EXEC(SQL=Deploy_POS_chg) started');
       const where = sendToAllLanes(pkg); saveState(); refreshStoreViews();
+      emit('deploy_all', { count: pkg.allPlus.length + pkg.allOps.length + pkg.allClients.length, queued: (typeof where === 'string' ? [where] : Object.values(where)).filter(w => w !== 'applied').length });
       posAlert('Deploy all changes', deployMessage(where, 'All changes'));
     };
     function deployMessage(where, label) {
@@ -6928,7 +7039,7 @@
           const w = d.localOutbox.length + d.lane.inbox.length + d.posOutbox.length;
           return `<button class="sb-chip" title="The other register. Click to walk to it." onclick="walkToLane('${id}')">▣ ${laneName(id)} ${st}${w ? ` · ${w} waiting` : ''}</button>`; }).join('')}
         <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
-        ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send-to-register icon / Pending Deploy, and Events/Tasks → Deploy all changes.', "openStorePending()")}
+        ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
         <span class="sb-spacer"></span>
         ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
         <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
@@ -7025,6 +7136,39 @@
         state.posOutbox.push(rec); state.laneJournal.unshift(clone(rec));
       }
     }
+
+    // ---------- Packet animation (TRAINER AID, plan §5.3 / §5.5, P2.7) ----------
+    // A small dot on the Store bar travels between L-BOSS and the lane when a file moves: changes going out
+    // (Deploy, Send to register, Local Outbox delivered) and sales coming in (polling). A file that has to wait in the
+    // Local Outbox leaves L-BOSS and stops. Real equivalent: the Polling viewer and View Log → Log (Lo).
+    // Off with prefers-reduced-motion and whenever the Store bar is hidden (it fades out in checks and tickets).
+    function storeBarNodeFor(lane) {
+      const bar = document.getElementById('store-bar'); if (!bar || bar.classList.contains('hidden') || !bar.offsetParent) return null;
+      const nodes = bar.querySelectorAll('.sb-node'); if (nodes.length < 2) return null;
+      const laneEl = lane && lane !== state.activeLane ? bar.querySelector(`.sb-chip[onclick="walkToLane('${lane}')"]`) : nodes[0];
+      return { bar, lane: laneEl || nodes[0], boss: nodes[nodes.length - 1] };
+    }
+    function animatePacket(dir, lane, stopHalfway) {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      setTimeout(() => {
+        const n = storeBarNodeFor(lane); if (!n) return;
+        const a = (dir === 'out' ? n.boss : n.lane).getBoundingClientRect(), b = (dir === 'out' ? n.lane : n.boss).getBoundingClientRect();
+        const y = a.top + a.height / 2 - 5, x0 = a.left + a.width / 2 - 5, x1 = b.left + b.width / 2 - 5, xEnd = stopHalfway ? x0 + (x1 - x0) * 0.35 : x1;
+        const dot = document.createElement('span');
+        dot.className = 'sb-packet' + (dir === 'in' ? ' sb-packet-in' : '') + (stopHalfway ? ' sb-packet-wait' : '');
+        dot.setAttribute('aria-hidden', 'true');
+        dot.style.left = x0 + 'px'; dot.style.top = y + 'px';
+        document.body.appendChild(dot);
+        const anim = dot.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${xEnd - x0}px)`, opacity: 1, offset: 0.85 }, { transform: `translateX(${xEnd - x0}px)`, opacity: 0 }],
+          { duration: stopHalfway ? 1100 : 900, easing: 'ease-in-out' });
+        anim.onfinish = () => dot.remove();
+      }, 30);
+    }
+    onEvent(e => {
+      if (e.type === 'deploy_applied' || e.type === 'local_outbox_delivered') animatePacket('out', e.lane);
+      else if (e.type === 'deploy_queued') animatePacket('out', e.lane, e.where === 'local_outbox');
+      else if (e.type === 'poll_collected') animatePacket('in', e.lane);
+    });
     // ================== SAMPLE CATALOG (made up, IM10) ==================
     // Fictitious items in the same messy layout as an L-BOSS report export: repeated heading rows, price under the
     // 'Tx3' heading, and a few rows that trip the checks (zero price, over $100, unknown sub-department, duplicate,
@@ -7170,38 +7314,95 @@
     99001,,SAMPLE DUPLICATE CODE,SAMPLE DUPLICATE CODE,1,,,1.00,,,,,
     00000,,SAMPLE BAD CODE,SAMPLE BAD CODE,1,,,1.00,,,,,`;
     // ================== CATALOG FILE READERS (trainer aid, IM3) ==================
-    // Reads a store item file in the browser, offline, with no libraries. Nothing is sent anywhere.
-    //  - .xlsx: a zip of XML files. Unzip with the built-in DecompressionStream('deflate-raw'), parse with DOMParser,
-    //    and read the RAW <v> values so prices keep their cents (the L-BOSS report export formats them as "0;-0").
-    //  - .csv / .txt: comma, semicolon or tab; quotes; UTF-8 BOM; Windows-1252 fallback.
-    // Result: { kind, sheet, rows: [[cell text, ...], ...] }.
-    const CATALOG_MAX_BYTES = 25 * 1024 * 1024;
+    // Reads a store item file ("dump") in the browser, offline, with no libraries. Nothing is sent anywhere.
+    // Any of these work, whatever the file is called (the content decides, not the extension):
+    //  - Excel .xlsx / .xlsm (zip of XML; RAW <v> values so prices keep their cents, the L-BOSS export formats them "0;-0")
+    //  - Excel 97–2003 .xls and Excel 5/95 .xls (OLE compound file + BIFF8 / BIFF5 records)
+    //  - OpenDocument .ods (LibreOffice / OpenOffice)
+    //  - Excel 2003 XML spreadsheet (.xml) and web-page exports (.htm/.html, including ".xls" files that are really HTML)
+    //  - CSV / text: comma, semicolon, tab or pipe; quotes; UTF-8 (BOM or not), UTF-16 ("Unicode text"), Windows-1252
+    //  - Fixed-width text reports (.prn / .txt with columns lined up by spaces)
+    //  - dBase / FoxPro .dbf tables
+    //  - LogiVision / SMS SIL files (CREATE VIEW … AS SELECT F01,F02,… then INSERT INTO … VALUES (…),(…);)
+    // A workbook with several sheets: the sheet that looks most like an item list is used.
+    // Result: { kind, sheet, rows: [[cell text, ...], ...], sheets: [names] }.
+    const CATALOG_MAX_BYTES = 50 * 1024 * 1024;
 
     async function readCatalogFile(file) {
-      if (file.size > CATALOG_MAX_BYTES) throw new Error('This file is larger than 25 MB. Export fewer columns.');
+      if (file.size > CATALOG_MAX_BYTES) throw new Error('This file is larger than 50 MB. Export only the item columns (code, description, sub-department, price).');
       const buf = new Uint8Array(await file.arrayBuffer());
-      if (buf[0] === 0xD0 && buf[1] === 0xCF && buf[2] === 0x11 && buf[3] === 0xE0) throw new Error('This is an old Excel file (.xls). Open it in Excel and save it as .xlsx, then try again.');
-      if (buf[0] === 0x50 && buf[1] === 0x4B) {
-        if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot read .xlsx. In Excel, format the price column as Number with 2 decimals, save as CSV UTF-8, and load that.');
-        return readXlsx(buf);
-      }
-      return { kind: 'CSV / text file', sheet: '', rows: parseDelimited(decodeText(buf)) };
+      if (!buf.length) throw new Error('This file is empty.');
+      let book;
+      if (buf[0] === 0xD0 && buf[1] === 0xCF && buf[2] === 0x11 && buf[3] === 0xE0) book = readXls(buf);
+      else if (buf[0] === 0x50 && buf[1] === 0x4B && buf[2] === 0x03 && buf[3] === 0x04) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open zipped spreadsheets (.xlsx / .ods). Use Edge or Chrome, or save the file as CSV.');
+        book = await readZipBook(buf);
+      } else if (looksLikeDbf(buf)) book = readDbf(buf);
+      else book = readTextBook(decodeText(buf));
+      return pickSheet(book);
     }
 
+    // ---------- Choosing the sheet / table that holds the items ----------
+    function sheetScore(rows) {
+      const known = typeof CAT_FIELDS !== 'undefined' ? CAT_FIELDS.flatMap(f => f[2]) : [];
+      let hdr = 0, codes = 0;
+      for (let r = 0; r < Math.min(50, rows.length); r++) hdr = Math.max(hdr, rows[r].filter(c => headerMatches(c, known)).length);
+      for (let r = 0; r < Math.min(400, rows.length); r++) if (rows[r].some(c => /^\d{3,14}$/.test(cleanCode(c)))) codes++;
+      return hdr * 40 + codes;
+    }
+    function headerMatches(cell, known) { const n = normCapIO(cell); return !!n && known.includes(n); }
+    const normCapIO = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    function pickSheet(book) {
+      const sheets = book.sheets.filter(s => s.rows.length);
+      if (!sheets.length) throw new Error('No rows found in this file.');
+      let best = sheets[0], bestScore = -1;
+      sheets.forEach(s => { const sc = sheetScore(s.rows); if (sc > bestScore) { best = s; bestScore = sc; } });
+      return { kind: book.kind, sheet: best.name || '', rows: padRows(best.rows), sheets: sheets.map(s => s.name) };
+    }
+    function padRows(rows) { return rows.map(r => { const out = []; for (let i = 0; i < r.length; i++) out[i] = r[i] === undefined || r[i] === null ? '' : String(r[i]).trim(); return out; }); }
+
+    // ---------- Text: encodings, then the kind of text file ----------
     function decodeText(buf) {
+      if (buf[0] === 0xFF && buf[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf.subarray(2));
+      if (buf[0] === 0xFE && buf[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf.subarray(2));
+      // UTF-16 without a BOM: every other byte is zero in plain Latin text.
+      let z0 = 0, z1 = 0; const n = Math.min(buf.length, 400);
+      for (let i = 0; i < n; i++) if (!buf[i]) { if (i % 2) z1++; else z0++; }
+      if (z1 > n * 0.3 && z0 < n * 0.05) return new TextDecoder('utf-16le').decode(buf);
+      if (z0 > n * 0.3 && z1 < n * 0.05) return new TextDecoder('utf-16be').decode(buf);
       try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^﻿/, ''); }
       catch (e) { return new TextDecoder('windows-1252').decode(buf); }
     }
+    function readTextBook(text) {
+      const head = text.slice(0, 4000);
+      if (/<meta name="?Excel Workbook Frameset/i.test(head) || /<frameset/i.test(head)) throw new Error('This is an Excel web-page export whose data is in a separate folder. Open the "_files" folder next to it and load sheet001.htm instead, or save the workbook as .xlsx.');
+      if (/urn:schemas-microsoft-com:office:spreadsheet/i.test(head) && /<Workbook/i.test(head)) return readXml2003(text);
+      if (/<table[\s>]/i.test(text.slice(0, 200000)) && /<(html|table|!doctype)/i.test(head)) return readHtmlTables(text);
+      if (/^\s*(CREATE\s+VIEW|INSERT\s+INTO)\b/im.test(head) || /\bINSERT\s+INTO\s+\w+/i.test(text.slice(0, 20000)) && /\bVALUES\b/i.test(text.slice(0, 20000))) return readSil(text);
+      let rows = parseDelimited(text);
+      const multi = rows.filter(r => r.length > 1).length, lines = rows.filter(r => r.some(c => c !== '')).length;
+      if (lines && multi < lines * 0.5) { const fixed = parseFixedWidth(text); if (fixed) return { kind: 'Fixed-width text report', sheets: [{ name: '', rows: fixed }] }; }
+      return { kind: 'CSV / text file', sheets: [{ name: '', rows }] };
+    }
 
     function parseDelimited(text) {
-      const first = text.split(/\r?\n/, 5).join('\n');
-      const count = ch => (first.match(new RegExp(ch === '\t' ? '\\t' : '\\' + ch, 'g')) || []).length;
-      const delim = ['\t', ';', ','].reduce((best, ch) => count(ch) > count(best) ? ch : best, ',');
+      const first = text.split(/\r?\n|\r/, 8).join('\n');
+      const count = ch => first.split(ch).length - 1;
+      const delim = ['\t', ';', '|', ','].reduce((best, ch) => count(ch) > count(best) ? ch : best, ',');
       const rows = []; let row = [], cell = '', q = false;
       for (let i = 0; i < text.length; i++) {
         const c = text[i];
-        if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
-        if (c === '"' && cell === '') q = true;
+        if (q) {
+          if (c === '"') {
+            const n1 = text[i + 1], n2 = text[i + 2], ends = ch => ch === undefined || ch === delim || ch === '\n' || ch === '\r';
+            if (n1 === '"' && !ends(n2)) { cell += '"'; i++; }            // "" = an escaped quote
+            else if (n1 === '"' && ends(n2)) { cell += '"'; i++; q = false; }   // 13"" then the separator: an unescaped inch mark, then the closing quote
+            else if (ends(n1)) q = false;                                   // the closing quote
+            else cell += '"';                                               // a stray quote inside the text (FRY"S): keep it
+          } else cell += c;
+          continue;
+        }
+        if (c === '"' && cell.trim() === '') { q = true; cell = ''; }
         else if (c === delim) { row.push(cell); cell = ''; }
         else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
         else cell += c;
@@ -7210,12 +7411,160 @@
       return rows.map(r => r.map(x => x.trim()));
     }
 
-    // ---- Minimal zip reader: End-of-Central-Directory → central directory → local headers ----
+    // Fixed width: a character position that is blank on (almost) every line separates two columns.
+    function parseFixedWidth(text) {
+      const lines = text.split(/\r?\n|\r/).filter(l => l.trim() !== '');
+      if (lines.length < 3) return null;
+      const sample = lines.slice(0, 500), width = Math.max(...sample.map(l => l.length));
+      const blank = new Array(width).fill(0);
+      sample.forEach(l => { for (let i = 0; i < width; i++) if (i >= l.length || l[i] === ' ') blank[i]++; });
+      const isGap = i => blank[i] >= sample.length * 0.97;
+      const cols = []; let start = -1;
+      for (let i = 0; i <= width; i++) {
+        if (i < width && !isGap(i)) { if (start < 0) start = i; }
+        else if (start >= 0) { cols.push([start, i]); start = -1; }
+      }
+      if (cols.length < 2) {   // nothing lines up: fall back to "two or more spaces" between fields
+        const rows = lines.map(l => l.trim().split(/\s{2,}/));
+        return rows.filter(r => r.length > 1).length > lines.length * 0.5 ? rows : null;
+      }
+      // A gap of one space inside text ("OLYMEL WIENERS") is not a column break: keep only gaps of 2+ characters,
+      // except where the column on the right starts with a digit (numbers are right-aligned).
+      const merged = [cols[0].slice()];
+      for (let k = 1; k < cols.length; k++) {
+        const prev = merged[merged.length - 1], gap = cols[k][0] - prev[1];
+        if (gap < 2 && !sample.some(l => /\d/.test(l[cols[k][0]] || ''))) prev[1] = cols[k][1]; else merged.push(cols[k].slice());
+      }
+      // Each cell runs from the end of the column before it, so right-aligned numbers and headings wider than the
+      // data ("SDP" over one-digit values) stay whole.
+      return lines.map(l => merged.map(([, b], k) => l.slice(k ? merged[k - 1][1] : 0, k === merged.length - 1 ? undefined : b).trim()));
+    }
+
+    // ---------- Excel 2003 XML spreadsheet ----------
+    function readXml2003(text) {
+      const doc = new DOMParser().parseFromString(text, 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) throw new Error('This XML file is damaged.');
+      const attr = (el, name) => el.getAttribute('ss:' + name) || el.getAttributeNS('urn:schemas-microsoft-com:office:spreadsheet', name) || el.getAttribute(name);
+      const sheets = [...doc.getElementsByTagNameNS('*', 'Worksheet')].map(ws => {
+        const rows = []; let r = -1;
+        for (const rowEl of ws.getElementsByTagNameNS('*', 'Row')) {
+          const ri = attr(rowEl, 'Index'); r = ri ? +ri - 1 : r + 1;
+          const row = []; let c = -1;
+          for (const cell of rowEl.getElementsByTagNameNS('*', 'Cell')) {
+            const ci = attr(cell, 'Index'); c = ci ? +ci - 1 : c + 1;
+            const d = cell.getElementsByTagNameNS('*', 'Data')[0];
+            row[c] = d ? d.textContent : '';
+            const span = +(attr(cell, 'MergeAcross') || 0); c += span;
+          }
+          rows[r] = row;
+        }
+        for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
+        return { name: attr(ws, 'Name') || '', rows };
+      });
+      return { kind: 'Excel 2003 XML spreadsheet', sheets };
+    }
+
+    // ---------- Web page / HTML table export (also ".xls" files that are really HTML) ----------
+    function readHtmlTables(text) {
+      const doc = new DOMParser().parseFromString(text, 'text/html');
+      const tables = [...doc.querySelectorAll('table')];
+      if (!tables.length) throw new Error('No table found in this web page.');
+      const sheets = tables.map((t, k) => {
+        const rows = [];
+        [...t.rows].forEach(tr => {
+          const row = [];
+          [...tr.cells].forEach(td => {
+            const raw = td.getAttribute('x:num');   // Excel keeps the unformatted number here
+            row.push(raw !== null && raw !== '' ? raw : td.textContent.replace(/\s+/g, ' ').trim());
+            for (let i = 1; i < (+td.getAttribute('colspan') || 1); i++) row.push('');
+          });
+          rows.push(row);
+        });
+        return { name: 'Table ' + (k + 1), rows };
+      });
+      return { kind: 'Web page table (.htm)', sheets };
+    }
+
+    // ---------- SIL (LogiVision / SMS interchange) ----------
+    // CREATE VIEW <name> AS SELECT F01,F02,… FROM …;  then  INSERT INTO <name> VALUES (…),(…);
+    // Also accepts INSERT INTO <table> (F01,F02,…) VALUES …. Rows from several tables are joined on F01.
+    function readSil(text) {
+      const views = {}, byCode = new Map(), order = [], fields = [];
+      const addField = f => { if (!fields.includes(f)) fields.push(f); };
+      const cv = /CREATE\s+VIEW\s+([\w.]+)\s+AS\s+SELECT\s+([\s\S]*?)\s+FROM\b/gi; let m;
+      while ((m = cv.exec(text))) views[m[1].toUpperCase()] = m[2].split(',').map(s => s.trim().toUpperCase());
+      const ins = /INSERT\s+INTO\s+([\w.]+)\s*(\(([^)]*)\))?\s*VALUES\s*/gi;
+      while ((m = ins.exec(text))) {
+        const cols = m[3] ? m[3].split(',').map(s => s.trim().toUpperCase()) : views[m[1].toUpperCase()];
+        let i = ins.lastIndex; const tuples = [];
+        // read (…),(…),… up to ';' or the next statement
+        for (;;) {
+          while (i < text.length && /[\s,]/.test(text[i])) i++;
+          if (text[i] !== '(') break;
+          const vals = []; let cur = '', q = false, quoted = false; i++;
+          for (; i < text.length; i++) {
+            const c = text[i];
+            if (q) { if (c === "'") { if (text[i + 1] === "'") { cur += "'"; i++; } else q = false; } else cur += c; continue; }
+            if (c === "'") { q = true; quoted = true; }
+            else if (c === ',') { vals.push(quoted ? cur : cur.trim().replace(/^NULL$/i, '')); cur = ''; quoted = false; }
+            else if (c === ')') { vals.push(quoted ? cur : cur.trim().replace(/^NULL$/i, '')); i++; break; }
+            else cur += c;
+          }
+          tuples.push(vals);
+        }
+        ins.lastIndex = i;
+        if (!cols) continue;   // a table we have no column list for (e.g. HEADER_DCT)
+        if (!cols.includes('F01')) continue;
+        cols.forEach(addField);
+        tuples.forEach(v => {
+          const code = String(v[cols.indexOf('F01')] || '').trim(); if (!code) return;
+          let rec = byCode.get(code); if (!rec) { rec = {}; byCode.set(code, rec); order.push(code); }
+          cols.forEach((f, k) => { if (v[k] !== undefined && v[k] !== '' && (rec[f] === undefined || rec[f] === '')) rec[f] = v[k]; });
+        });
+      }
+      if (!order.length) throw new Error('This SIL file has no item rows with an F01 (PLU / UPC) field.');
+      const rows = [fields].concat(order.map(code => fields.map(f => byCode.get(code)[f] || '')));
+      return { kind: 'SIL file (LogiVision interchange)', sheets: [{ name: Object.keys(views).join(', '), rows }] };
+    }
+
+    // ---------- dBase / FoxPro .dbf ----------
+    function looksLikeDbf(buf) {
+      if (buf.length < 65 || ![0x02, 0x03, 0x30, 0x31, 0x32, 0x43, 0x63, 0x83, 0x8B, 0xCB, 0xF5, 0xFB].includes(buf[0])) return false;
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      const n = dv.getUint32(4, true), hl = dv.getUint16(8, true), rl = dv.getUint16(10, true);
+      const term = buf.indexOf(0x0D, 32);
+      return hl >= 65 && rl > 1 && term > 32 && term < hl && (term - 32) % 32 === 0 && hl + n * rl <= buf.length + 1;
+    }
+    function readDbf(buf) {
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      const n = dv.getUint32(4, true), hl = dv.getUint16(8, true), rl = dv.getUint16(10, true);
+      const dec = new TextDecoder('windows-1252');
+      const flds = []; let off = 1;
+      for (let p = 32; p + 32 <= hl && buf[p] !== 0x0D; p += 32) {
+        const name = dec.decode(buf.subarray(p, p + 11)).replace(/\0[\s\S]*$/, '').trim();
+        flds.push({ name, type: String.fromCharCode(buf[p + 11]), len: buf[p + 16], off }); off += buf[p + 16];
+      }
+      const rows = [flds.map(f => f.name)];
+      for (let r = 0; r < n; r++) {
+        const s = hl + r * rl; if (s + rl > buf.length) break;
+        if (buf[s] === 0x2A) continue;   // deleted record
+        rows.push(flds.map(f => {
+          const raw = buf.subarray(s + f.off, s + f.off + f.len);
+          if (f.type === 'I') return String(new DataView(raw.buffer, raw.byteOffset, 4).getInt32(0, true));
+          if (f.type === 'B' && f.len === 8) return String(new DataView(raw.buffer, raw.byteOffset, 8).getFloat64(0, true));
+          if (f.type === 'Y') { const v = new DataView(raw.buffer, raw.byteOffset, 8); return String((v.getInt32(4, true) * 4294967296 + v.getUint32(0, true)) / 10000); }
+          return dec.decode(raw).replace(/\0/g, '').trim();
+        }));
+      }
+      return { kind: 'dBase table (.dbf)', sheets: [{ name: '', rows }] };
+    }
+
+    // ---------- Zip: .xlsx or .ods ----------
     async function unzipEntries(buf, wanted) {
       const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
       let eocd = -1;
       for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-      if (eocd < 0) throw new Error('This file looks damaged (not a complete .xlsx).');
+      if (eocd < 0) throw new Error('This file looks damaged (an incomplete zip / .xlsx).');
       const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
       const dec = new TextDecoder('utf-8'), out = {};
       for (let k = 0; k < n; k++) {
@@ -7232,36 +7581,218 @@
       }
       return out;
     }
-
-    async function readXlsx(buf) {
-      const files = await unzipEntries(buf, n => n === 'xl/workbook.xml' || n === 'xl/_rels/workbook.xml.rels' || n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+    async function readZipBook(buf) {
+      const files = await unzipEntries(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/i.test(n) || n === 'content.xml');
+      if (files['xl/workbook.xml']) return readXlsxFiles(files);
+      if (files['content.xml']) return readOds(files['content.xml']);
+      throw new Error('This zip file is not a spreadsheet (.xlsx or .ods).');
+    }
+    function readXlsxFiles(files) {
       const xml = s => new DOMParser().parseFromString(s || '<x/>', 'application/xml');
       const wb = xml(files['xl/workbook.xml']), rels = xml(files['xl/_rels/workbook.xml.rels']);
-      const sheets = [...wb.getElementsByTagName('sheet')];
-      const pick = sheets.find(s => /report/i.test(s.getAttribute('name'))) || sheets[0];
-      let path = 'xl/worksheets/sheet1.xml', sheetName = pick ? pick.getAttribute('name') : 'Sheet1';
-      if (pick) {
-        const rid = pick.getAttribute('r:id') || pick.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      const shared = [...xml(files['xl/sharedStrings.xml']).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].filter(t => !t.closest || !t.closest('rPh')).map(t => t.textContent).join(''));
+      const colIdx = ref => { let n = 0; for (const ch of ref.replace(/[^A-Z]/gi, '').toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
+      const sheetEls = [...wb.getElementsByTagName('sheet')];
+      const list = sheetEls.length ? sheetEls.map(s => {
+        const rid = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
         const rel = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
-        if (rel) { const t = rel.getAttribute('Target').replace(/^\/?xl\//, ''); path = 'xl/' + t.replace(/^\//, ''); }
-      }
-      if (!files[path]) throw new Error('No worksheet found in this .xlsx file.');
-      const shared = [...xml(files['xl/sharedStrings.xml']).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
-      const colIdx = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
-      const rows = [];
-      for (const r of xml(files[path]).getElementsByTagName('row')) {
-        const row = [];
-        for (const c of r.getElementsByTagName('c')) {
-          const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
-          let val = v ? v.textContent : '';
-          if (t === 's' && val !== '') val = shared[+val] || '';
-          else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
-          row[colIdx(c.getAttribute('r') || '')] = String(val).trim();
+        const t = rel ? rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '') : '';
+        return { name: s.getAttribute('name') || '', path: 'xl/' + t };
+      }) : Object.keys(files).filter(n => /^xl\/worksheets\//.test(n)).map(n => ({ name: n.split('/').pop(), path: n }));
+      const sheets = list.filter(s => files[s.path]).map(s => {
+        const rows = []; let rIdx = -1;
+        for (const r of xml(files[s.path]).getElementsByTagName('row')) {
+          const rAttr = r.getAttribute('r'); rIdx = rAttr ? +rAttr - 1 : rIdx + 1;
+          const row = []; let cIdx = -1;
+          for (const c of r.getElementsByTagName('c')) {
+            const ref = c.getAttribute('r'); cIdx = ref ? colIdx(ref) : cIdx + 1;
+            const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+            let val = v ? v.textContent : '';
+            if (t === 's' && val !== '') val = shared[+val] || '';
+            else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+            row[cIdx] = val;
+          }
+          rows[rIdx] = row;
         }
-        for (let i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = '';
-        rows.push(row);
+        for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
+        return { name: s.name, rows };
+      });
+      if (!sheets.length) throw new Error('No worksheet found in this .xlsx file.');
+      return { kind: 'Excel workbook (.xlsx)', sheets };
+    }
+    function readOds(content) {
+      const doc = new DOMParser().parseFromString(content, 'application/xml');
+      const T = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0', O = 'urn:oasis:names:tc:opendocument:xmlns:office:1.0';
+      const sheets = [...doc.getElementsByTagNameNS(T, 'table')].map(t => {
+        const rows = [];
+        for (const tr of t.getElementsByTagNameNS(T, 'table-row')) {
+          const row = [];
+          for (const td of tr.children) {
+            if (td.localName !== 'table-cell' && td.localName !== 'covered-table-cell') continue;
+            const type = td.getAttributeNS(O, 'value-type'), val = type === 'float' || type === 'currency' || type === 'percentage' ? td.getAttributeNS(O, 'value') : [...td.getElementsByTagNameNS('*', 'p')].map(p => p.textContent).join(' ');
+            const rep = Math.min(+td.getAttributeNS(T, 'number-columns-repeated') || 1, 200);
+            for (let k = 0; k < rep; k++) row.push(val || '');
+          }
+          while (row.length && row[row.length - 1] === '') row.pop();
+          const rep = +tr.getAttributeNS(T, 'number-rows-repeated') || 1;
+          for (let k = 0; k < Math.min(rep, row.length ? 100000 : 1); k++) rows.push(row);
+        }
+        while (rows.length && !rows[rows.length - 1].length) rows.pop();
+        return { name: t.getAttributeNS(T, 'name') || '', rows };
+      });
+      return { kind: 'OpenDocument spreadsheet (.ods)', sheets };
+    }
+
+    // ---------- Old Excel .xls: OLE compound file, then BIFF8 (97–2003) or BIFF5 (5.0/95) records ----------
+    function readCfbStream(buf, wantedNames) {
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      const ss = 1 << dv.getUint16(30, true), mss = 1 << dv.getUint16(32, true);
+      const sec = id => 512 + id * ss;
+      const nFat = dv.getUint32(44, true), dirStart = dv.getUint32(48, true), miniCut = dv.getUint32(56, true);
+      const miniFatStart = dv.getUint32(60, true), difStart = dv.getUint32(68, true), nDif = dv.getUint32(72, true);
+      const fatSecs = [];
+      for (let i = 0; i < 109 && fatSecs.length < nFat; i++) fatSecs.push(dv.getUint32(76 + i * 4, true));
+      for (let d = difStart, k = 0; k < nDif && d < 0xFFFFFFFA; k++) {
+        for (let i = 0; i < ss / 4 - 1 && fatSecs.length < nFat; i++) fatSecs.push(dv.getUint32(sec(d) + i * 4, true));
+        d = dv.getUint32(sec(d) + ss - 4, true);
       }
-      return { kind: 'Excel workbook (.xlsx)', sheet: sheetName, rows };
+      const fat = []; fatSecs.forEach(s => { for (let i = 0; i < ss / 4; i++) fat.push(dv.getUint32(sec(s) + i * 4, true)); });
+      const chain = (start, table) => { const out = []; for (let s = start, g = 0; s < 0xFFFFFFFA && g < 1e6; s = table[s], g++) out.push(s); return out; };
+      const readChain = start => { const ids = chain(start, fat), out = new Uint8Array(ids.length * ss); ids.forEach((s, k) => out.set(buf.subarray(sec(s), sec(s) + ss), k * ss)); return out; };
+      const dir = readChain(dirStart), ddv = new DataView(dir.buffer);
+      const entries = [];
+      for (let o = 0; o + 128 <= dir.length; o += 128) {
+        const nl = ddv.getUint16(o + 64, true); if (!nl) continue;
+        entries.push({ name: new TextDecoder('utf-16le').decode(dir.subarray(o, o + nl - 2)), type: dir[o + 66], start: ddv.getUint32(o + 116, true), size: ddv.getUint32(o + 120, true) });
+      }
+      const root = entries.find(e => e.type === 5);
+      const ent = wantedNames.map(n => entries.find(e => e.name === n && e.type === 2)).find(Boolean);
+      if (!ent) return null;
+      if (ent.size >= miniCut || !root) return readChain(ent.start).subarray(0, ent.size);
+      const miniFat = []; if (miniFatStart < 0xFFFFFFFA) { const mf = readChain(miniFatStart), mdv = new DataView(mf.buffer); for (let i = 0; i < mf.length / 4; i++) miniFat.push(mdv.getUint32(i * 4, true)); }
+      const ministream = readChain(root.start), ids = chain(ent.start, miniFat), out = new Uint8Array(ids.length * mss);
+      ids.forEach((s, k) => out.set(ministream.subarray(s * mss, s * mss + mss), k * mss));
+      return out.subarray(0, ent.size);
+    }
+    function readXls(buf) {
+      const wbs = readCfbStream(buf, ['Workbook', 'Book', 'WORKBOOK', 'BOOK']);
+      if (!wbs) throw new Error('This Office file has no Excel workbook inside (it may be a Word or other Office file).');
+      const dv = new DataView(wbs.buffer, wbs.byteOffset, wbs.byteLength);
+      let biff8 = true, cp = 'windows-1252';
+      if (dv.getUint16(0, true) === 0x0809) biff8 = dv.getUint16(4, true) === 0x0600;
+      const latin = b => new TextDecoder(cp).decode(b);
+      const utf16 = b => new TextDecoder('utf-16le').decode(b);
+      // Records, with CONTINUE (0x3C) bodies kept apart so SST strings can be split correctly.
+      const recs = [];
+      for (let p = 0; p + 4 <= wbs.length;) {
+        const type = dv.getUint16(p, true), len = dv.getUint16(p + 2, true);
+        const body = wbs.subarray(p + 4, p + 4 + len);
+        if (type === 0x003C && recs.length) recs[recs.length - 1].cont.push(body); else recs.push({ type, pos: p, body, cont: [] });
+        p += 4 + len;
+      }
+      const sst = []; const sheets = []; const sheetByPos = new Map();
+      const rk = v => { let n; if (v & 2) n = v >> 2; else { const b = new DataView(new ArrayBuffer(8)); b.setUint32(4, v & 0xFFFFFFFC, true); b.setUint32(0, 0, true); n = b.getFloat64(0, true); } return (v & 1) ? n / 100 : n; };
+      const numText = n => Number.isInteger(n) ? String(n) : String(+n.toPrecision(15));
+      // BIFF8 unicode string reader over a list of byte segments (record body + CONTINUE bodies).
+      function makeReader(segs) {
+        let si = 0, off = 0;
+        const seg = () => segs[si], need = () => { while (si < segs.length && off >= segs[si].length) { si++; off = 0; } };
+        return {
+          u8() { need(); return segs[si][off++]; },
+          u16() { const a = this.u8(), b = this.u8(); return a | (b << 8); },
+          u32() { return (this.u16() | (this.u16() << 16)) >>> 0; },
+          skip(n) { while (n > 0) { need(); const k = Math.min(n, seg().length - off); off += k; n -= k; } },
+          str(cch, flags) {
+            let s = '', wide = flags & 1;
+            while (cch > 0) {
+              need(); if (si >= segs.length) break;
+              if (off === 0 && si > 0 && this._mid) { wide = segs[si][0] & 1; off = 1; }
+              const avail = seg().length - off, take = Math.min(cch, wide ? Math.floor(avail / 2) : avail);
+              s += wide ? utf16(seg().subarray(off, off + take * 2)) : latin(seg().subarray(off, off + take));
+              off += wide ? take * 2 : take; cch -= take;
+              this._mid = cch > 0; if (cch > 0) { si++; off = 0; }
+            }
+            this._mid = false; return s;
+          },
+          uniString() { const cch = this.u16(), flags = this.u8(); const rt = flags & 8 ? this.u16() : 0, ext = flags & 4 ? this.u32() : 0; const s = this.str(cch, flags); this.skip(rt * 4 + ext); return s; }
+        };
+      }
+      let cur = null, pendingFormula = null;
+      const put = (row, col, val) => { if (!cur) return; (cur.rows[row] = cur.rows[row] || [])[col] = val; };
+      for (const r of recs) {
+        const b = r.body, bd = new DataView(b.buffer, b.byteOffset, b.byteLength);
+        switch (r.type) {
+          case 0x0042: { const c = bd.getUint16(0, true); if (c && c !== 1200 && c !== 0x8000 && c !== 0x8001) { try { new TextDecoder('windows-' + c); cp = 'windows-' + c; } catch (e) {} } break; }
+          case 0x0085: { // BOUNDSHEET
+            const pos = bd.getUint32(0, true), type = b[5]; let name;
+            if (biff8) { const cch = b[6], fl = b[7]; name = fl & 1 ? utf16(b.subarray(8, 8 + cch * 2)) : latin(b.subarray(8, 8 + cch)); }
+            else { const cch = b[6]; name = latin(b.subarray(7, 7 + cch)); }
+            if (type === 0) sheetByPos.set(pos, name); break;
+          }
+          case 0x00FC: { // SST
+            const rd = makeReader([b].concat(r.cont)); rd.u32(); const n = rd.u32();
+            for (let i = 0; i < n; i++) { try { sst.push(rd.uniString()); } catch (e) { break; } }
+            break;
+          }
+          case 0x0809: { if (sheetByPos.has(r.pos)) { cur = { name: sheetByPos.get(r.pos), rows: [] }; sheets.push(cur); } else if (bd.getUint16(2, true) === 0x0010) { cur = { name: 'Sheet' + (sheets.length + 1), rows: [] }; sheets.push(cur); } else cur = null; break; }
+          case 0x000A: cur = null; break; // EOF
+          case 0x00FD: put(bd.getUint16(0, true), bd.getUint16(2, true), sst[bd.getUint32(6, true)] || ''); break;
+          case 0x0203: put(bd.getUint16(0, true), bd.getUint16(2, true), numText(bd.getFloat64(6, true))); break;
+          case 0x027E: put(bd.getUint16(0, true), bd.getUint16(2, true), numText(rk(bd.getUint32(6, true)))); break;
+          case 0x00BD: { const row = bd.getUint16(0, true), c0 = bd.getUint16(2, true), n = (b.length - 6) / 6; for (let k = 0; k < n; k++) put(row, c0 + k, numText(rk(bd.getUint32(4 + k * 6 + 2, true)))); break; }
+          case 0x0204: case 0x00D6: { // LABEL / RSTRING
+            const row = bd.getUint16(0, true), col = bd.getUint16(2, true);
+            if (biff8) { const rd = makeReader([b.subarray(6)].concat(r.cont)); const cch = rd.u16(), fl = rd.u8(); put(row, col, rd.str(cch, fl)); }
+            else { const cch = bd.getUint16(6, true); put(row, col, latin(b.subarray(8, 8 + cch))); }
+            break;
+          }
+          case 0x0006: { // FORMULA: keep the cached result
+            const row = bd.getUint16(0, true), col = bd.getUint16(2, true);
+            if (bd.getUint16(12, true) === 0xFFFF) { const t = b[6]; if (t === 0) pendingFormula = [row, col]; else if (t === 1) put(row, col, b[8] ? 'TRUE' : 'FALSE'); }
+            else put(row, col, numText(bd.getFloat64(6, true)));
+            break;
+          }
+          case 0x0207: if (pendingFormula) { let s; if (biff8) { const rd = makeReader([b].concat(r.cont)); const cch = rd.u16(), fl = rd.u8(); s = rd.str(cch, fl); } else s = latin(b.subarray(2, 2 + bd.getUint16(0, true))); put(pendingFormula[0], pendingFormula[1], s); pendingFormula = null; } break;
+          case 0x0205: { const row = bd.getUint16(0, true), col = bd.getUint16(2, true); if (!b[7]) put(row, col, String(b[6])); break; }
+        }
+      }
+      sheets.forEach(s => { for (let i = 0; i < s.rows.length; i++) if (!s.rows[i]) s.rows[i] = []; });
+      if (!sheets.length) throw new Error('No worksheet found in this .xls file.');
+      return { kind: biff8 ? 'Excel 97–2003 workbook (.xls)' : 'Excel 5.0/95 workbook (.xls)', sheets };
+    }
+
+    // ---------- Cell value helpers shared with the mapping step ----------
+    // A PLU / UPC cell as it may come out of any of the files above: spaces or dashes inside, a leading apostrophe,
+    // "123.0" from a number cell, or 1.23457E+11 from Excel's scientific display.
+    function cleanCode(s) {
+      let t = String(s == null ? '' : s).trim().replace(/^'/, '');
+      if (/^\d+\.0+$/.test(t)) t = t.replace(/\.0+$/, '');
+      else if (/^(\d)\.?(\d*)E\+(\d+)$/i.test(t)) {
+        // Only when no digits were lost: 1.23456789012E+11 is exact, 6.58007E+11 is not (Excel cut it), so leave that one as text
+        // and it shows in the "skipped" list for the trainer to fix in the source file.
+        const m = t.match(/^(\d)\.?(\d*)E\+(\d+)$/i);
+        if (m[2].length === +m[3]) t = m[1] + m[2];
+      }
+      else if (/^[\d][\d\s-]*\d$/.test(t)) t = t.replace(/[\s-]/g, '');
+      return t;
+    }
+    // A money cell: "$1,234.56", "1 234,56 €", "1,99", "(1.00)", "CAD 2.50", "2.99-".
+    function parseMoney(s) {
+      let t = String(s == null ? '' : s).trim(); if (!t) return null;
+      let neg = false;
+      if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+      if (/-$/.test(t)) { neg = true; t = t.slice(0, -1); }
+      t = t.replace(/[\s  $€£¥]|CAD|USD|EUR/gi, '');
+      if (/^-/.test(t)) { neg = true; t = t.slice(1); }
+      if (!/^[\d.,]+$/.test(t)) return null;
+      const lastDot = t.lastIndexOf('.'), lastComma = t.lastIndexOf(',');
+      if (lastComma > lastDot) {
+        // "1,234" / "12,345,678" (groups of three, no dot): thousands. "1,99" / "1.234,56": the comma is the decimal point.
+        if (lastDot < 0 && /^\d{1,3}(,\d{3})+$/.test(t)) t = t.replace(/,/g, '');
+        else t = t.replace(/\./g, '').replace(',', '.');
+      } else t = t.replace(/,/g, '');
+      const n = Number(t); if (!Number.isFinite(n)) return null;
+      return neg ? -n : n;
     }
     // ================== STORE CATALOG (TRAINER AID, IM4–IM9, UX2–UX3) ==================
     // A supervisor can load a store's item list so free practice uses familiar products.
@@ -7386,37 +7917,87 @@
 
     // ---------- Mapping and auto-detect (IM4) ----------
     const CAT_FIELDS = [
-      ['code', 'PLU / UPC (F01)', ['plu #', 'plu', 'upc', 'item', 'f01', 'code', 'item code', 'plu upc']],
-      ['desc', 'Description (F02)', ['description', 'descript', 'f02', 'desc', 'item description']],
-      ['posDesc', 'POS description', ['pos descript', 'pos description', 'pos desc']],
-      ['sdp', 'Sub-department (F04)', ['sdp', 'sub dept', 'subdept', 'sub department', 'f04', 'sub dpt']],
-      ['price', 'Price (F30)', ['reg qty price', 'price', 'f30', 'reg price', 'retail', 'retail price']],
-      ['sku', 'Vendor SKU', ['vendor sku', 'f27', 'sku']]
+      ['code', 'PLU / UPC (F01)', ['plu #', 'plu', 'upc', 'item', 'f01', 'code', 'item code', 'plu upc', 'plu no', 'plu number', 'plu code', 'upc code', 'barcode', 'bar code', 'ean', 'gtin', 'item no', 'item number', 'item #', 'product code', 'article', 'scan code', 'upc plu']],
+      ['desc', 'Description (F02)', ['description', 'descript', 'f02', 'desc', 'item description', 'item name', 'name', 'product', 'product name', 'product description', 'long description', 'item desc']],
+      ['posDesc', 'POS description', ['pos descript', 'pos description', 'pos desc', 'pos name', 'short description', 'receipt description', 'receipt desc', 'f155']],
+      ['sdp', 'Sub-department (F04)', ['sdp', 'sub dept', 'subdept', 'sub department', 'f04', 'sub dpt', 'sub dept no', 'subdepartment', 'department', 'dept', 'dept no', 'dept #', 'department no']],
+      ['price', 'Price (F30)', ['reg qty price', 'price', 'f30', 'reg price', 'retail', 'retail price', 'unit price', 'sell price', 'selling price', 'regular price', 'shelf price', 'price 1', 'price level 1', 'level 1 price', 'base price']],
+      ['sku', 'Vendor SKU', ['vendor sku', 'f27', 'sku', 'vendor code', 'vendor item', 'supplier code', 'order code', 'vendor item code', 'reorder code']]
     ];
-    const normCap = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const isCode = s => /^\d{1,14}$/.test(String(s).trim()) && /[1-9]/.test(String(s));
-    const numOf = s => { const t = String(s).trim().replace(/^\$/, ''); return t !== '' && !isNaN(+t) ? +t : null; };
+    const normCap = s => String(s || '').toLowerCase().replace(/[^a-z0-9#]+/g, ' ').replace(/\s*#/g, ' #').trim();
+    const capKey = s => normCap(s).replace(/ #$/, ' #');
+    // cleanCode / parseMoney live in 16-catalog-io.js (they understand every file format's quirks).
+    const isCode = s => { const t = cleanCode(s); return /^\d{1,14}$/.test(t) && /[1-9]/.test(t); };
+    const numOf = s => parseMoney(s);
     function colLetter(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+    function headerField(cell) { const n = capKey(cell); if (!n) return null; const f = CAT_FIELDS.find(f => f[2].includes(n) || f[2].includes(n.replace(/ #$/, ''))); return f ? f[0] : null; }
 
     function detectLayout(rows) {
-      const known = CAT_FIELDS.flatMap(f => f[2]);
+      const width = Math.max(0, ...rows.slice(0, 2000).map(r => r.length));
       let hdr = -1;
-      for (let r = 0; r < Math.min(50, rows.length); r++) if (rows[r].filter(c => known.includes(normCap(c))).length >= 3) { hdr = r; break; }
-      const headers = hdr >= 0 ? rows[hdr] : (rows[0] || []).map((_, i) => 'Column ' + colLetter(i));
+      for (let r = 0; r < Math.min(50, rows.length); r++) {
+        const kinds = new Set(rows[r].map(headerField).filter(Boolean));
+        if (kinds.size >= 3 || (kinds.size >= 2 && (kinds.has('code') || kinds.has('desc')))) { hdr = r; break; }
+      }
+      const headers = [];
+      for (let i = 0; i < width; i++) headers.push(hdr >= 0 && String(rows[hdr][i] || '').trim() ? String(rows[hdr][i]).trim() : 'Column ' + colLetter(i));
       const map = {};
-      if (hdr >= 0) CAT_FIELDS.forEach(([k, , caps]) => { const i = headers.findIndex(h => caps.includes(normCap(h))); if (i >= 0) map[k] = i; });
-      else { map.code = 0; map.desc = 1; }
+      if (hdr >= 0) headers.forEach((h, i) => { const f = headerField(h); if (f && map[f] === undefined) map[f] = i; });
       const sig = headers.map(normCap).join('|');
       let repeats = 0, empty = 0; const data = [];
       for (let r = hdr + 1; r < rows.length; r++) {
         const row = rows[r];
-        if (!row.some(c => c !== '')) { empty++; continue; }
-        if (row.map(normCap).join('|') === sig) { repeats++; continue; }
+        if (!row.some(c => String(c).trim() !== '')) { empty++; continue; }
+        if (hdr >= 0 && row.map(normCap).join('|') === sig) { repeats++; continue; }
         data.push(row);
       }
-      const det = { hdr, headers, map, repeats, empty, data, shift: null, wholeDollars: false };
+      const det = { hdr, headers, map, repeats, empty, data, shift: null, wholeDollars: false, guessed: [] };
+      guessColumns(det);
+      textSdpToNumbers(det);
       checkPriceColumn(det);
       return det;
+    }
+    // No heading for a field (or no heading row at all): guess from what the cells look like.
+    function guessColumns(det) {
+      const sample = det.data.slice(0, 400), width = det.headers.length, used = new Set(Object.values(det.map));
+      if (!sample.length) return;
+      const stat = i => {
+        let code = 0, codeLen = 0, alpha = 0, alphaLen = 0, money = 0, cents = 0, small = 0, filled = 0; const distinct = new Set();
+        sample.forEach(r => {
+          const v = String(r[i] == null ? '' : r[i]).trim(); if (!v) return; filled++; distinct.add(v);
+          const c = cleanCode(v);
+          if (/^\d{3,14}$/.test(c) && /[1-9]/.test(c)) { code++; codeLen += c.length; }
+          if (/[a-z]/i.test(v)) { alpha++; alphaLen += v.length; }
+          const n = parseMoney(v); if (n !== null && n >= 0 && n < 100000) { money++; if (Math.round(n * 100) % 100) cents++; }
+          if (/^\d{1,4}$/.test(v)) small++;
+        });
+        const k = sample.length;
+        return { code: code / k, codeLen: code ? codeLen / code : 0, alpha: alpha / k, alphaLen: alpha ? alphaLen / alpha : 0, money: money / k, cents: cents / k, small: small / k, filled: filled / k, distinct: distinct.size };
+      };
+      const st = []; for (let i = 0; i < width; i++) st.push(stat(i));
+      const pick = (field, score) => {
+        if (det.map[field] !== undefined) return;
+        let best = -1, bestS = 0;
+        st.forEach((s, i) => { if (used.has(i)) return; const v = score(s); if (v > bestS) { bestS = v; best = i; } });
+        if (best >= 0) { det.map[field] = best; used.add(best); det.guessed.push(field); }
+      };
+      pick('code', s => s.code >= 0.6 ? s.code * 10 + s.codeLen + (s.distinct / sample.length) * 5 : 0);
+      pick('desc', s => s.alpha >= 0.6 ? s.alpha * 10 + Math.min(s.alphaLen, 40) / 4 : 0);
+      pick('price', s => s.money >= 0.7 && s.cents >= 0.2 && s.code < 0.5 ? s.money * 10 + s.cents * 10 : 0);
+      if (det.hdr < 0) pick('sdp', s => s.small >= 0.8 && s.cents < 0.05 && s.distinct <= 300 && s.distinct < sample.length * 0.5 ? s.small * 10 - s.distinct / 100 : 0);
+    }
+    // Sub-departments given as names ("GROCERY", "DAIRY") instead of numbers: number them 1, 2, 3… and keep the names.
+    function textSdpToNumbers(det) {
+      const i = det.map.sdp; det.sdpNames = det.sdpNames || new Map();
+      if (i === undefined) return;
+      const vals = det.data.map(r => String(r[i] == null ? '' : r[i]).trim()).filter(Boolean);
+      if (!vals.length || vals.filter(v => /^\d+$/.test(v)).length >= vals.length * 0.8) return;
+      const ids = new Map();
+      det.data.forEach(r => {
+        const v = String(r[i] == null ? '' : r[i]).trim(); if (!v || /^\d+$/.test(v)) return;
+        const key = v.toUpperCase(); if (!ids.has(key)) { ids.set(key, ids.size + 1); det.sdpNames.set(ids.size, key.slice(0, 20)); }
+        r[i] = String(ids.get(key));
+      });
     }
     // The L-BOSS report export puts the price under the wrong heading (expert §2.3). Propose, never apply silently.
     function checkPriceColumn(det) {
@@ -7433,7 +8014,8 @@
         }
       }
     }
-    function parseQtyPrice(s) { const t = String(s || '').trim(); const m = t.match(/^(\d+)\s*\/\s*\$?([\d.]+)$/); if (m) return [+m[1], +m[2]]; const n = numOf(t); return n === null ? [1, null] : [1, n]; }
+    // "2/5.00", "2 @ 5.00", "2 for $5.00" = quantity pricing; anything else is a single price.
+    function parseQtyPrice(s) { const t = String(s || '').trim(); const m = t.match(/^(\d+)\s*(?:\/|@|for)\s*(.+)$/i); if (m) { const p = parseMoney(m[2]); if (p !== null) return [+m[1], p]; } const n = parseMoney(t); return n === null ? [1, null] : [1, n]; }
 
     // Mapped rows → compact rows + checks (IM4 validation, real L-BOSS test names where one exists, PG p.126).
     function buildCatalogRows(det, sdpMove) {
@@ -7442,7 +8024,7 @@
       if (m.sku !== undefined) det.data.forEach(r => { const v = String(r[m.sku] || ''); skuCount.set(v, (skuCount.get(v) || 0) + 1); });
       const n = det.data.length;
       det.data.forEach(r => {
-        const f01 = String(r[m.code] || '').trim();
+        const f01 = cleanCode(r[m.code]);   // "0 12345 67890 5", "123.0", 1.2E+11 and an apostrophe prefix all become plain digits
         if (!isCode(f01)) { if (f01) chk.skipped.push(f01.slice(0, 14)); return; }
         const plu = f01.replace(/^0+/, '');
         if (seen.has(plu)) { chk.dup.push(plu); return; } seen.add(plu);
@@ -7484,7 +8066,7 @@
       try {
         const t0 = performance.now(), res = await readCatalogFile(file);
         const det = detectLayout(res.rows);
-        if (det.hdr < 0 && !det.data.some(r => isCode(r[0]))) throw new Error('No column headings found in the first 50 rows. Is this an item list?');
+        if (det.map.code === undefined || !det.data.some(r => isCode(r[det.map.code]))) throw new Error('No column of item codes (PLU / UPC) found. Is this an item list? Check that the file has one row per item with its code.');
         W.file = { name: file.name, size: file.size, kind: res.kind, sheet: res.sheet, rows: res.rows.length, ms: Math.round(performance.now() - t0) };
         W.det = det; wzSdpsFromMap();
       } catch (e) { W.error = e.message || String(e); W.file = null; W.det = null; }
@@ -7495,13 +8077,13 @@
       W.file = { name: 'sample-catalog.csv (made-up items)', size: SAMPLE_CATALOG_CSV.length, kind: 'Sample: L-BOSS report layout', sheet: '', rows: rows.length, ms: 0 };
       W.det = det; W.name = 'Sample catalog'; wzSdpsFromMap(); W.error = ''; renderCatalogWizard();
     };
-    window.wzMap = function(field, val) { if (val === '') delete W.det.map[field]; else W.det.map[field] = +val; if (field === 'price') W.det.shift = null; if (field === 'sdp') wzSdpsFromMap(); renderCatalogWizard(); };
+    window.wzMap = function(field, val) { if (val === '') delete W.det.map[field]; else W.det.map[field] = +val; if (field === 'price') W.det.shift = null; if (field === 'sdp') { textSdpToNumbers(W.det); wzSdpsFromMap(); } renderCatalogWizard(); };
     window.wzAcceptShift = function() { W.det.map.price = W.det.shift.col; W.det.shift = null; renderCatalogWizard(); };
     function wzSdpsFromMap() {
       const m = W.det.map, counts = new Map();
       W.det.data.forEach(r => { if (!isCode(r[m.code])) return; const s = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0; counts.set(s, (counts.get(s) || 0) + 1); });
       const old = new Map((W.sdps || []).map(s => [s.no, s]));
-      W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? 'SUB-DEPT ' + no : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
+      W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? ((W.det.sdpNames && W.det.sdpNames.get(no)) || 'SUB-DEPT ' + no) : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
       W.confirmTax = false;
     }
     function sdpMoves() { const mv = {}; W.sdps.forEach(s => { if (s.move !== '' && s.move !== undefined) mv[s.no] = +s.move; }); return mv; }
@@ -7543,8 +8125,8 @@
       if (st === 0) {
         body = `<h3>1 · Choose the item file</h3>
           <p class="wz-lead">This is a trainer task. Trainees: ask your trainer before loading a file.</p>
-          <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop an .xlsx or .csv file here</strong>, or click to choose a file'}<br><span>Accepted: L-BOSS report export (.xlsx), CSV or text. Not accepted: old .xls.</span></button>
-          <input type="file" id="wz-file" accept=".xlsx,.csv,.txt" hidden onchange="wzFileChosen(this)"/>
+          <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop the store\'s item file here</strong>, or click to choose a file'}<br><span>Any item list: L-BOSS report export, Excel (.xlsx, old .xls), OpenDocument (.ods), CSV or text (any separator), fixed-width report, web-page or XML export, dBase (.dbf) or SIL file.</span></button>
+          <input type="file" id="wz-file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt,.prn,.dat,.xml,.htm,.html,.dbf,.sil,.sql" hidden onchange="wzFileChosen(this)"/>
           ${err}
           ${W.file ? `<div class="wz-card">✓ <strong>${escHtml(W.file.name)}</strong> · ${(W.file.size / 1024).toFixed(0)} KB · ${escHtml(W.file.kind)}${W.file.sheet ? `, sheet '${escHtml(W.file.sheet)}'` : ''} · ${W.file.rows.toLocaleString()} rows</div>` : ''}
           <p>No real file to hand? <button class="lv-btn lv-btn-sm" onclick="wzUseSample()">Try the sample catalog (made-up items)</button></p>
@@ -7555,7 +8137,7 @@
         const items = det.data.filter(r => isCode(r[det.map.code])).length;
         const prev = buildCatalogRows(det, {}).rows.slice(0, 10);
         body = `<h3>2 · Check the columns</h3>
-          <p class="wz-lead">${det.hdr >= 0 ? `Headings found on row ${det.hdr + 1}.` : 'No heading row found: pick the columns by letter.'} ${det.repeats ? `${det.repeats} repeated heading rows` : ''}${det.repeats && det.empty ? ' and ' : ''}${det.empty ? `${det.empty} empty rows` : ''}${det.repeats || det.empty ? ' skipped.' : ''}</p>
+          <p class="wz-lead">${det.hdr >= 0 ? `Headings found on row ${det.hdr + 1}.` : 'No heading row found, so the columns were guessed from what the cells hold.'}${det.guessed && det.guessed.length ? ` Guessed: ${det.guessed.map(k => (CAT_FIELDS.find(f => f[0] === k) || [, k])[1]).join(', ')}. Check them against the preview below.` : ''} ${det.repeats ? `${det.repeats} repeated heading rows` : ''}${det.repeats && det.empty ? ' and ' : ''}${det.empty ? `${det.empty} empty rows` : ''}${det.repeats || det.empty ? ' skipped.' : ''}</p>
           ${det.shift ? `<div class="trainer-note"><span class="trainer-tag">Trainer</span><span>Price found in column ${colLetter(det.shift.col)} (headed "${escHtml(det.headers[det.shift.col])}"). This happens with L-BOSS report exports to Excel. <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="wzAcceptShift()">Use column ${colLetter(det.shift.col)} for price</button></span></div>` : ''}
           <table class="wz-table"><thead><tr><th scope="col">Trainer field</th><th scope="col">From file column</th><th scope="col">Status</th></tr></thead><tbody>
           ${CAT_FIELDS.map(([k, label]) => { const i = det.map[k]; const status = k === 'code' ? (i === undefined ? '⚠ Pick the column that holds the item codes' : `✓ ${items.toLocaleString()} codes`) : k === 'price' ? (i === undefined ? '⚠ Pick the price column' : det.shift ? '⚠ This column is empty: see the note above' : '✓') : k === 'sku' ? 'ⓘ not used by the trainer' : (i === undefined ? 'ⓘ not in file' : '✓');
@@ -7632,7 +8214,7 @@
         body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
           <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>The items are in L-BOSS now. The registers sell them after <strong>Events/Tasks â†’ Deploy all changes</strong>. Until then a store item scanned at a lane is not found there, the same as a real item that was never sent.</span></div>
           ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
-          <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lboss'); lbossSub('tasks')">Open L-BOSS Tasks / Deploy</button><button class="lv-btn" onclick="W=null; switchView('lpos')">Open L-POS</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
+          <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lboss'); lbossSub('tasks')">Open L-BOSS Events/Tasks</button><button class="lv-btn" onclick="W=null; switchView('lpos')">Open L-POS</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
       }
       box.innerHTML = `<div class="wz-card-frame">
         <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="closeCatalogWizard()">◄ Back</button><span class="trainer-tag">Trainer</span><strong>Load a store catalog</strong></div>
@@ -7741,14 +8323,14 @@
         <div class="u-muted-sm">Lessons always use the demo store.</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></div></fieldset>`;
     }
-    window.setCatalogOn = function(on) { state.catalogOn = on; saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
+    window.setCatalogOn = function(on) { state.catalogOn = on; emit('catalog_switched', { active: on ? 'store' : 'demo' }); saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
     window.confirmRemoveCatalog = function() {
       openModal('Remove the store catalog?', `<p class="u-mt0">Remove the store catalog from this PC? This cannot be undone. Your progress is kept.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="removeCatalog()">Remove</button></div>`);
     };
     window.removeCatalog = async function() {
       await deleteCatalog(); CAT = null; state.catalogRef = null;
       state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1);
-      closeModal(); saveState(); refreshCatalogUi(); showToast('Store catalog removed from this PC.');
+      emit('catalog_removed', {}); closeModal(); saveState(); refreshCatalogUi(); showToast('Store catalog removed from this PC.');
     };
 
     // ---------- Catalog chip (UX3): store bar + Trainer button ----------
@@ -9136,7 +9718,7 @@
       const origSub = window.lbossSub;
       window.lbossSub = function(sub) {
         const n = LBOSS_SCREEN_MODULE[sub] || 1;
-        if (softLocksOn() && n > studentStage()) { softLockAlert(({ maint: 'Maintenance', batches: 'Price Batches', report: 'Report & SQL Editor', entry: 'Entry', impexp: 'Import / Export', tasks: 'Tasks / Deploy', viewlog: 'View Log', ej: 'Journal', formmgr: 'Form Manager' })[sub] || sub, n); return; }
+        if (softLocksOn() && n > studentStage()) { softLockAlert(({ maint: 'Maintenance', batches: 'Price Batches', report: 'Report & SQL Editor', entry: 'Entry', impexp: 'Import / Export', tasks: 'Events/Tasks', viewlog: 'View Log', ej: 'Journal', formmgr: 'Form Manager' })[sub] || sub, n); return; }
         return origSub.apply(this, arguments);
       };
       const origTab = window.toolTab;
@@ -9362,7 +9944,7 @@
       { term: 'Communicate Now', aka: ['poll now', 'force polling'], module: 'M4', def: 'In File: View Polling Status, runs a polling cycle straight away instead of waiting.' },
       { term: 'Post', aka: ['save', 'post a change'], module: 'M3', def: 'Saves a change in L-BOSS. The lane does not have it until it is sent.' },
       { term: 'Send to register (Satellite)', aka: ['satellite', 'send', 'send one item', 'single deploy'], module: 'M3', def: 'Sends the item, cashier or account you changed to the lane. The icon turns green when something posted is waiting.' },
-      { term: 'Deploy all changes', aka: ['deploy', 'full deploy', 'send everything'], module: 'M3', def: 'Tasks / Deploy: sends everything waiting, including price batches and PosSetup changes.' },
+      { term: 'Deploy all changes', aka: ['deploy', 'full deploy', 'send everything'], module: 'M3', def: 'Events/Tasks: sends everything waiting, including price batches and PosSetup changes.' },
       { term: 'Price batch', aka: ['promotion', 'promo', 'sale price', 'batch'], module: 'M3', def: 'A set of temporary prices with dates. Batches only reach the lane with Deploy all changes.' },
       { term: 'Operator', aka: ['cashier', 'cashier number', 'user'], module: 'M3', def: 'A cashier record: number, name, password and security level. Set up in Maintenance → Operators, then sent to the lane.' },
       { term: 'Security level', aka: ['access level', 'permissions'], module: 'M3', def: 'Decides which keys and screens an operator may use.' },
@@ -9393,9 +9975,9 @@
       { title: 'Take a split payment', module: 'M1', steps: ['Press [Sub Total].', 'Type the cash amount, press [Cash].', 'Press [Debit] or [MC Visa] for the exact balance: cards give no change.'] },
       { title: 'Refund an item', module: 'M2', steps: ['Press [Refund].', 'Ring the item.', 'Sub Total and pay the customer back.'] },
       { title: 'Pick up cash from the drawer', module: 'M2', steps: ['Type the amount.', 'Open [Tender Menu], press [Pickup].', 'Press [Cash], then [Pickup] again to finish.'] },
-      { title: 'Change a price and send it', module: 'M3', steps: ['L-BOSS → Maintenance → PLU: open the item.', 'Type the new price and post it.', 'Click Send to register (Satellite), or Tasks / Deploy → Deploy all changes.', 'On the lane: type the PLU, press [Price Check].'] },
+      { title: 'Change a price and send it', module: 'M3', steps: ['L-BOSS → Maintenance → PLU: open the item.', 'Type the new price and post it.', 'Click Send to register (Satellite), or Events/Tasks → Deploy all changes.', 'On the lane: type the PLU, press [Price Check].'] },
       { title: 'Add a cashier', module: 'M3', steps: ['L-BOSS → Maintenance → Register > Operators.', 'Add the number, name and level; post it.', 'Click Send to register.', 'Sign the cashier on at the lane to prove it.'] },
-      { title: 'Find what is waiting, and where', module: 'M5a', steps: ['L-BOSS → View Log → S (Status).', 'Local Outbox: changes the office could not deliver.', 'Register Outbox: sales the office has not collected.', 'Lane not reachable? Check the cable, switch and that the lane PC is on.'] },
+      { title: 'Find what is waiting, and where', module: 'M5a', steps: ['L-BOSS → View Log → Status (S).', 'Local Outbox: changes the office could not deliver.', 'Register Outbox: sales the office has not collected.', 'Lane not reachable? Check the cable, switch and that the lane PC is on.'] },
       { title: 'Collect the latest figures now', module: 'M4', steps: ['L-BOSS → File: View Polling Status.', 'Click Communicate Now.'] },
       { title: 'Post the drawer count', module: 'M4', steps: ['Communicate Now first, so the figures are current.', 'L-BOSS → Entry → Pick-up / Media Declaration.', 'Type the counted cash (and any other media), then Post Declaration.'] },
       { title: 'Print the lane reports', module: 'M4', steps: ['[Option Menu] → Reports (Ctrl-F5).', 'Cashier, terminal or floating cashier report (Alt-F2 prints the cashier report).'] }

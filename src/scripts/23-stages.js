@@ -96,7 +96,7 @@ function guardSoftLocks() {
   const origSub = window.lbossSub;
   window.lbossSub = function(sub) {
     const n = LBOSS_SCREEN_MODULE[sub] || 1;
-    if (softLocksOn() && n > studentStage()) { softLockAlert(({ maint: 'Maintenance', batches: 'Price Batches', report: 'Report & SQL Editor', entry: 'Entry', impexp: 'Import / Export', tasks: 'Tasks / Deploy', viewlog: 'View Log', ej: 'Journal', formmgr: 'Form Manager' })[sub] || sub, n); return; }
+    if (softLocksOn() && n > studentStage()) { softLockAlert(({ maint: 'Maintenance', batches: 'Price Batches', report: 'Report & SQL Editor', entry: 'Entry', impexp: 'Import / Export', tasks: 'Events/Tasks', viewlog: 'View Log', ej: 'Journal', formmgr: 'Form Manager' })[sub] || sub, n); return; }
     return origSub.apply(this, arguments);
   };
   const origTab = window.toolTab;

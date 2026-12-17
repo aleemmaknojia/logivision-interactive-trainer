@@ -51,8 +51,7 @@ function renderMaint(ws) {
     const satReady = postedCount() > 0;
     ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px;"><strong>PLU Maintenance — Master Catalog, Prices &amp; Live Stock</strong><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" onclick="openNewPluForm()">+ New PLU / Barcode</button><button id="lb-sat" class="win-btn ${satReady ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Satellite (Send to Register) ${satReady ? '(' + postedCount() + ' ready)' : ''}</button></div></div><div style="display:grid; grid-template-columns: 260px 1fr; gap:8px;"><div>${pluListHtml()}</div><div id="plu-edit-pane" style="background:#d4d0c8; padding:10px; border:1px solid #808080;">Click any PLU on the left (e.g. <strong>10 - KODAK FILM</strong>) or click <strong>+ New PLU / Barcode</strong>.</div></div></div>`;
   } else if (currentMaintTab === 'tests') {
-    const z = state.lbossDb.plus.filter(p => p.price <= 0), o = state.lbossDb.plus.filter(p => p.price > 100), nd = state.lbossDb.plus.filter(p => !p.dept);
-    ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><strong>PLU &gt; File &gt; Tests</strong><ul style="margin:8px 0; font-size:12px;"><li><strong>Zero price level 1:</strong> ${z.length ? z.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>No sub-department:</strong> ${nd.length ? nd.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>Price over $100.00:</strong> ${o.length ? o.map(x=>x.plu).join(', ') : 'None (Pass)'}</li><li><strong>Targets:</strong> All assigned to <code>PAL</code></li></ul></div>`;
+    ws.innerHTML = tabs + renderPluTests();
   } else if (currentMaintTab === 'client') {
     ws.innerHTML = tabs + `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Client Maintenance (Clt_tab)</strong><span style="display:flex; gap:6px;"><button id="lb-sat-clt" class="win-btn ${postedCount() ? 'win-btn-sat' : ''}" onclick="deploySingleSatellite()">📡 Send to register${postedCount() ? ' (' + postedCount() + ' ready)' : ''}</button><button class="win-btn" onclick="deployAllChanges()">Deploy all changes</button></span></div><table class="sim-table" style="margin-bottom:8px;"><tr><th>Client #</th><th>Name</th><th>Balance</th><th>Limit</th><th>Contacts</th></tr>${state.lbossDb.clients.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td>${fmtMoney(c.balance)}</td><td>${fmtMoney(c.limit)}</td><td>${c.contacts.join(', ')}</td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px;"><input id="new-clt-id" class="win-input" placeholder="Client # (500)" style="width:110px;"/><input id="new-clt-name" class="win-input" placeholder="Name" style="width:130px;"/><input id="new-clt-lim" class="win-input" placeholder="Limit (300)" style="width:90px;"/><button class="win-btn" onclick="addClientRecord()">+ Add Client &amp; Post</button> </div></div>`;
   } else if (currentMaintTab === 'ops') {
@@ -120,7 +119,55 @@ window.saveNewPluRecord = function(pushNow) {
   if (pushNow) deploySingleSatellite();
   else { renderLbossSub(); loadPluEdit(plu); showToast(`Created PLU ${plu}. Send to register (Satellite) to reach the lane.`); }
 };
+// Maintenance → PLU → File → Tests (IM12, PG p.126–127): the 8 real tests. Each opens a list box;
+// double-click an item (or select it and press Enter) to edit it. The two "Show … targets" act on the
+// item last opened in PLU maintenance.
+const PLU_TESTS = ['PLU at zero price in level 1', 'No sub-department', 'Unreferenced sub-department', 'Unreferenced bottle link', 'Unreferenced tare link', 'PLU price over 100.00', 'Show POS targets', 'Show Price targets'];
+let pluTestIdx = null, lastOpenedPlu = null;
+function pluTestItems() {   // every item L-BOSS holds: its own records, plus the store catalog when one is in use
+  const own = state.lbossDb.plus.filter(p => p.cat !== 1 || (typeof catalogActive === 'function' && catalogActive()));
+  const out = own.map(p => ({ plu: p.plu, desc: p.desc, price: p.price, sdp: p.sdp, dept: p.dept }));
+  if (typeof catalogActive === 'function' && catalogActive()) {
+    const have = new Set(own.map(p => p.plu));
+    CAT.rows.forEach(r => { const plu = String(r[0]).replace(/^0+/, '') || String(r[0]); if (!have.has(plu)) out.push({ plu, desc: r[1], price: r[4] / 100, sdp: r[3], cat: true }); });
+  }
+  return out;
+}
+function runPluTest(i) {
+  const items = pluTestItems(), sdps = typeof catalogActive === 'function' && catalogActive() ? CAT.subDepts : null;
+  if (i === 0) return items.filter(p => !(p.price > 0));
+  if (i === 1) return items.filter(p => !p.sdp && !p.dept);
+  if (i === 2) return sdps ? items.filter(p => p.sdp && !sdps.has(String(p.sdp))) : [];
+  if (i === 3 || i === 4) return [];   // the demo and catalog items carry no bottle or tare links, so nothing can be unreferenced
+  if (i === 5) return items.filter(p => p.price > 100);
+  return [];
+}
+function renderPluTests() {
+  const menu = PLU_TESTS.map((t, i) => `<div class="win-menu-item ${pluTestIdx === i ? 'win-menu-sel' : ''}" role="menuitem" tabindex="0" onclick="openPluTest(${i})" onkeydown="if(event.key==='Enter') openPluTest(${i})">${t}</div>`).join('');
+  let box = '<div style="font-size:12px; color:#333;">Choose a test from the File → Tests menu.</div>';
+  if (pluTestIdx !== null && pluTestIdx < 6) {
+    const hits = runPluTest(pluTestIdx), shown = hits.slice(0, 500);
+    box = `<div style="font-weight:700; margin-bottom:4px;">${PLU_TESTS[pluTestIdx]}</div>
+      <select id="plu-test-list" size="14" class="win-input" style="width:100%; font-family:Consolas,monospace; font-size:12px;" ondblclick="editFromPluTest()" onkeydown="if(event.key==='Enter') editFromPluTest()">${shown.map(p => `<option value="${escHtml(p.plu)}">${escHtml(p.plu.padEnd(14, ' '))} ${escHtml(String(p.desc || ''))}${pluTestIdx === 0 || pluTestIdx === 5 ? '  ' + fmtMoney(p.price) : ''}${pluTestIdx === 2 ? '  sub-dept ' + escHtml(String(p.sdp)) : ''}</option>`).join('')}</select>
+      <div style="font-size:11.5px; margin-top:4px;">${hits.length ? `${hits.length.toLocaleString()} item(s)${hits.length > shown.length ? `, first ${shown.length} shown` : ''}. Double-click an item to edit it.` : 'No items.'}</div>`;
+  } else if (pluTestIdx !== null) {
+    const p = lastOpenedPlu && state.lbossDb.plus.find(x => x.plu === lastOpenedPlu);
+    if (!p) box = `<div style="font-weight:700; margin-bottom:4px;">${PLU_TESTS[pluTestIdx]}</div><div style="font-size:12px;">Open an item in PLU maintenance first. This test acts on the selected item.</div>`;
+    else {
+      const rows = pluTestIdx === 6
+        ? state.lbossDb.terminals.filter(t => t.groups.includes('PAL')).map(t => `${t.store}${t.term} ${t.desc} (group PAL)`)
+        : [`Level 1: ${fmtMoney(p.price)}`].concat(state.lbossDb.batches.filter(b => b.plu === p.plu).map(b => `Batch ${b.id} ${b.name}: ${fmtMoney(b.promoPrice)}${b.active ? '' : ' (inactive)'}`));
+      box = `<div style="font-weight:700; margin-bottom:4px;">${PLU_TESTS[pluTestIdx]}: ${escHtml(p.plu)} ${escHtml(p.desc)}</div><select size="8" class="win-input" style="width:100%; font-size:12px;">${rows.map(r => `<option>${escHtml(r)}</option>`).join('')}</select>
+        <div class="trainer-aid" style="font-size:11px; margin-top:4px; border:1px dashed #475569; padding:3px 6px;" title="Trainer aid">Trainer: the real list shows this item's targets; the lines here are simplified.</div>`;
+    }
+  }
+  return `<div class="win-frame" style="padding:10px;"><div class="win-menubar"><span class="win-menu-top">File</span><span class="win-menu-top win-menu-dim">Edit</span><span class="win-menu-top win-menu-dim">View</span></div>
+    <div style="display:grid; grid-template-columns: 250px 1fr; gap:8px; margin-top:4px;"><div class="win-menu" role="menu" aria-label="File, Tests"><div class="win-menu-head">Tests ▸</div>${menu}</div><div class="win-inset" style="padding:8px;">${box}</div></div></div>`;
+}
+window.openPluTest = function(i) { pluTestIdx = i; const hits = i < 6 ? runPluTest(i).length : null; emit('tests_run', { test: PLU_TESTS[i], hits }); renderLbossSub(); setTimeout(() => { const l = document.getElementById('plu-test-list'); if (l) { l.focus(); if (l.options.length) l.selectedIndex = 0; } }, 0); };
+window.editFromPluTest = function() { const l = document.getElementById('plu-test-list'); if (!l || l.selectedIndex < 0) return; const plu = l.value; currentMaintTab = 'plu'; renderLbossSub(); window.loadPluEdit(plu); };
 window.loadPluEdit = function(pluId) {
+  lastOpenedPlu = String(pluId);
   emit('plu_opened', { plu: String(pluId) });
   const p = state.lbossDb.plus.find(x => x.plu === pluId); if (!p) return;
   const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); emit('sec_blocked', {}); }
@@ -174,16 +221,45 @@ window.runInboxImport = function() {
 };
 window.runExportSim = function(style) { document.getElementById('export-out').textContent = state.lbossDb.plus.slice(0, 5).map(p => style === 'CSV' ? `${p.upc},${p.desc}` : `${p.upc.padEnd(20,' ')}${p.desc.padEnd(30,' ')}`).join('\n'); };
 
-function renderExecCmd(ws) { const files = [['Report_Blank.sql', 'Resets report database totals (CLEARS $100 DEMO LIMIT!)'], ['Deploy_POS_chg.sql', 'Deploys modified changes to PAL'], ['Daily_Maintenance.sql', 'Consolidates PLU sales & cleans logs'], ['Monthly_Maintenance.sql', 'Archives processed/journal files'], ['Clear_All_Orders.sql', 'Removes all orders from RPT_ITM_D'], ['Reprocess_day.sql', 'Re-processes sales SIL files']]; ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>File &gt; Execute command file (\\LBOSS\\Office)</strong><div class="win-inset" style="margin-top:8px; padding:6px;">${files.map(([f, d]) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><div><strong>${f}</strong><div style="font-size:11px; color:#475569;">${d}</div></div><button class="win-btn" id="exec-${f.replace('.sql', '')}" onclick="executeSqlFile('${f}')">Execute</button></div>`).join('')}</div></div>`; }
+// File → Execute command file (IM16, PG p.111–112): a Windows Open dialog that starts in \LBOSS\Office, where the
+// command files live. Select a file and click Open (or double-click it). Real L-BOSS shows no "executed" message;
+// the trainer's one-line result is a dashed trainer aid (F2).
+const EXEC_FILES = ['Clear_All_Orders.sql', 'Daily_Maintenance.sql', 'Deploy_POS_chg.sql', 'Monthly_Maintenance.sql', 'Report_Blank.sql', 'Reprocess_day.sql'];
+let execSel = null, execLast = null;
+function renderExecCmd(ws) {
+  const row = f => `<div class="win-file ${execSel === f ? 'win-file-sel' : ''}" id="exec-${f.replace('.sql', '')}" role="option" aria-selected="${execSel === f}" tabindex="0" onclick="execSelect('${f}')" ondblclick="execSelect('${f}'); execOpen()" onkeydown="if(event.key==='Enter'){ execSelect('${f}'); execOpen(); }"><span aria-hidden="true">📄</span> ${f}</div>`;
+  ws.innerHTML = `<div class="win-dialog" role="dialog" aria-label="Open">
+    <div class="win-title"><span>Open</span><span aria-hidden="true">? ✕</span></div>
+    <div style="padding:10px;">
+      <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:12px;"><label for="exec-look">Look in:</label><select id="exec-look" class="win-input" style="min-width:220px;"><option>📁 Office</option></select></div>
+      <div class="win-inset" role="listbox" aria-label="Files in Office" style="height:170px; overflow:auto; padding:4px; display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-content:start; gap:2px;">
+        <div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Backup</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Import</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Inbox</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Processed</div><div class="win-file" style="cursor:default;"><span aria-hidden="true">📁</span> Unprocessed</div>
+        ${EXEC_FILES.map(row).join('')}
+      </div>
+      <div style="display:grid; grid-template-columns: 90px 1fr 80px; gap:6px; align-items:center; margin-top:8px; font-size:12px;">
+        <label for="exec-name">File name:</label><input id="exec-name" class="win-input" value="${execSel || ''}" onkeydown="if(event.key==='Enter') execOpen()"/><button class="win-btn" id="exec-open" onclick="execOpen()">Open</button>
+        <label for="exec-type">Files of type:</label><select id="exec-type" class="win-input"><option>Command files (*.sql)</option></select><button class="win-btn" onclick="execSel=null; execLast=null; lbossSub('maint')">Cancel</button>
+      </div>
+      ${execLast ? `<div class="trainer-aid" title="Trainer aid" style="margin-top:8px; font-size:11.5px; border:1px dashed #475569; padding:4px 8px; background:#fff;">Trainer: ${escHtml(execLast)} Real L-BOSS shows no message here.</div>` : ''}
+    </div></div>`;
+}
+window.execSelect = function(f) { execSel = f; const n = document.getElementById('exec-name'); if (n) n.value = f; document.querySelectorAll('#lboss-workspace .win-file[id^="exec-"]').forEach(el => { const on = el.id === 'exec-' + f.replace('.sql', ''); el.classList.toggle('win-file-sel', on); el.setAttribute('aria-selected', on); }); };
+window.execOpen = function() {
+  const name = ((document.getElementById('exec-name') || {}).value || '').trim();
+  const f = EXEC_FILES.find(x => x.toLowerCase() === name.toLowerCase() || x.toLowerCase() === (name + '.sql').toLowerCase());
+  if (!f) { posAlert('Open', name ? `${escHtml(name)}<br>File not found.<br>Please verify the correct file name was given.` : 'Select a command file first.'); return; }
+  executeSqlFile(f);
+};
 window.executeSqlFile = function(f) {
   emit('sql_exec', { file: f });
-  if (f === 'Report_Blank.sql') { if (state.flags.demoLimitHit) markFlag('reportBlankAfterLimit'); state.demoSalesTotal = 0; addMailslot('@EXEC(SQL=Report_Blank) -> Report totals reset ($0.00). Now run Deploy all changes!'); saveState(); posAlert('Report_Blank.sql Executed', 'Report totals reset! Go to <strong>Tasks</strong> and click <strong>Deploy all changes</strong>.'); }
-  else if (f === 'Deploy_POS_chg.sql') deployAllChanges();
-  else { addMailslot(`@EXEC(SQL=${f.replace('.sql','')}) completed.`); saveState(); posAlert('Executed', `${f} completed.`); }
+  execSel = f;
+  if (f === 'Report_Blank.sql') { if (state.flags.demoLimitHit) markFlag('reportBlankAfterLimit'); state.demoSalesTotal = 0; addMailslot('@EXEC(SQL=Report_Blank) -> Report totals reset ($0.00).'); execLast = 'Report_Blank.sql ran: report totals are back at $0.00. Next: Events/Tasks → Deploy all changes.'; saveState(); }
+  else if (f === 'Deploy_POS_chg.sql') { execLast = null; deployAllChanges(); }
+  else { addMailslot(`@EXEC(SQL=${f.replace('.sql', '')}) completed.`); execLast = `${f} ran.`; saveState(); }
   renderLbossSub();
 };
 function renderTasks(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Automated Tasks (Task_tab)</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Description</th><th>Command</th><th>Cycle</th><th>Action</th></tr><tr><td><strong>Deploy all changes</strong></td><td><code>@EXEC(SQL=Deploy_POS_chg)</code></td><td>Manual</td><td><button id="lb-deploy-all" class="win-btn" onclick="deployAllChanges()">Execute</button></td></tr><tr><td>Daily maintenance</td><td><code>@EXEC(SQL=Daily_Maintenance)</code></td><td>1 Days</td><td><button class="win-btn" onclick="executeSqlFile('Daily_Maintenance.sql')">Execute</button></td></tr><tr><td>Backup</td><td><code>@EXEC(RUN=FileMaint.exe /BACKUP)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('Backup','Weekday SIL backup written to \\\\LBOSS\\\\Office\\\\Backup\\\\')">Execute</button></td></tr><tr><td>Transfer to HO</td><td><code>@EXEC(RUN=LRemote.exe /CLIENT)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('LRemote','Transferred \\\\OutBoxHost\\\\ to Head Office.')">Execute</button></td></tr></table></div>`; }
-function renderViewLog(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn" style="background:#dc2626; color:#fff;" onclick="setViewLogTab('U')">U (${state.urgentMsgs.length})</button><button class="win-btn" style="background:#fde047;" onclick="setViewLogTab('S')">S (Status)</button><button class="win-btn" style="background:#4ade80;" onclick="setViewLogTab('N')">N (Normal)</button><button class="win-btn" style="background:#cbd5e1;" onclick="setViewLogTab('Ck')">Ck (Check)</button><button class="win-btn" style="background:#22d3ee;" onclick="loViewIdx=(loViewIdx+1)%3; setViewLogTab('Lo')">Lo (Log ${loViewIdx+1}/3)</button></div><div id="viewlog-body" class="win-inset" style="padding:10px; min-height:280px;"></div></div>`; drawViewLogBody(); }
+function renderViewLog(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn" style="background:#dc2626; color:#fff;" onclick="setViewLogTab('U')">Urgent message (U) · ${state.urgentMsgs.length}</button><button class="win-btn" style="background:#fde047;" onclick="setViewLogTab('S')">Status (S)</button><button class="win-btn" style="background:#4ade80;" onclick="setViewLogTab('N')">Normal messages (N)</button><button class="win-btn" style="background:#cbd5e1;" onclick="setViewLogTab('Ck')">Check (Ck)</button><button class="win-btn" style="background:#22d3ee;" onclick="loViewIdx=(loViewIdx+1)%3; setViewLogTab('Lo')">Log (Lo) · view ${loViewIdx+1}/3</button></div><div id="viewlog-body" class="win-inset" style="padding:10px; min-height:280px;"></div></div>`; drawViewLogBody(); }
 window.setViewLogTab = function(t) { currentViewLogTab = t; emit('viewlog_tab', t === 'Lo' ? { tab: t, view: loViewIdx + 1 } : { tab: t }); if (currentLbossSub === 'viewlog') renderViewLog(document.getElementById('lboss-workspace')); };
 function drawViewLogBody() {
   const b = document.getElementById('viewlog-body'); if (!b) return;
@@ -193,14 +269,14 @@ function drawViewLogBody() {
   else if (currentViewLogTab === 'N') b.innerHTML = state.normalMsgs.map(m => `<div>• ${m}</div>`).join('');
   else if (currentViewLogTab === 'Ck') {
     const unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
-    b.innerHTML = `<strong>Ck — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th><th></th></tr>${LANE_IDS.map(id => { const c = ckLane(id);
+    b.innerHTML = `<strong>Check (Ck) — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th><th></th></tr>${LANE_IDS.map(id => { const c = ckLane(id);
       return `<tr><td>001 ${id} Terminal ${Number(id)}</td><td>${fmtMoney(c.posted)}</td><td>${fmtMoney(c.reg)}</td><td style="font-weight:700; color:${c.diff ? '#b91c1c' : '#15803d'};">${fmtMoney(c.diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td><td>${c.diff ? `<button class="win-btn" id="lb-reprocess-day-${id}" onclick="reprocessDay('${id}')">Reprocess day</button>` : ''}</td></tr>`; }).join('')}</table>`;
   } else if (currentViewLogTab === 'Lo') {
     const titles = ['View 1: Sent to lanes (No status returned)', 'View 2: Received by POS (Failed)', 'View 3: ALL Files Transferred (30-day log)'];
     // View 1: copied to a register whose L-POS has not picked the file up, so no status came back. View 2: the register could not load it.
     const rows = loViewIdx === 0 ? LANE_IDS.flatMap(id => laneData(id).lane.inbox.map(p => ({ time: p.time, file: p.file, dir: 'BOSS -> POS', term: '001 ' + id, status: 'No status returned' })))
       : loViewIdx === 1 ? state.loLog.filter(x => /^FAILED/.test(x.status)) : state.loLog;
-    b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${rows.map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px; ${/^FAILED/.test(x.status) ? 'color:#b91c1c; font-weight:700;' : ''}">${x.time} | ${escHtml(x.file)} | ${x.dir}${x.term ? ' | ' + x.term : ''} | ${escHtml(x.status)}</div>`).join('') || 'No entries (click Lo to cycle 1->2->3).'}</div>`;
+    b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${rows.map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px; ${/^FAILED/.test(x.status) ? 'color:#b91c1c; font-weight:700;' : ''}">${x.time} | ${escHtml(x.file)} | ${x.dir}${x.term ? ' | ' + x.term : ''} | ${escHtml(x.status)}</div>`).join('') || 'No entries (press Log again for the next view).'}</div>`;
   }
 }
 // Reprocess tries each file again: a file that was only locked imports; a file with a bad line comes straight back (PG §13.1.1).

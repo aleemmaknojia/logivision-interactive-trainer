@@ -57,7 +57,7 @@ const QUESTION_BANK = [
     { text: 'Whether the lane needs a new item file from a USB stick.', correct: false, why: 'Changes travel over the network when they are sent.' },
     { text: 'Whether the cashier keyed it with [Price Modify].', correct: false, why: 'Price Modify changes one sale, not the item price.' } ] },
   { id: 'q3.2', module: 'M3', type: 'mcq', stem: 'Which one sends everything waiting, including price batches?', source: 'Lesson 3.4', options: [
-    { text: 'Tasks / Deploy → Deploy all changes.', correct: true, why: 'Promotions (batches) only go with Deploy all changes.' },
+    { text: 'Events/Tasks → Deploy all changes.', correct: true, why: 'Promotions (batches) only go with Deploy all changes.' },
     { text: 'The Send to register (Satellite) button.', correct: false, why: 'Satellite sends the item, cashier or account you changed, not batches.' },
     { text: 'File: View Polling Status.', correct: false, why: 'Polling collects sales and delivers waiting files; it does not create them.' } ] },
   { id: 'q3.3', module: 'M3', type: 'mcq', stem: 'You sent a price while Lane 1 was unreachable. Where does the change wait?', source: 'Ticket T5', options: [
@@ -97,14 +97,14 @@ const QUESTION_BANK = [
     { text: 'A broken item file on the lane.', correct: false, why: 'Rare; check the simple thing first.' },
     { text: 'A cashier using [Price Modify].', correct: false, why: 'That changes one sale, not the item price on the lane.' } ] },
   { id: 'q5.2', module: 'M5a', type: 'case', stem: 'Where do you see whether Lane 1 is reachable and what is waiting for it?', source: 'Tickets T1, T5', options: [
-    { text: 'L-BOSS → View Log → S (Status).', correct: true, why: 'It lists the Local Outbox and the register Outbox.' },
+    { text: 'L-BOSS → View Log → Status (S).', correct: true, why: 'It lists the Local Outbox and the register Outbox.' },
     { text: 'L-BOSS → Journal.', correct: false, why: 'The Journal shows sales already collected.' },
     { text: 'The lane\'s receipt printer.', correct: false, why: 'The lane does not report the office link there.' } ] },
   { id: 'q5.3', module: 'M5a', type: 'case', stem: 'After a power cut, what do you check?', source: 'Ticket 5a.3', options: [
     { text: 'The network gear, and that L-POS was started on each lane.', correct: true, why: 'Either one stops changes and sales moving.' },
     { text: 'Only the printers.', correct: false, why: 'Printers do not stop changes reaching the lane.' },
     { text: 'Nothing: everything restarts by itself.', correct: false, why: 'Switches and programs often do not come back on their own.' } ] },
-  { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → U says "DEMO LIMIT exceeded". What do you do?', source: 'Tickets T2, 5a.4', options: [
+  { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → Urgent message (U) says "DEMO LIMIT exceeded". What do you do?', source: 'Tickets T2, 5a.4', options: [
     { text: 'Escalate to your supervisor: it is a licensing question.', correct: true, why: 'The demo reset is for training installs only.' },
     { text: 'Run Report_Blank.sql to clear it.', correct: false, why: 'Never on a customer site (Module 7).' },
     { text: 'Restart the lane.', correct: false, why: 'The urgent message names the cause; restarting changes nothing.' } ] },

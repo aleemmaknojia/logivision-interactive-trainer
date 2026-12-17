@@ -35,7 +35,7 @@ const TOUR_STEPS = [
   {
     title: '6. Authentic L-BOSS Menu Toolbar (Back Office 001-901)',
     view: 'lboss', sub: 'maint', target: '#lboss-top-toolbar',
-    body: 'This is the classic Windows L-BOSS server interface:<br/><ul class="tour-list u-mt6"><li><strong>File: Login/Out:</strong> Switch security levels (0 = Locked to 7 = Programmer).</li><li><strong>Execute Command File:</strong> Run <code>Report_Blank.sql</code> to clear the $100 Demo Limit.</li><li><strong>View Internal Process / Polling:</strong> Watch live Mailslots &amp; lane sync traffic.</li><li><strong>Pending Deploy:</strong> Shows edits queued for L-POS Inbox.</li></ul>'
+    body: 'This is the classic Windows L-BOSS server interface:<br/><ul class="tour-list u-mt6"><li><strong>File: Login/Out:</strong> Switch security levels (0 = Locked to 7 = Programmer).</li><li><strong>Execute Command File:</strong> Run <code>Report_Blank.sql</code> to clear the $100 Demo Limit.</li><li><strong>View Internal Process / Polling:</strong> Watch live Mailslots &amp; lane sync traffic.</li><li><strong>Pending Deploy (trainer aid):</strong> Shows edits queued for L-POS Inbox.</li></ul>'
   },
   {
     title: '7. PLU Maintenance, + New PLU & Green Satellite',

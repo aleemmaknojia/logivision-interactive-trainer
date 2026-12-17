@@ -211,3 +211,24 @@ table.sim-table th { background: #cbd5e1; color: #0f172a; font-weight: 700; }
 .c-yellow { background: linear-gradient(180deg, #fef9c3 0%, #fde047 55%, #eab308 100%); }
 .c-brown { background: linear-gradient(180deg, #e7e5e4 0%, #a8a29e 55%, #78716c 100%); }
 .c-silver { background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%); }
+
+/* Win32 menu bar and drop-down (L-BOSS Maintenance → PLU → File → Tests, IM12) */
+.win-menubar { display: flex; gap: 2px; background: #d4d0c8; border-bottom: 1px solid #808080; padding: 1px 2px; font-size: 12px; color: #111; }
+.win-menu-top { padding: 2px 8px; }
+.win-menu-top:first-child { background: #0a246a; color: #fff; }
+.win-menu-dim { color: #808080; }
+.win-menu { background: #d4d0c8; border: 2px outset #ffffff; box-shadow: 2px 2px 0 #404040; padding: 2px; font-size: 12px; color: #111; align-self: start; }
+.win-menu-head { padding: 3px 10px; font-weight: 700; border-bottom: 1px solid #808080; margin-bottom: 2px; }
+.win-menu-item { padding: 3px 18px; cursor: default; }
+.win-menu-item:hover, .win-menu-item:focus, .win-menu-sel { background: #0a246a; color: #fff; outline: none; }
+
+/* Windows Open dialog (L-BOSS File → Execute command file, IM16) */
+.win-dialog { background: #d4d0c8; color: #111; border: 2px outset #ffffff; max-width: 560px; }
+.win-file { padding: 2px 6px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.win-file:focus { outline: 1px dotted #000; }
+.win-file-sel { background: #0a246a; color: #fff; }
+
+/* L-BOSS: flashers on the main menu (F8) and the Pending Deploy counter marked as a trainer aid (F10) */
+.lboss-flashers { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.lboss-flashers:not(:has(button:not(.hidden))) { display: none; }
+.lboss-pending { margin-left: auto; font-weight: 700; color: #1e3a8a; font-size: 12px; border: 1px dashed #1e3a8a; padding: 0 6px; background: rgba(255, 255, 255, 0.5); }

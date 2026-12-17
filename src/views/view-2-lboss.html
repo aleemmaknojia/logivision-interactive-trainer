@@ -12,7 +12,7 @@
       <button class="win-btn" onclick="lbossSub('vip')">File: View Internal Process</button>
       <button class="win-btn" id="lb-polling-menu" onclick="lbossSub('polling')">File: View Polling Status</button>
       <button class="win-btn" id="lb-config" onclick="lbossSub('config')">File: Configuration</button>
-      <span style="margin-left:auto; font-weight:700; color:#1e3a8a; font-size:12px;">Pending Deploy: <span id="lboss-pending-cnt">0</span></span>
+      <span class="trainer-aid lboss-pending" title="Trainer aid: not in L-BOSS. On a real site the cue is the green Send to register icon in Maintenance.">Pending Deploy: <span id="lboss-pending-cnt">0</span></span>
     </div>
 
     <div class="lboss-split">
@@ -23,20 +23,20 @@
         <button class="win-btn" style="text-align:left;" data-lboss="report" onclick="lbossSub('report')">📊 Report &amp; SQL Editor</button>
         <button class="win-btn" style="text-align:left;" data-lboss="entry" onclick="lbossSub('entry')">📦 Entry (RPT_ITM_D)</button>
         <button class="win-btn" style="text-align:left;" data-lboss="impexp" onclick="lbossSub('impexp')">🔁 Import / Export (.hdr)</button>
-        <button class="win-btn" style="text-align:left;" data-lboss="tasks" onclick="lbossSub('tasks')">⏱️ Tasks / Deploy</button>
-        <button class="win-btn" style="text-align:left;" data-lboss="viewlog" onclick="lbossSub('viewlog')">📋 View Log (U/S/N/Ck/Lo)</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="tasks" onclick="lbossSub('tasks')">⏱️ Events/Tasks</button>
+        <button class="win-btn" style="text-align:left;" data-lboss="viewlog" onclick="lbossSub('viewlog')">📋 View Log</button>
         <button class="win-btn" style="text-align:left;" data-lboss="ej" onclick="lbossSub('ej')">🧾 Journal (EJ)</button>
         <button class="win-btn" style="text-align:left;" data-lboss="formmgr" onclick="lbossSub('formmgr')">🎨 Form Manager &amp; Labels</button>
+        <div class="lboss-flashers">
+          <button id="warn-urgent" class="hidden flash-alert" style="background:#dc2626; color:#fff; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('U')">⚠ Urgent Message</button>
+          <button id="warn-unproc" class="hidden flash-alert" style="background:#f59e0b; color:#111; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="emit('unprocessed_clicked'); lbossSub('viewlog'); setViewLogTab('S')">⚠ Unprocessed</button>
+        </div>
       </nav>
       <div id="lboss-workspace" class="win-frame" style="padding:12px; background:#e2e8f0; overflow:auto;"></div>
     </div>
 
     <div class="lboss-statusbar">
       <span id="lboss-statusbar">System ready (901 901) | Paradox / BDE | ServDic.csv loaded</span>
-      <div style="display:flex; gap:6px;">
-        <button id="warn-urgent" class="hidden flash-alert" style="background:#dc2626; color:#fff; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('U')">⚠ Urgent Message</button>
-        <button id="warn-unproc" class="hidden flash-alert" style="background:#f59e0b; color:#111; border:1px solid #000; padding:2px 8px; font-weight:700;" onclick="lbossSub('viewlog'); setViewLogTab('S')">⚠ Unprocessed</button>
-      </div>
     </div>
   </div>
 </section>

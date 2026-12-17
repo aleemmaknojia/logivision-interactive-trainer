@@ -87,7 +87,7 @@ function sendToLane(pkg) {
 }
 function deliverToLane(pkg) {
   const term = '001 ' + state.activeLane;
-  // A file the register could not load (ticket 5b.5): it reached the lane but nothing changed there. View Log → Lo, view 2.
+  // A file the register could not load (ticket 5b.5): it reached the lane but nothing changed there. View Log → Log (Lo), view 2.
   if (state.lane.posRunning && state.lane.failNext) {
     const why = state.lane.failNext; state.lane.failNext = null;
     state.loLog.unshift({ file: pkg.file, status: 'FAILED: ' + why, dir: 'BOSS -> POS', time: nowTime(), term });
@@ -172,6 +172,7 @@ window.deployAllChanges = function() {
   state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
   addMailslot('@EXEC(SQL=Deploy_POS_chg) started');
   const where = sendToAllLanes(pkg); saveState(); refreshStoreViews();
+  emit('deploy_all', { count: pkg.allPlus.length + pkg.allOps.length + pkg.allClients.length, queued: (typeof where === 'string' ? [where] : Object.values(where)).filter(w => w !== 'applied').length });
   posAlert('Deploy all changes', deployMessage(where, 'All changes'));
 };
 function deployMessage(where, label) {
@@ -206,7 +207,7 @@ function renderStoreBar() {
       const w = d.localOutbox.length + d.lane.inbox.length + d.posOutbox.length;
       return `<button class="sb-chip" title="The other register. Click to walk to it." onclick="walkToLane('${id}')">▣ ${laneName(id)} ${st}${w ? ` · ${w} waiting` : ''}</button>`; }).join('')}
     <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
-    ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send-to-register icon / Pending Deploy, and Events/Tasks → Deploy all changes.', "openStorePending()")}
+    ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
     <span class="sb-spacer"></span>
     ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
     <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
@@ -303,3 +304,36 @@ function seedLaneSales(n, offline) {
     state.posOutbox.push(rec); state.laneJournal.unshift(clone(rec));
   }
 }
+
+// ---------- Packet animation (TRAINER AID, plan §5.3 / §5.5, P2.7) ----------
+// A small dot on the Store bar travels between L-BOSS and the lane when a file moves: changes going out
+// (Deploy, Send to register, Local Outbox delivered) and sales coming in (polling). A file that has to wait in the
+// Local Outbox leaves L-BOSS and stops. Real equivalent: the Polling viewer and View Log → Log (Lo).
+// Off with prefers-reduced-motion and whenever the Store bar is hidden (it fades out in checks and tickets).
+function storeBarNodeFor(lane) {
+  const bar = document.getElementById('store-bar'); if (!bar || bar.classList.contains('hidden') || !bar.offsetParent) return null;
+  const nodes = bar.querySelectorAll('.sb-node'); if (nodes.length < 2) return null;
+  const laneEl = lane && lane !== state.activeLane ? bar.querySelector(`.sb-chip[onclick="walkToLane('${lane}')"]`) : nodes[0];
+  return { bar, lane: laneEl || nodes[0], boss: nodes[nodes.length - 1] };
+}
+function animatePacket(dir, lane, stopHalfway) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setTimeout(() => {
+    const n = storeBarNodeFor(lane); if (!n) return;
+    const a = (dir === 'out' ? n.boss : n.lane).getBoundingClientRect(), b = (dir === 'out' ? n.lane : n.boss).getBoundingClientRect();
+    const y = a.top + a.height / 2 - 5, x0 = a.left + a.width / 2 - 5, x1 = b.left + b.width / 2 - 5, xEnd = stopHalfway ? x0 + (x1 - x0) * 0.35 : x1;
+    const dot = document.createElement('span');
+    dot.className = 'sb-packet' + (dir === 'in' ? ' sb-packet-in' : '') + (stopHalfway ? ' sb-packet-wait' : '');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.left = x0 + 'px'; dot.style.top = y + 'px';
+    document.body.appendChild(dot);
+    const anim = dot.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${xEnd - x0}px)`, opacity: 1, offset: 0.85 }, { transform: `translateX(${xEnd - x0}px)`, opacity: 0 }],
+      { duration: stopHalfway ? 1100 : 900, easing: 'ease-in-out' });
+    anim.onfinish = () => dot.remove();
+  }, 30);
+}
+onEvent(e => {
+  if (e.type === 'deploy_applied' || e.type === 'local_outbox_delivered') animatePacket('out', e.lane);
+  else if (e.type === 'deploy_queued') animatePacket('out', e.lane, e.where === 'local_outbox');
+  else if (e.type === 'poll_collected') animatePacket('in', e.lane);
+});

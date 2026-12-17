@@ -60,3 +60,9 @@ body.aids-hidden .store-bar { justify-content: flex-end; }
 .lane-switch .ls-btn.on { background: var(--accent-fill, var(--accent)); color: #fff; }
 .lane-switch .ls-btn.on .sb-bad { color: #fff; }
 .lane-switch .ls-btn.lesson-spot { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* Packet animation (trainer aid): a file moving between L-BOSS and a lane */
+.sb-packet { position: fixed; z-index: 60; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--accent); pointer-events: none; }
+.sb-packet-in { background: var(--ok); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--ok); }
+.sb-packet-wait { background: var(--warn); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--warn); }
+@media (prefers-reduced-motion: reduce) { .sb-packet { display: none; } }

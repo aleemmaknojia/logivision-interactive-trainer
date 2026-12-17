@@ -259,10 +259,10 @@ const COURSE = [
         why: 'Your first support ticket. Find where the sales are, fix the cause, and check the office has them.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get Lane 1 sales into the office.', steps: [
-          { text: 'Find where the sales are waiting (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → the <strong>S</strong> (Status) tab lists the register Outbox.' },
+          { text: 'Find where the sales are waiting (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → the <strong>Status</strong> (S) icon lists the register Outbox.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site you check the network cable or switch. Here: the ⚙ Trainer button → Network → Restore.' },
           { text: 'Get the waiting sales collected', done: () => !state.networkDown && state.posOutbox.length === 0, hint: 'Polling collects them on its next cycle. In L-BOSS you can also press <strong>Communicate Now</strong>.' },
-          { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && state.posOutbox.length === 0, hint: 'View Log → <strong>Ck</strong>: the $ Difference column should be $0.00.' }
+          { text: 'Prove it: View Log → Check (Ck) shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && state.posOutbox.length === 0, hint: 'View Log → <strong>Check</strong> (Ck): the $ Difference column should be $0.00.' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'The network to Lane 1 was down, so its sales stayed in the register Outbox.', ok: true, why: 'Right. The lane kept selling offline and saved each sale in its Outbox until L-BOSS could reach it.' },
@@ -276,7 +276,7 @@ const COURSE = [
         why: 'Some problems are not yours to fix. Recognise this one and pass it to the right person.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
         solo: { goal: 'Find out why sales are not reaching the reports.', steps: [
-          { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> (Urgent) tab.' },
+          { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
           { text: 'Check the licence in KeyRdr', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong> shows whether a hardware key is present or the install is in demo mode.' },
           { text: 'Escalate to your supervisor', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
         ] },
@@ -343,7 +343,7 @@ const COURSE = [
           { text: 'Open <strong>Price Batches / Mix</strong> in the L-BOSS menu.', target: '[data-lboss="batches"]', on: e => e.type === 'lboss_screen' && e.sub === 'batches', tick: 'Oreo already has a flyer batch at $2.49.' },
           { text: 'Create a batch on PLU <strong>1</strong> at <strong>1.99</strong>: type a name, check PLU 1 and price 1.99, click <strong>+ Create</strong>.', target: '#bat-name', on: e => e.type === 'plu_posted' && e.batch && e.plu === '1' && (state.lbossDb.plus.find(p => p.plu === '1') || {}).salePrice === 1.99, show: ['fill:#bat-name=LESSON PROMO', 'fill:#bat-plu=1', 'fill:#bat-price=1.99', '[onclick="addPriceBatch()"]'], hint: 'The PLU and price boxes are pre-filled with 1 and 1.99. Two batches now overlap: L-BOSS picks the lowest price.', tick: 'Best price chosen: $1.99. It is waiting for Deploy all changes.' },
           { text: 'Try the quick way: open <strong>Maintenance</strong> and click <strong>📡 Satellite</strong>. Read the message, then close it.', target: '[data-lboss="maint"]', on: e => e.type === 'lboss_action' && e.action === 'deploySingleSatellite', show: ['[data-lboss="maint"]', '#lb-sat'], tick: 'Satellite only sends posted items, cashiers and accounts. Batches need the full deploy.' },
-          { text: 'Open <strong>Tasks / Deploy</strong> and click <strong>Execute</strong> on <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], tick: 'Everything was sent: items, cashiers, accounts and the promotion.' },
+          { text: 'Open <strong>Events/Tasks</strong> and click <strong>Execute</strong> on <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], tick: 'Everything was sent: items, cashiers, accounts and the promotion.' },
           { text: 'On <strong>L-POS</strong>, ring PLU <strong>1</strong>. It should ring at $1.99.', target: '#lesson-screen-lpos', on: e => lineOf(e, l => l.plu === '1' && Math.abs(l.unitPrice - 1.99) < 0.001), show: ['#lesson-screen-lpos', 'key:1', 'key:PLU'], tick: 'The promotion is live on the lane.' }
         ],
         solo: { goal: 'Put PLU 2 (rice) on promotion at $2.29, get it to the lane, and ring it.', setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'], batches: true }); saveState(); },
@@ -392,7 +392,7 @@ const COURSE = [
         why: 'The change left the office but never arrived. Find where it is waiting.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.49; state.networkDown = true; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get the new rice price onto Lane 1.', steps: [
-          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look at the Local Outbox.' },
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S). Look at the Local Outbox.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
           { text: 'Get the waiting change delivered', done: () => !state.networkDown && state.localOutbox.length === 0 && Math.abs(((state.posDb.plus.find(p => p.plu === '2')) || {}).price - 2.49) < 0.001, hint: 'Polling delivers the Local Outbox on its next cycle. <strong>Communicate Now</strong> in L-BOSS Polling does it at once.' },
           { text: 'Prove it: Price Check PLU 2 on the lane shows $2.49', on: e => e.type === 'price_check' && e.plu === '2' && Math.abs((findPlu('2') || {}).price - 2.49) < 0.001 }
@@ -465,7 +465,7 @@ const COURSE = [
         why: 'The office sent the change and the lane is reachable, but the lane still has the old price. Find where the change is waiting.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['5'] }); const p = state.lbossDb.plus.find(x => x.plu === '5'); p.price = 0.99; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
         solo: { goal: 'Get the $0.99 price for PLU 5 onto Lane 1.', steps: [
-          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look under 001 001 Terminal 1.' },
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S). Look under 001 001 Terminal 1.' },
           { text: 'Get the lane to read its Inbox', on: e => e.type === 'pos_running' && e.on, hint: 'Files in the register Inbox are read when the L-POS program starts. Look at the L-POS screen.' },
           { text: 'Prove it: Price Check PLU 5 on the lane shows $0.99', on: e => e.type === 'price_check' && e.plu === '5' && Math.abs((findPlu('5') || {}).price - 0.99) < 0.001, hint: 'On L-POS: type <kbd>5</kbd>, press <kbd>Price Check</kbd>.' }
         ] },
@@ -486,7 +486,7 @@ const COURSE = [
         why: 'Before anyone is blamed for a shortage, check that L-BOSS is comparing against today\'s real figures.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; state.drawerTotals = { Cash: 350.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = { at: '09:15:02', date: new Date().toISOString().slice(0, 10), totals: { Cash: 212.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 } }; state.declarations = []; currentEntryTab = 'decl'; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get a true drawer declaration for today.', steps: [
-          { text: 'Find out why L-BOSS has old figures (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: is Lane 001 reachable? The Entry screen also says when the drawer totals were collected.' },
+          { text: 'Find out why L-BOSS has old figures (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): is Lane 001 reachable? The Entry screen also says when the drawer totals were collected.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
           { text: 'Collect today\'s drawer totals', on: e => e.type === 'drawer_collected', hint: 'File: View Polling Status → <strong>Communicate Now</strong>.' },
           { text: 'Post the declaration: $350.40 cash, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 350.40) < 0.005 && Math.abs(e.overShort) < 0.005, hint: 'Entry → Pick-up / Media Declaration → Cash counted 350.40 → Post Declaration.' }
@@ -505,7 +505,7 @@ const COURSE = [
         solo: { goal: 'Make the lane ring $4.49 for PLU 11.', steps: [
           { text: 'Check the lane price (Price Check PLU 11)', on: e => e.type === 'price_check' && e.plu === '11', hint: 'On L-POS: type <kbd>11</kbd>, press <kbd>Price Check</kbd>.' },
           { text: 'Check the office price (open PLU 11 in L-BOSS)', on: e => e.type === 'plu_opened' && e.plu === '11', hint: 'L-BOSS → Maintenance → PLU → 11.' },
-          { text: 'Send the change to the lane', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('11'), hint: 'The green <strong>Satellite</strong> button, or Tasks / Deploy → Deploy all changes.' },
+          { text: 'Send the change to the lane', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('11'), hint: 'The green <strong>Satellite</strong> button, or Events/Tasks → Deploy all changes.' },
           { text: 'Prove it: Price Check shows $4.49', on: e => e.type === 'price_check' && e.plu === '11' && Math.abs((findPlu('11') || {}).price - 4.49) < 0.001 }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
@@ -520,7 +520,7 @@ const COURSE = [
         why: 'Two things went wrong at once. Fix both, in any order.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
         solo: { goal: 'Get the $1.99 price for PLU 3 onto Lane 1.', steps: [
-          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and Lane 001 not reachable.' },
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): the Local Outbox, and Lane 001 not reachable.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'The switch did not come back after the power cut. Here: ⚙ Trainer → Network → Restore.' },
           { text: 'Start L-POS on the lane', done: () => state.lane.posRunning, hint: 'The lane PC restarted, but nobody started the L-POS program. Look at the L-POS screen.' },
           { text: 'Prove it: Price Check PLU 3 shows $1.99', on: e => e.type === 'price_check' && e.plu === '3' && Math.abs((findPlu('3') || {}).price - 1.99) < 0.001, hint: 'If it still shows $2.19, the change is still on its way: <strong>Communicate Now</strong> in L-BOSS Polling delivers the Local Outbox.' }
@@ -537,7 +537,7 @@ const COURSE = [
         why: 'Find the cause, then decide whether it is yours to fix.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Find why sales stopped reaching the reports, and act.', steps: [
-          { text: 'Read the urgent message (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> tab.' },
+          { text: 'Read the urgent message (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
           { text: 'Check the licence (KeyRdr)', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong>.' },
           { text: 'Escalate to your supervisor', confirm: 'Escalate to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for your supervisor.' }
         ] },
@@ -553,7 +553,7 @@ const COURSE = [
         why: 'No store status chips this time: only what a technician has on site (plus the ⚙ Trainer switches, which stand in for the cable and the PC).',
         setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToAllLanes(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
-          { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
+          { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): the Local Outbox.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'Here: ⚙ Trainer → Network → Restore.' },
           { text: 'Get cashier 9 to the lane', done: () => state.posDb.ops.some(o => o.id === '9'), hint: 'Polling delivers the Local Outbox; <strong>Communicate Now</strong> does it at once.' },
           { text: 'Sign cashier 9 on', on: e => e.type === 'signin' && e.id === '9', hint: 'On L-POS: <kbd>9</kbd>, then <kbd>Cshr ID #</kbd>.' }
@@ -576,7 +576,7 @@ const COURSE = [
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['20'] }); withLane('002', () => { state.networkDown = true; seedLaneSales(2, true); }); const p = state.lbossDb.plus.find(x => x.plu === '20'); p.price = 4.99; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
         solo: { goal: 'Make Lane 2 ring $4.99 for PLU 20, and get its sales to the office.', steps: [
           { text: 'Go to Lane 2 and check the price (Price Check PLU 20)', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on (<kbd>6</kbd>, <kbd>Cshr ID #</kbd>), then <kbd>20</kbd>, <kbd>Price Check</kbd>.' },
-          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and terminal 001 002 not reachable.' },
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): the Local Outbox, and terminal 001 002 not reachable.' },
           { text: 'Fix the link to Lane 2', done: () => !laneData('002').networkDown, hint: 'On site: the cable or switch port for that register. Here: ⚙ Trainer → <strong>Network: Lane 002</strong> → Restore.' },
           { text: 'Get the change and the sales moving', done: () => { const d = laneData('002'), p = d.posDb.plus.find(x => x.plu === '20'); return !!p && Math.abs(p.price - 4.99) < 0.001 && !d.posOutbox.length; }, hint: 'L-BOSS → File: View Polling Status → <strong>Communicate Now</strong> delivers the Local Outbox and collects the Outbox.' },
           { text: 'Prove it on Lane 2: Price Check PLU 20 shows $4.99', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002' && Math.abs((findPlu('20') || {}).price - 4.99) < 0.001, hint: 'Back at Lane 002: <kbd>20</kbd>, <kbd>Price Check</kbd>.' }
@@ -593,15 +593,15 @@ const COURSE = [
         why: 'The goals are hidden. Follow the sales from the lanes to the office and find where they stop.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => seedLaneSales(3, false)); withLane('002', () => seedLaneSales(2, false)); state.pollingStopped = true; state.pollingLog.unshift('09:02:11.410 Quit polling: polling stopped by the user'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get both lanes\' sales into L-BOSS and prove nothing is missing.', steps: [
-          { text: 'Find where the sales are (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: both lanes reachable, sales in both register Outboxes.' },
+          { text: 'Find where the sales are (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>Status</strong> (S): both lanes reachable, sales in both register Outboxes.' },
           { text: 'Check the polling program', on: e => e.type === 'lboss_screen' && e.sub === 'polling', hint: 'L-BOSS → File: <strong>View Polling Status</strong>. What does the Status column say?' },
           { text: 'Start polling again', done: () => !state.pollingStopped, hint: 'Polling viewer → <strong>Start All</strong>. Closing and launching L-BOSS again also restarts it (PG §13.4.3).' },
           { text: 'Get the waiting sales in', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length), hint: '<strong>Communicate Now</strong> collects them at once.' },
-          { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>: $ Difference $0.00 on both terminals.' }
+          { text: 'Prove it: View Log → Check (Ck) shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck): $ Difference $0.00 on both terminals.' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'Someone used Quit polling, so L-BOSS stopped collecting sales from every lane.', ok: true, why: 'Right. The lanes and the network were fine; the Polling viewer said Stopped.' },
-          { t: 'The network to the lanes was down.', ok: false, why: 'View Log → S showed both lanes reachable. Only the collecting had stopped.' },
+          { t: 'The network to the lanes was down.', ok: false, why: 'View Log → Status (S) showed both lanes reachable. Only the collecting had stopped.' },
           { t: 'The lanes were not saving their sales.', ok: false, why: 'The sales were in the register Outboxes, waiting to be collected.' } ] } ],
         debrief: { did: ['Followed the sales to the register Outboxes, found polling stopped, restarted it and checked Ck.'], matters: 'Every lane stuck at once points at the office side (polling, L-BOSS), not at one lane.', mistake: 'Restarting the lane PCs: they were fine, and it loses time on a busy morning.', real: 'If polling stops again by itself, note the time and escalate: something on the server is stopping it.' }
       },
@@ -611,9 +611,9 @@ const COURSE = [
         why: 'Read what L-BOSS says before you press anything. Then decide what is yours to fix.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.unprocessed = [{ name: 'SALEPRICE.csv', reason: 'File was in use by another program during the import', retryOk: true }, { name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }]; state.urgentMsgs = ['Import errors in SALEPRICE.csv (file was in use by another program during the import). File moved to Unprocessed.', 'Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get the good file imported and deal with the one that cannot be.', steps: [
-          { text: 'Read why the files failed (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>U</strong>.' },
-          { text: 'Find the files (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>S</strong> → Unprocessed.' },
-          { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → S → Unprocessed → <strong>Reprocess Files</strong>.' },
+          { text: 'Read why the files failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>Urgent message</strong> (U).' },
+          { text: 'Find the files (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>Status</strong> (S) → Unprocessed.' },
+          { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
           { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
@@ -628,14 +628,14 @@ const COURSE = [
         why: 'No store status chips: use what L-BOSS gives you to compare the lanes with the office.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => { seedLaneSales(3, false); state.posOutbox = []; }); state.normalMsgs.unshift('12:31:07 Polling 001 001: 3 file(s) collected; posting stopped (L-BOSS closed for FileMaint).'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Make L-BOSS agree with Lane 1 for today.', steps: [
-          { text: 'Compare L-BOSS with the lanes (View Log → Ck)', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck', hint: 'View Log → <strong>Ck</strong>: the $ Difference per terminal.' },
-          { text: 'Check nothing is still waiting on the lanes (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'Both register Outboxes are empty: the sales were collected, so they are not lost on the lane.' },
-          { text: 'Reprocess the day for Lane 1', on: e => e.type === 'reprocess_day' && e.lane === '001' && e.count > 0, hint: 'View Log → Ck → <strong>Reprocess day</strong> on 001 001.' },
+          { text: 'Compare L-BOSS with the lanes (View Log → Check (Ck))', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck', hint: 'View Log → <strong>Check</strong> (Ck): the $ Difference per terminal.' },
+          { text: 'Check nothing is still waiting on the lanes (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'Both register Outboxes are empty: the sales were collected, so they are not lost on the lane.' },
+          { text: 'Reprocess the day for Lane 1', on: e => e.type === 'reprocess_day' && e.lane === '001' && e.count > 0, hint: 'View Log → Check (Ck) → <strong>Reprocess day</strong> on 001 001.' },
           { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005 }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'The sales were collected, but L-BOSS stopped posting them when it was closed for the backup, so Ck showed a difference until the day was reprocessed.', ok: true, why: 'Right. Ck compares each lane with what L-BOSS posted; the difference should be zero.' },
-          { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → S showed the Outbox empty: polling had collected them.' },
+          { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → Status (S) showed the Outbox empty: polling had collected them.' },
           { t: 'A cashier voided the sales.', ok: false, why: 'The lane journal still has them; voided sales would not be on the tape either.' } ] } ],
         debrief: { did: ['Used Ck to find the difference, ruled out the Outbox, reprocessed the day and checked Ck again.'], matters: 'The Ck difference should be zero. If it is not, find out whether sales are waiting (S) or were missed (reprocess).', mistake: 'Telling the owner the sales are lost: the lane journal still had every one.', real: 'View Log → Check icon; reprocess the day when the difference is not zero (PG §13.1.1).' }
       },
@@ -652,7 +652,7 @@ const COURSE = [
         },
         solo: { goal: 'Get this week\'s prices onto Lane 2 and prove it.', steps: [
           { text: 'Check the price on Lane 2 (Price Check PLU 12)', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on, then <kbd>12</kbd>, <kbd>Price Check</kbd>.' },
-          { text: 'Find the file Lane 2 could not process (View Log → Lo, view 2)', on: e => e.type === 'viewlog_tab' && e.tab === 'Lo' && e.view === 2, hint: 'L-BOSS → View Log → press <strong>Lo</strong> until it says <strong>View 2</strong>: files a register received but could not process.' },
+          { text: 'Find the file Lane 2 could not process (View Log → Log (Lo), view 2)', on: e => e.type === 'viewlog_tab' && e.tab === 'Lo' && e.view === 2, hint: 'L-BOSS → View Log → press <strong>Log</strong> (Lo) until it says <strong>View 2</strong>: files a register received but could not process.' },
           { text: 'Follow only errors in View Internal Process', done: () => currentLbossSub === 'vip' && vipShow.Errors && !vipShow.MailSlot && !vipShow.EJ && !vipShow.Commands, hint: 'L-BOSS → File: <strong>View Internal Process</strong> → <strong>View</strong> menu: untick MailSlot, EJ and Commands, keep <strong>Errors</strong> ticked. The PG suggests following one type of process to find communication problems.' },
           { text: 'Send the changes again', done: () => { const d = laneData('002'); return [['4', 2.99], ['12', 0.59]].every(([id, pr]) => { const p = d.posDb.plus.find(x => x.plu === id); return p && Math.abs(p.price - pr) < 0.001; }); }, hint: 'L-BOSS → Tasks → <strong>Deploy all changes</strong>. Lane 2 is reachable, so the new copy goes straight in.' },
           { text: 'Prove it on Lane 2: Price Check PLU 12 shows $0.59', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002' && Math.abs((findPlu('12') || {}).price - 0.59) < 0.001, hint: 'Back at Lane 002: <kbd>12</kbd>, <kbd>Price Check</kbd>.' }
@@ -766,8 +766,8 @@ const COURSE = [
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
         steps: [
           { text: 'Open <strong>File: Execute Command File</strong>.', target: '#lb-exec', on: e => e.type === 'lboss_screen' && e.sub === 'exec', show: ['#lb-exec'], hint: 'The File buttons are along the top of L-BOSS.' },
-          { text: 'Execute <strong>Report_Blank.sql</strong>.', target: '#exec-Report_Blank', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', show: ['#exec-Report_Blank'], hint: 'It is the first file in the list.', tick: 'Report totals are back at $0.00.' },
-          { text: 'Close the message, open <strong>Tasks / Deploy</strong> and run <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], hint: 'Tasks / Deploy is in the left menu; the Deploy all changes row has an Execute button.' },
+          { text: 'Open <strong>Report_Blank.sql</strong>: select it and click <strong>Open</strong> (or double-click it).', target: '#exec-Report_Blank', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', show: ['#exec-Report_Blank', '#exec-open'], hint: 'The Open dialog starts in the Office folder, where the command files are.', tick: 'Report totals are back at $0.00.' },
+          { text: 'Open <strong>Events/Tasks</strong> and run <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], hint: 'Events/Tasks is in the left menu; the Deploy all changes row has an Execute button.' },
           { text: 'Get the waiting sales in: <strong>File: View Polling Status → Communicate Now</strong>.', target: '#lb-polling-menu', done: () => !state.posOutbox.length && state.demoSalesTotal > 0, show: ['#lb-polling-menu', '#lb-comm-now'], hint: 'Communicate Now collects them at once.' }
         ],
         solo: { goal: 'Another demo store hit the limit. Reset it and get its sales posted.',
@@ -802,11 +802,11 @@ const COURSE = [
         why: 'The goals and the Trainer store chips are hidden. This is a demo install, so the reset is allowed. Prove nothing is missing when you finish.',
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); withLane('001', () => seedLaneSales(2, false)); withLane('002', () => seedLaneSales(1, false)); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
         solo: { goal: 'Every sale from both lanes posted, and Ck shows no difference.', steps: [
-          { text: 'Read the Urgent message', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'View Log → <strong>U</strong>.' },
+          { text: 'Read the Urgent message', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'View Log → <strong>Urgent message</strong> (U).' },
           { text: 'Reset the report totals', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', hint: 'File: Execute Command File → <strong>Report_Blank.sql</strong>.' },
-          { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Tasks / Deploy → <strong>Deploy all changes</strong>.' },
+          { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Events/Tasks → <strong>Deploy all changes</strong>.' },
           { text: 'Both lanes\' sales posted', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length) && state.demoSalesTotal > 0, hint: 'Polling → <strong>Communicate Now</strong>.' },
-          { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>.' }
+          { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck).' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'The demo licence stopped posting at $100; Report_Blank.sql and Deploy all changes reset it.', ok: true, why: 'Right. The lanes kept the sales in their Outboxes until posting could start again.' },

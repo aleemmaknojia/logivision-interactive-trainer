@@ -121,37 +121,87 @@ function refreshCatalogUi() {
 
 // ---------- Mapping and auto-detect (IM4) ----------
 const CAT_FIELDS = [
-  ['code', 'PLU / UPC (F01)', ['plu #', 'plu', 'upc', 'item', 'f01', 'code', 'item code', 'plu upc']],
-  ['desc', 'Description (F02)', ['description', 'descript', 'f02', 'desc', 'item description']],
-  ['posDesc', 'POS description', ['pos descript', 'pos description', 'pos desc']],
-  ['sdp', 'Sub-department (F04)', ['sdp', 'sub dept', 'subdept', 'sub department', 'f04', 'sub dpt']],
-  ['price', 'Price (F30)', ['reg qty price', 'price', 'f30', 'reg price', 'retail', 'retail price']],
-  ['sku', 'Vendor SKU', ['vendor sku', 'f27', 'sku']]
+  ['code', 'PLU / UPC (F01)', ['plu #', 'plu', 'upc', 'item', 'f01', 'code', 'item code', 'plu upc', 'plu no', 'plu number', 'plu code', 'upc code', 'barcode', 'bar code', 'ean', 'gtin', 'item no', 'item number', 'item #', 'product code', 'article', 'scan code', 'upc plu']],
+  ['desc', 'Description (F02)', ['description', 'descript', 'f02', 'desc', 'item description', 'item name', 'name', 'product', 'product name', 'product description', 'long description', 'item desc']],
+  ['posDesc', 'POS description', ['pos descript', 'pos description', 'pos desc', 'pos name', 'short description', 'receipt description', 'receipt desc', 'f155']],
+  ['sdp', 'Sub-department (F04)', ['sdp', 'sub dept', 'subdept', 'sub department', 'f04', 'sub dpt', 'sub dept no', 'subdepartment', 'department', 'dept', 'dept no', 'dept #', 'department no']],
+  ['price', 'Price (F30)', ['reg qty price', 'price', 'f30', 'reg price', 'retail', 'retail price', 'unit price', 'sell price', 'selling price', 'regular price', 'shelf price', 'price 1', 'price level 1', 'level 1 price', 'base price']],
+  ['sku', 'Vendor SKU', ['vendor sku', 'f27', 'sku', 'vendor code', 'vendor item', 'supplier code', 'order code', 'vendor item code', 'reorder code']]
 ];
-const normCap = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const isCode = s => /^\d{1,14}$/.test(String(s).trim()) && /[1-9]/.test(String(s));
-const numOf = s => { const t = String(s).trim().replace(/^\$/, ''); return t !== '' && !isNaN(+t) ? +t : null; };
+const normCap = s => String(s || '').toLowerCase().replace(/[^a-z0-9#]+/g, ' ').replace(/\s*#/g, ' #').trim();
+const capKey = s => normCap(s).replace(/ #$/, ' #');
+// cleanCode / parseMoney live in 16-catalog-io.js (they understand every file format's quirks).
+const isCode = s => { const t = cleanCode(s); return /^\d{1,14}$/.test(t) && /[1-9]/.test(t); };
+const numOf = s => parseMoney(s);
 function colLetter(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function headerField(cell) { const n = capKey(cell); if (!n) return null; const f = CAT_FIELDS.find(f => f[2].includes(n) || f[2].includes(n.replace(/ #$/, ''))); return f ? f[0] : null; }
 
 function detectLayout(rows) {
-  const known = CAT_FIELDS.flatMap(f => f[2]);
+  const width = Math.max(0, ...rows.slice(0, 2000).map(r => r.length));
   let hdr = -1;
-  for (let r = 0; r < Math.min(50, rows.length); r++) if (rows[r].filter(c => known.includes(normCap(c))).length >= 3) { hdr = r; break; }
-  const headers = hdr >= 0 ? rows[hdr] : (rows[0] || []).map((_, i) => 'Column ' + colLetter(i));
+  for (let r = 0; r < Math.min(50, rows.length); r++) {
+    const kinds = new Set(rows[r].map(headerField).filter(Boolean));
+    if (kinds.size >= 3 || (kinds.size >= 2 && (kinds.has('code') || kinds.has('desc')))) { hdr = r; break; }
+  }
+  const headers = [];
+  for (let i = 0; i < width; i++) headers.push(hdr >= 0 && String(rows[hdr][i] || '').trim() ? String(rows[hdr][i]).trim() : 'Column ' + colLetter(i));
   const map = {};
-  if (hdr >= 0) CAT_FIELDS.forEach(([k, , caps]) => { const i = headers.findIndex(h => caps.includes(normCap(h))); if (i >= 0) map[k] = i; });
-  else { map.code = 0; map.desc = 1; }
+  if (hdr >= 0) headers.forEach((h, i) => { const f = headerField(h); if (f && map[f] === undefined) map[f] = i; });
   const sig = headers.map(normCap).join('|');
   let repeats = 0, empty = 0; const data = [];
   for (let r = hdr + 1; r < rows.length; r++) {
     const row = rows[r];
-    if (!row.some(c => c !== '')) { empty++; continue; }
-    if (row.map(normCap).join('|') === sig) { repeats++; continue; }
+    if (!row.some(c => String(c).trim() !== '')) { empty++; continue; }
+    if (hdr >= 0 && row.map(normCap).join('|') === sig) { repeats++; continue; }
     data.push(row);
   }
-  const det = { hdr, headers, map, repeats, empty, data, shift: null, wholeDollars: false };
+  const det = { hdr, headers, map, repeats, empty, data, shift: null, wholeDollars: false, guessed: [] };
+  guessColumns(det);
+  textSdpToNumbers(det);
   checkPriceColumn(det);
   return det;
+}
+// No heading for a field (or no heading row at all): guess from what the cells look like.
+function guessColumns(det) {
+  const sample = det.data.slice(0, 400), width = det.headers.length, used = new Set(Object.values(det.map));
+  if (!sample.length) return;
+  const stat = i => {
+    let code = 0, codeLen = 0, alpha = 0, alphaLen = 0, money = 0, cents = 0, small = 0, filled = 0; const distinct = new Set();
+    sample.forEach(r => {
+      const v = String(r[i] == null ? '' : r[i]).trim(); if (!v) return; filled++; distinct.add(v);
+      const c = cleanCode(v);
+      if (/^\d{3,14}$/.test(c) && /[1-9]/.test(c)) { code++; codeLen += c.length; }
+      if (/[a-z]/i.test(v)) { alpha++; alphaLen += v.length; }
+      const n = parseMoney(v); if (n !== null && n >= 0 && n < 100000) { money++; if (Math.round(n * 100) % 100) cents++; }
+      if (/^\d{1,4}$/.test(v)) small++;
+    });
+    const k = sample.length;
+    return { code: code / k, codeLen: code ? codeLen / code : 0, alpha: alpha / k, alphaLen: alpha ? alphaLen / alpha : 0, money: money / k, cents: cents / k, small: small / k, filled: filled / k, distinct: distinct.size };
+  };
+  const st = []; for (let i = 0; i < width; i++) st.push(stat(i));
+  const pick = (field, score) => {
+    if (det.map[field] !== undefined) return;
+    let best = -1, bestS = 0;
+    st.forEach((s, i) => { if (used.has(i)) return; const v = score(s); if (v > bestS) { bestS = v; best = i; } });
+    if (best >= 0) { det.map[field] = best; used.add(best); det.guessed.push(field); }
+  };
+  pick('code', s => s.code >= 0.6 ? s.code * 10 + s.codeLen + (s.distinct / sample.length) * 5 : 0);
+  pick('desc', s => s.alpha >= 0.6 ? s.alpha * 10 + Math.min(s.alphaLen, 40) / 4 : 0);
+  pick('price', s => s.money >= 0.7 && s.cents >= 0.2 && s.code < 0.5 ? s.money * 10 + s.cents * 10 : 0);
+  if (det.hdr < 0) pick('sdp', s => s.small >= 0.8 && s.cents < 0.05 && s.distinct <= 300 && s.distinct < sample.length * 0.5 ? s.small * 10 - s.distinct / 100 : 0);
+}
+// Sub-departments given as names ("GROCERY", "DAIRY") instead of numbers: number them 1, 2, 3… and keep the names.
+function textSdpToNumbers(det) {
+  const i = det.map.sdp; det.sdpNames = det.sdpNames || new Map();
+  if (i === undefined) return;
+  const vals = det.data.map(r => String(r[i] == null ? '' : r[i]).trim()).filter(Boolean);
+  if (!vals.length || vals.filter(v => /^\d+$/.test(v)).length >= vals.length * 0.8) return;
+  const ids = new Map();
+  det.data.forEach(r => {
+    const v = String(r[i] == null ? '' : r[i]).trim(); if (!v || /^\d+$/.test(v)) return;
+    const key = v.toUpperCase(); if (!ids.has(key)) { ids.set(key, ids.size + 1); det.sdpNames.set(ids.size, key.slice(0, 20)); }
+    r[i] = String(ids.get(key));
+  });
 }
 // The L-BOSS report export puts the price under the wrong heading (expert §2.3). Propose, never apply silently.
 function checkPriceColumn(det) {
@@ -168,7 +218,8 @@ function checkPriceColumn(det) {
     }
   }
 }
-function parseQtyPrice(s) { const t = String(s || '').trim(); const m = t.match(/^(\d+)\s*\/\s*\$?([\d.]+)$/); if (m) return [+m[1], +m[2]]; const n = numOf(t); return n === null ? [1, null] : [1, n]; }
+// "2/5.00", "2 @ 5.00", "2 for $5.00" = quantity pricing; anything else is a single price.
+function parseQtyPrice(s) { const t = String(s || '').trim(); const m = t.match(/^(\d+)\s*(?:\/|@|for)\s*(.+)$/i); if (m) { const p = parseMoney(m[2]); if (p !== null) return [+m[1], p]; } const n = parseMoney(t); return n === null ? [1, null] : [1, n]; }
 
 // Mapped rows → compact rows + checks (IM4 validation, real L-BOSS test names where one exists, PG p.126).
 function buildCatalogRows(det, sdpMove) {
@@ -177,7 +228,7 @@ function buildCatalogRows(det, sdpMove) {
   if (m.sku !== undefined) det.data.forEach(r => { const v = String(r[m.sku] || ''); skuCount.set(v, (skuCount.get(v) || 0) + 1); });
   const n = det.data.length;
   det.data.forEach(r => {
-    const f01 = String(r[m.code] || '').trim();
+    const f01 = cleanCode(r[m.code]);   // "0 12345 67890 5", "123.0", 1.2E+11 and an apostrophe prefix all become plain digits
     if (!isCode(f01)) { if (f01) chk.skipped.push(f01.slice(0, 14)); return; }
     const plu = f01.replace(/^0+/, '');
     if (seen.has(plu)) { chk.dup.push(plu); return; } seen.add(plu);
@@ -219,7 +270,7 @@ async function wzRead(file) {
   try {
     const t0 = performance.now(), res = await readCatalogFile(file);
     const det = detectLayout(res.rows);
-    if (det.hdr < 0 && !det.data.some(r => isCode(r[0]))) throw new Error('No column headings found in the first 50 rows. Is this an item list?');
+    if (det.map.code === undefined || !det.data.some(r => isCode(r[det.map.code]))) throw new Error('No column of item codes (PLU / UPC) found. Is this an item list? Check that the file has one row per item with its code.');
     W.file = { name: file.name, size: file.size, kind: res.kind, sheet: res.sheet, rows: res.rows.length, ms: Math.round(performance.now() - t0) };
     W.det = det; wzSdpsFromMap();
   } catch (e) { W.error = e.message || String(e); W.file = null; W.det = null; }
@@ -230,13 +281,13 @@ window.wzUseSample = function() {
   W.file = { name: 'sample-catalog.csv (made-up items)', size: SAMPLE_CATALOG_CSV.length, kind: 'Sample: L-BOSS report layout', sheet: '', rows: rows.length, ms: 0 };
   W.det = det; W.name = 'Sample catalog'; wzSdpsFromMap(); W.error = ''; renderCatalogWizard();
 };
-window.wzMap = function(field, val) { if (val === '') delete W.det.map[field]; else W.det.map[field] = +val; if (field === 'price') W.det.shift = null; if (field === 'sdp') wzSdpsFromMap(); renderCatalogWizard(); };
+window.wzMap = function(field, val) { if (val === '') delete W.det.map[field]; else W.det.map[field] = +val; if (field === 'price') W.det.shift = null; if (field === 'sdp') { textSdpToNumbers(W.det); wzSdpsFromMap(); } renderCatalogWizard(); };
 window.wzAcceptShift = function() { W.det.map.price = W.det.shift.col; W.det.shift = null; renderCatalogWizard(); };
 function wzSdpsFromMap() {
   const m = W.det.map, counts = new Map();
   W.det.data.forEach(r => { if (!isCode(r[m.code])) return; const s = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0; counts.set(s, (counts.get(s) || 0) + 1); });
   const old = new Map((W.sdps || []).map(s => [s.no, s]));
-  W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? 'SUB-DEPT ' + no : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
+  W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? ((W.det.sdpNames && W.det.sdpNames.get(no)) || 'SUB-DEPT ' + no) : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
   W.confirmTax = false;
 }
 function sdpMoves() { const mv = {}; W.sdps.forEach(s => { if (s.move !== '' && s.move !== undefined) mv[s.no] = +s.move; }); return mv; }
@@ -278,8 +329,8 @@ function renderCatalogWizard() {
   if (st === 0) {
     body = `<h3>1 · Choose the item file</h3>
       <p class="wz-lead">This is a trainer task. Trainees: ask your trainer before loading a file.</p>
-      <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop an .xlsx or .csv file here</strong>, or click to choose a file'}<br><span>Accepted: L-BOSS report export (.xlsx), CSV or text. Not accepted: old .xls.</span></button>
-      <input type="file" id="wz-file" accept=".xlsx,.csv,.txt" hidden onchange="wzFileChosen(this)"/>
+      <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop the store\'s item file here</strong>, or click to choose a file'}<br><span>Any item list: L-BOSS report export, Excel (.xlsx, old .xls), OpenDocument (.ods), CSV or text (any separator), fixed-width report, web-page or XML export, dBase (.dbf) or SIL file.</span></button>
+      <input type="file" id="wz-file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt,.prn,.dat,.xml,.htm,.html,.dbf,.sil,.sql" hidden onchange="wzFileChosen(this)"/>
       ${err}
       ${W.file ? `<div class="wz-card">✓ <strong>${escHtml(W.file.name)}</strong> · ${(W.file.size / 1024).toFixed(0)} KB · ${escHtml(W.file.kind)}${W.file.sheet ? `, sheet '${escHtml(W.file.sheet)}'` : ''} · ${W.file.rows.toLocaleString()} rows</div>` : ''}
       <p>No real file to hand? <button class="lv-btn lv-btn-sm" onclick="wzUseSample()">Try the sample catalog (made-up items)</button></p>
@@ -290,7 +341,7 @@ function renderCatalogWizard() {
     const items = det.data.filter(r => isCode(r[det.map.code])).length;
     const prev = buildCatalogRows(det, {}).rows.slice(0, 10);
     body = `<h3>2 · Check the columns</h3>
-      <p class="wz-lead">${det.hdr >= 0 ? `Headings found on row ${det.hdr + 1}.` : 'No heading row found: pick the columns by letter.'} ${det.repeats ? `${det.repeats} repeated heading rows` : ''}${det.repeats && det.empty ? ' and ' : ''}${det.empty ? `${det.empty} empty rows` : ''}${det.repeats || det.empty ? ' skipped.' : ''}</p>
+      <p class="wz-lead">${det.hdr >= 0 ? `Headings found on row ${det.hdr + 1}.` : 'No heading row found, so the columns were guessed from what the cells hold.'}${det.guessed && det.guessed.length ? ` Guessed: ${det.guessed.map(k => (CAT_FIELDS.find(f => f[0] === k) || [, k])[1]).join(', ')}. Check them against the preview below.` : ''} ${det.repeats ? `${det.repeats} repeated heading rows` : ''}${det.repeats && det.empty ? ' and ' : ''}${det.empty ? `${det.empty} empty rows` : ''}${det.repeats || det.empty ? ' skipped.' : ''}</p>
       ${det.shift ? `<div class="trainer-note"><span class="trainer-tag">Trainer</span><span>Price found in column ${colLetter(det.shift.col)} (headed "${escHtml(det.headers[det.shift.col])}"). This happens with L-BOSS report exports to Excel. <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="wzAcceptShift()">Use column ${colLetter(det.shift.col)} for price</button></span></div>` : ''}
       <table class="wz-table"><thead><tr><th scope="col">Trainer field</th><th scope="col">From file column</th><th scope="col">Status</th></tr></thead><tbody>
       ${CAT_FIELDS.map(([k, label]) => { const i = det.map[k]; const status = k === 'code' ? (i === undefined ? '⚠ Pick the column that holds the item codes' : `✓ ${items.toLocaleString()} codes`) : k === 'price' ? (i === undefined ? '⚠ Pick the price column' : det.shift ? '⚠ This column is empty: see the note above' : '✓') : k === 'sku' ? 'ⓘ not used by the trainer' : (i === undefined ? 'ⓘ not in file' : '✓');
@@ -367,7 +418,7 @@ function renderCatalogWizard() {
     body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
       <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>The items are in L-BOSS now. The registers sell them after <strong>Events/Tasks â†’ Deploy all changes</strong>. Until then a store item scanned at a lane is not found there, the same as a real item that was never sent.</span></div>
       ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
-      <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lboss'); lbossSub('tasks')">Open L-BOSS Tasks / Deploy</button><button class="lv-btn" onclick="W=null; switchView('lpos')">Open L-POS</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
+      <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lboss'); lbossSub('tasks')">Open L-BOSS Events/Tasks</button><button class="lv-btn" onclick="W=null; switchView('lpos')">Open L-POS</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
   }
   box.innerHTML = `<div class="wz-card-frame">
     <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="closeCatalogWizard()">◄ Back</button><span class="trainer-tag">Trainer</span><strong>Load a store catalog</strong></div>
@@ -476,14 +527,14 @@ function catalogSettingsHtml() {
     <div class="u-muted-sm">Lessons always use the demo store.</div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn lv-btn-sm lv-btn-danger" onclick="confirmRemoveCatalog()">Remove store catalog from this PC</button></div></fieldset>`;
 }
-window.setCatalogOn = function(on) { state.catalogOn = on; saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
+window.setCatalogOn = function(on) { state.catalogOn = on; emit('catalog_switched', { active: on ? 'store' : 'demo' }); saveState(); refreshCatalogUi(); showToast(on ? `Free practice now uses "${CAT.meta.name}".` : 'Free practice now uses the demo store.'); };
 window.confirmRemoveCatalog = function() {
   openModal('Remove the store catalog?', `<p class="u-mt0">Remove the store catalog from this PC? This cannot be undone. Your progress is kept.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="removeCatalog()">Remove</button></div>`);
 };
 window.removeCatalog = async function() {
   await deleteCatalog(); CAT = null; state.catalogRef = null;
   state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1);
-  closeModal(); saveState(); refreshCatalogUi(); showToast('Store catalog removed from this PC.');
+  emit('catalog_removed', {}); closeModal(); saveState(); refreshCatalogUi(); showToast('Store catalog removed from this PC.');
 };
 
 // ---------- Catalog chip (UX3): store bar + Trainer button ----------

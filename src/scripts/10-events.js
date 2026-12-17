@@ -10,6 +10,13 @@ function emit(type, data) {
   return e;
 }
 function onEvent(fn) { eventListeners.push(fn); }
+// Event names reserved for the Phase 3 import lessons (docs/item-import-ux-design.md §6). Not emitted yet:
+//   folder_opened {path} · import_file_dropped {file, folder} · file_opened {file, folder, ext} · file_saved {file, folder, valid}
+//   file_renamed {from, to, folder} · file_props_opened {file} · import_archive_cleared {file} · import_waiting {file, why}
+//   import_ok {file, added, updated, skipped} · import_unprocessed {file, reason, line} · import_reprocessed {file, ok}
+//   export_run {cmd, style, ok, reason} · lesson_answer {id, ok} · ticket_answer {ticket, choice}
+// In use: deploy_all {count, queued}, unprocessed_clicked, urgent_deleted, viewlog_tab {tab}, maint_tab {tab},
+//   tests_run {test, hits}, plu_posted, plu_not_found {code}, catalog_loaded, catalog_switched {active}, catalog_removed.
 
 // The register redraws after every change, so comparing before/after snapshots there
 // gives one place to notice sign on/off, locks, new or voided lines and pending quantities.
