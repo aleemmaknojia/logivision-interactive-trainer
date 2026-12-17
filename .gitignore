@@ -3,6 +3,7 @@
 *.pdb
 Thumbs.db
 desktop.ini
+~$*
 .vs/
 .vscode/
 
