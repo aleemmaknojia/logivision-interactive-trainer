@@ -13,7 +13,12 @@ function lessonMark(id) {
   return { sym: '○', cls: 'new', label: 'Not started' };
 }
 function nextLesson() { return ALL_LESSONS.find(l => !l.optional && !lessonDone(l.id)) || null; }
-function setResult(id, patch) { state.learning.results[id] = Object.assign({}, lessonResult(id), patch); }
+// Every change stamps the lesson (at); the first start also sets startedAt. The trainer's Class page uses them ("on it 14 min").
+function setResult(id, patch) {
+  const now = new Date().toISOString(), old = lessonResult(id), extra = { at: now };
+  if (patch.started && !old.startedAt) extra.startedAt = now;
+  state.learning.results[id] = Object.assign({}, old, patch, extra);
+}
 
 // ---------- Scenario presets: every lesson starts from a known store (plan §2.4) ----------
 function presetStore(opts) {
@@ -36,7 +41,7 @@ let idleTimer = null, checking = false;
 function startLesson(id, phase) {
   const lesson = lessonById(id); if (!lesson) return;
   if (L) exitLessonMode(true);
-  setResult(id, { started: true });
+  setResult(id, { started: true, openedAt: new Date().toISOString() });
   state.learning.current = { id, phase: phase || 'guided' };
   if (lesson.kind === 'tour') { saveState(); startGuidedTour(0); return; }
   L = { lesson, phase: lesson.kind === 'read' ? 'read' : lesson.kind === 'ticket' ? 'brief' : (phase === 'solo' ? 'solo' : 'guided'), done: [], idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
@@ -274,7 +279,7 @@ window.readPage = d => { if (!L) return; const n = L.lesson.pages.length; L.page
 window.answerQuiz = i => {
   if (!L) return;
   const q = L.lesson.quiz[L.quiz]; const opt = q.options[i];
-  L.answered = i; if (!opt.ok) L.quizMiss++;
+  L.answered = i; if (!opt.ok) { L.quizMiss++; setResult(L.lesson.id, { quizMisses: Math.max(L.quizMiss, lessonResult(L.lesson.id).done ? (lessonResult(L.lesson.id).quizMisses || 0) : 0) }); saveState(); }
   renderRail();
 };
 window.nextQuiz = () => {

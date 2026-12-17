@@ -36,6 +36,8 @@
     <!-- @include styles/15-catalog.css -->
 
     <!-- @include styles/16-dashboard.css -->
+
+    <!-- @include styles/17-trainer.css -->
   </style>
 </head>
 <body>
@@ -50,6 +52,7 @@
 
       <main class="content-scroll">
         <div class="view-container">
+          <div id="preview-bar" class="preview-bar hidden" role="status"></div>
           <div id="store-bar" class="store-bar hidden" role="region" aria-label="Trainer view of the store"></div>
 
           <!-- @include views/view-0-home.html -->
@@ -68,6 +71,7 @@
 
           <!-- @include views/view-catalog.html -->
           <!-- @include views/view-results.html -->
+          <!-- @include views/view-trainer.html -->
 
         </div>
       </main>
@@ -114,6 +118,7 @@
     <!-- @include scripts/18-results.js -->
     <!-- @include scripts/19-class.js -->
     <!-- @include scripts/21-dashboard.js -->
+    <!-- @include scripts/22-trainer.js -->
 
     <!-- @include scripts/20-startup.js -->
   </script>

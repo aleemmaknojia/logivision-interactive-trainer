@@ -6,7 +6,7 @@
 const CLASS_SESSION_KEY = 'lv_class_session';
 let CLS = null;            // { server, token, username, name, role: student | trainer | admin, mustChange }
 let clsSync = { status: 'idle', lastSent: '', timer: null };
-let clsLive = { accounts: null, now: null, error: '', timer: null };
+let clsLive = { accounts: null, now: null, counts: null, error: '', okAt: null, timer: null };
 let gate = { mode: 'signin', side: 'student', msg: {}, temp: '', reach: null };
 
 function saveClassSession() { try { if (CLS) sessionStorage.setItem(CLASS_SESSION_KEY, JSON.stringify(CLS)); else sessionStorage.removeItem(CLASS_SESSION_KEY); } catch (e) {} }
@@ -343,7 +343,8 @@ window.classSignOut = async function(force) {
   if (tc && !tc.classList.contains('hidden')) { if (typeof clearTourSpotlight === 'function') clearTourSpotlight(); try { tourIdx = -1; } catch (e) {} tc.classList.add('hidden'); }
   stashUnsent();
   clearCourseState(null, '', 'core'); state.learner = null; state.tourDone = true; applyStore(null);
-  CLS = null; saveClassSession(); clsSync = { status: 'idle', lastSent: '', timer: null }; stopLive();
+  CLS = null; saveClassSession(); clsSync = { status: 'idle', lastSent: '', timer: null }; stopLive(); clsLive = { accounts: null, now: null, counts: null, error: '', okAt: null, timer: null };
+  if (typeof closeStudentDrawer === 'function') closeStudentDrawer(true);
   closeModal(); _saveStateLocal(); applyRoleUi(); refreshClassChip();
   if (typeof renderCourseMap === 'function') renderCourseMap();
   if (typeof switchView === 'function') switchView('home');
@@ -355,46 +356,18 @@ function stopLive() { clearInterval(clsLive.timer); clsLive.timer = null; }
 async function loadLive() {
   if (!isTrainer()) return;
   const r = await classApi('accounts', 'GET');
-  if (r.ok) { clsLive.accounts = r.data.accounts; clsLive.now = r.data.now; clsLive.error = ''; }
-  else clsLive.error = r.status === 401 ? 'Your sign-in expired. Sign out, then sign in again.' : (r.data.error || 'Could not load the class.');
-  if (currentView === 'results') renderClassResults();
+  if (r.ok) { clsLive.accounts = r.data.accounts; clsLive.now = r.data.now; clsLive.counts = { students: r.data.students, online: r.data.studentsOnline }; clsLive.error = ''; clsLive.okAt = new Date(); }
+  else clsLive.error = r.status === 401 ? 'Your sign-in expired. Sign out, then sign in again.' : r.status === 0 ? 'offline' : (r.data.error || 'Could not load the class.');
+  if (typeof onLiveData === 'function') onLiveData();
 }
-function startLive() { if (clsLive.timer) return; loadLive(); clsLive.timer = setInterval(() => { if (currentView !== 'results') return stopLive(); loadLive(); }, 15000); }
+// Trainers and the admin: the class list refreshes every 15 s while they are signed in (the Class badge counts who is stuck).
+function startLive() { if (clsLive.timer) return; loadLive(); clsLive.timer = setInterval(() => { if (!isTrainer()) return stopLive(); loadLive(); }, 15000); }
 function ago(iso, nowIso) {
   if (!iso) return 'never';
   const s = Math.max(0, (new Date(nowIso || Date.now()) - new Date(iso)) / 1000);
   return s < 150 ? 'online' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(iso).toISOString().slice(0, 10);
 }
 function liveEntries() { return (clsLive.accounts || []).filter(a => a.role === 'student' && a.summary && a.summary.modules).map(a => ({ file: '(class)', r: Object.assign({}, a.summary, { learner: Object.assign({}, a.summary.learner || {}, { name: a.name }) }), ok: true })); }
-function liveSectionHtml() {
-  if (!isTrainer()) return '';
-  startLive();
-  const admin = CLS.role === 'admin', accts = clsLive.accounts, mods = COURSE.filter(m => (m.lessons || []).length);
-  const actions = a => a.username === CLS.username || a.role === 'admin' ? '' : `<button class="lv-btn lv-btn-sm" onclick="classReset('${escHtml(a.username)}')">Reset password</button> <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>`;
-  const status = a => a.mustChange ? (a.lastSeen ? 'must change password' : 'not signed in yet') : a.role === 'student' ? ago(a.lastSeen, clsLive.now) : '';
-  let head, rows;
-  if (admin) {
-    head = '<th>Account</th><th>Role</th><th>Status</th><th></th>';
-    rows = (accts || []).map(a => `<tr><td><strong>${escHtml(a.name)}</strong><div class="wz-tip">${escHtml(a.username)}</div></td><td>${a.role === 'admin' ? '🛡 Admin' : '🎓 Trainer'}</td><td><span class="cls-status">${escHtml(status(a))}</span></td><td style="white-space:nowrap;">${actions(a)}</td></tr>`).join('');
-  } else {
-    head = `<th>Account</th><th>Status</th><th>Done</th><th>★</th>${mods.map(m => `<th title="${escHtml(m.title)}">M${escHtml(m.num)}</th>`).join('')}<th>Needs a look</th><th></th>`;
-    rows = (accts || []).map(a => {
-      const s = a.summary, t = s && s.modules ? countFrom(s) : null, st = status(a);
-      const cells = a.role !== 'student' ? `<td colspan="${mods.length + 3}" class="wz-tip">Trainer</td>` : s && s.modules
-        ? `<td>${t.done} / ${t.lessons}</td><td>${t.stars}</td>${s.modules.map(m => { const d = m.lessons.filter(x => x.status === 'star' || x.status === 'help').length, n = m.lessons.length; return `<td class="cls-cell ${d === n && n ? 'full' : d ? 'part' : ''}">${d}/${n}</td>`; }).join('')}<td>${escHtml(s.modules.flatMap(m => m.lessons).filter(x => x.status === 'progress' || x.hints >= 3 || x.quizMisses >= 2).slice(0, 3).map(x => x.id).join(', '))}</td>`
-        : `<td colspan="${mods.length + 3}" class="wz-tip">No progress yet</td>`;
-      return `<tr><td>${a.role === 'student' ? '' : '🎓 '}<strong>${escHtml(a.name)}</strong><div class="wz-tip">${escHtml(a.username)}</div></td><td><span class="cls-status ${st === 'online' ? 'on' : ''}">${escHtml(st)}</span></td>${cells}<td style="white-space:nowrap;">${actions(a)}</td></tr>`;
-    }).join('');
-  }
-  const empty = admin ? (accts && !accts.some(a => a.role === 'trainer') ? '<p class="wz-tip">No trainer accounts yet. Click <strong>+ Add trainer</strong>, then send the trainer their login slip. Trainers add the students.</p>' : '')
-    : (accts && !accts.some(a => a.role === 'student') ? '<p class="wz-tip">No students yet. Click <strong>+ Add account</strong> for each student, then send them their login slip.</p>' : '');
-  return `<div class="cls-live"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><h3 style="margin:0;">${admin ? 'Trainer accounts' : 'Live class'} <span class="wz-tip">· refreshes every 15 s</span></h3>
-      <span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="openAddAccount()">${admin ? '+ Add trainer' : '+ Add account'}</button><button class="lv-btn lv-btn-sm" onclick="loadLive()">Refresh</button></span></div>
-    ${admin ? '<p class="wz-tip" style="margin:4px 0 8px;">The admin account is for setup: it creates trainer accounts. Trainers then add students and other trainers.</p>' : ''}
-    ${clsLive.error ? `<div class="wz-error" role="alert">${escHtml(clsLive.error)}</div>` : ''}
-    ${accts === null ? '<p class="wz-tip">Loading…</p>' : empty}
-    ${accts && accts.length ? `<div style="overflow-x:auto;"><table class="wz-table cls-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>` : ''}</div>`;
-}
 window.openAddAccount = function() {
   const admin = CLS.role === 'admin';
   openModal(admin ? 'Add a trainer' : 'Add an account', `<form onsubmit="event.preventDefault(); classAddAccount()" style="display:flex; flex-direction:column; gap:10px;">

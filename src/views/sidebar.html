@@ -7,7 +7,55 @@
     </div>
   </div>
 
-  <div class="nav-group">
+  <!-- Trainer menu (body[data-role="trainer"]): monitoring, not the student course -->
+  <nav class="nav-group nav-trainer" aria-label="Trainer">
+    <div class="nav-group-label">Class</div>
+    <button class="nav-item" data-view="tclass">
+      <span class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Class</span>
+      </span>
+      <span class="nav-badge nav-badge-alert hidden" id="nav-stuck-badge" aria-label="students stuck now"></span>
+    </button>
+    <button class="nav-item" data-view="tlessons">
+      <span class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Lessons</span>
+      </span>
+    </button>
+    <button class="nav-item" data-view="taccounts">
+      <span class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        <span>Accounts</span>
+      </span>
+    </button>
+    <div class="nav-group-label nav-sep">Course</div>
+    <button class="nav-item" data-view="tpreview">
+      <span class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Preview course</span>
+      </span>
+    </button>
+    <button class="nav-item" data-view="guide">
+      <span class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Guide &amp; Reference</span>
+      </span>
+    </button>
+  </nav>
+
+  <!-- Admin menu (body[data-role="admin"]): the setup account manages trainer accounts only -->
+  <nav class="nav-group nav-admin" aria-label="Admin">
+    <div class="nav-group-label">Setup</div>
+    <button class="nav-item" data-view="admin">
+      <span class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Trainer accounts</span>
+      </span>
+    </button>
+  </nav>
+
+  <div class="nav-group nav-student">
     <div class="nav-group-label">Learn</div>
     <button class="nav-item active" data-view="home">
       <span class="nav-item-left">
@@ -24,7 +72,7 @@
     </button>
   </div>
 
-  <div class="nav-group" id="nav-simulators">
+  <div class="nav-group nav-student" id="nav-simulators">
     <div class="nav-group-label">Practice: the store</div>
     <button class="nav-item" data-view="lpos">
       <span class="nav-item-left">
@@ -46,7 +94,7 @@
     </button>
   </div>
 
-  <div class="nav-group">
+  <div class="nav-group nav-student">
     <div class="nav-group-label">Side quest &amp; reference</div>
     <button class="nav-item" data-view="staging">
       <span class="nav-item-left">
@@ -63,7 +111,7 @@
   </div>
 
   <div class="sidebar-footer">
-    <div class="lab-toggles">
+    <div class="lab-toggles nav-student">
       <button class="status-toggle trainer-toggle" id="btn-trainer" onclick="openTrainerTools()" title="Trainer tools: network, licence and test faults">
         <span class="status-left"><span class="trainer-tag">Trainer</span><span id="txt-trainer">Store normal</span></span>
         <span style="font-size:10px; color:var(--muted);">Open</span>
@@ -73,7 +121,7 @@
     <div class="util-row">
       <button class="util-btn" id="btn-settings" onclick="openSettings()">Settings</button>
       <button class="util-btn" id="btn-about">About</button>
-      <button class="util-btn" id="btn-reset-sim" title="Reset store (keeps your progress)">Reset store</button>
+      <button class="util-btn nav-student" id="btn-reset-sim" title="Reset store (keeps your progress)">Reset store</button>
     </div>
     <button class="profile-card" id="btn-class" onclick="openClassMenu()" title="Your account: change password or sign out">Sign in</button>
     <div class="author-foot">Created by <strong>Aleem Maknojia</strong></div>

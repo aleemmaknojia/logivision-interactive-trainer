@@ -628,14 +628,16 @@ DELETE dbo.LvLessonResults WHERE Username = @u;", "@u", username, "@d", dataJson
             if (ep == "accounts" && method == "GET")
             {
                 List<object> list = new List<object>();
+                int students = 0, online = 0;
                 foreach (ClassAccount a in _store.All())
                 {
-                    if (me.role == "admin" && a.role == "student") continue;      // the admin sees trainers only
+                    if (a.role == "student") { students++; if (a.lastSeenUtc is DateTime && (DateTime.UtcNow - (DateTime)a.lastSeenUtc).TotalSeconds < 150) online++; }
+                    if (me.role == "admin" && a.role == "student") continue;      // the admin sees trainers only (and the counts)
                     if (me.role == "trainer" && a.role == "admin") continue;      // trainers never see the setup account
                     list.Add(AccountView(a));
                 }
                 Dictionary<string, object> r = new Dictionary<string, object>();
-                r["accounts"] = list; r["now"] = DateTime.UtcNow.ToString("o");
+                r["accounts"] = list; r["now"] = DateTime.UtcNow.ToString("o"); r["students"] = students; r["studentsOnline"] = online;
                 json = Ok(r); return;
             }
 

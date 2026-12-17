@@ -8,8 +8,32 @@ const VIEW_META = {
   tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
   staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
   guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
-  learn: ['Course', 'Modules, lessons and practice challenges']
+  learn: ['Course', 'Modules, lessons and practice challenges'],
+  tclass: ['Class', 'Who needs a look right now'],
+  tlessons: ['Lessons', 'Where the class struggles: plan what to re-teach'],
+  taccounts: ['Accounts', 'Add students and trainers, login slips, passwords'],
+  tpreview: ['Preview course', 'See what students see: lessons with the answer key, and the store'],
+  admin: ['Trainer accounts', 'Setup admin: create and manage trainer accounts']
 };
+
+// ---------- Who may open which page ----------
+// Students get the course. Trainers get the class (monitoring) and a preview of the course: the simulators open
+// only as a preview, with a bar saying nothing is saved. The setup admin gets trainer accounts only.
+const STAFF_VIEWS = ['tclass', 'tlessons', 'taccounts', 'tpreview', 'admin', 'results'];
+const PREVIEW_VIEWS = ['lpos', 'lboss', 'tools', 'staging', 'catalog'];
+function signedRole() { return typeof CLS !== 'undefined' && CLS && !CLS.mustChange ? CLS.role : ''; }
+function allowedView(v) {
+  const role = signedRole();
+  if (role === 'admin') return 'admin';
+  if (role === 'trainer') {
+    if (v === 'home') return 'tclass';
+    if (v === 'learn') return 'tpreview';
+    return v === 'admin' ? 'tclass' : v;
+  }
+  if (role === 'student' && (STAFF_VIEWS.includes(v) || v === 'catalog')) return 'home';
+  return v;
+}
+function isPreviewing() { return signedRole() === 'trainer' && PREVIEW_VIEWS.includes(currentView); }
 
 document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
   switchView(btn.dataset.view);
@@ -19,8 +43,10 @@ document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('cl
 let currentView = 'home';
 function switchView(v) {
   if (v === 'missions') v = 'learn';
+  v = allowedView(v);
   currentView = v;
-  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  const navAs = isPreviewing() ? 'tpreview' : v === 'results' && signedRole() === 'trainer' ? 'taccounts' : v;
+  document.querySelectorAll('[data-view]').forEach(b => { const on = b.dataset.view === navAs; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + v));
   const meta = VIEW_META[v] || ['LogiVision Studio', ''];
   document.getElementById('page-title').textContent = meta[0];
@@ -31,6 +57,7 @@ function switchView(v) {
   if (v === 'staging') renderStagingChecklist();
   if (v === 'guide') renderGuide();
   if (v === 'learn') { evaluateMissions(); renderCourseMap(); }
+  if (typeof renderTrainerView === 'function') renderTrainerView(v);
   if (typeof emit === 'function') emit('view', { name: v });
   if (typeof renderStoreBar === 'function') renderStoreBar();
 }
@@ -94,6 +121,7 @@ window.toggleNetwork = function() {
 function applyTheme() { document.body.classList.toggle('light-theme', !!(state.learner && state.learner.theme === 'light')); }
 window.openSettings = function() {
   const l = state.learner || {};
+  if (signedRole() === 'trainer' || signedRole() === 'admin') return openStaffSettings();
   const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}: ${p.t1.name} ${(p.t1.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%${p.t2.rate ? ` + ${p.t2.name} ${(p.t2.rate * 100).toFixed(3).replace(/\.?0+$/, '')}%` : ''}</option>`).join('');
   openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
     <label class="field-label">Your name (for the supervisor report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
@@ -112,6 +140,20 @@ window.openSettings = function() {
       <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm trainer-only" onclick="closeModal(); openClassResults()">Instructor: class results</button>
     </div>
   </div>`);
+};
+// Trainers and the admin: display only (the store province matters only in the preview store).
+function openStaffSettings() {
+  const l = state.learner || {}, trainer = signedRole() === 'trainer';
+  const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}</option>`).join('');
+  openModal('Settings', `<div style="display:flex; flex-direction:column; gap:12px;">
+    <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
+    ${trainer ? `<label class="field-label">Store province in the preview store (Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>` : ''}
+    <div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveStaffSettings()">Save</button></div></div>`);
+}
+window.saveStaffSettings = function() {
+  state.learner = Object.assign({}, state.learner || {}, { theme: document.getElementById('set-theme').value });
+  const p = document.getElementById('set-prov'); if (p) state.taxProvince = p.value;
+  closeModal(); applyTheme(); saveState(); renderLposAll(); showToast('Settings saved.');
 };
 window.saveSettings = function() {
   state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), theme: document.getElementById('set-theme').value });

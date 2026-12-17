@@ -20,7 +20,7 @@ function buildResults() {
     const lessons = m.lessons.filter(x => !x.optional).map(x => {
       const r = lessonResult(x.id);
       return { id: x.id, title: x.title, kind: x.kind === 'ticket' ? 'ticket' : 'lesson', status: lessonStatus(x.id),
-        doneAt: r.doneAt || '', attempts: r.attempts || 0, hints: r.hints || 0, quizMisses: r.quizMisses || 0 };
+        doneAt: r.doneAt || '', attempts: r.attempts || 0, hints: r.hints || 0, quizMisses: r.quizMisses || 0, startedAt: r.startedAt || '', updatedAt: r.at || '' };
     });
     return { id: m.id, num: m.num, title: m.title, lessons };
   });
@@ -33,6 +33,9 @@ function buildResults() {
       challenges: (typeof MISSIONS !== 'undefined' ? MISSIONS.length : 0), challengesDone: Object.keys(state.missionsDone || {}).filter(k => state.missionsDone[k]).length },
     modules
   };
+  // The lesson open right now (for the trainer's "Stuck now"); not part of the results file.
+  const cur = state.learning.current, cr = cur ? lessonResult(cur.id) : null;
+  if (cur && cr && !cr.done) body.current = { id: cur.id, since: cr.openedAt || cr.startedAt || '' };
   body.check = resultsCheck(body);
   return body;
 }
@@ -96,7 +99,9 @@ window.saveCertificateHtml = function() { if (certHtml) saveTextFile(`certificat
 
 // ---------- Instructor: class results (files opened here stay in memory only) ----------
 let CLASS = [];   // [{ file, r, ok }]
-window.openClassResults = function() { switchView('results'); renderClassResults(); };
+// Trainers land on the Class page, the admin on Trainer accounts. The results-file page (below) is reached from Accounts.
+window.openClassResults = function() { const r = signedRole(); switchView(r === 'admin' ? 'admin' : r === 'trainer' ? 'tclass' : 'results'); };
+window.openResultsFiles = function() { switchView('results'); renderClassResults(); };
 window.classPick = () => document.getElementById('cls-file').click();
 window.classFiles = async function(list) {
   const bad = [];
@@ -145,19 +150,13 @@ function renderClassResults() {
   const stuck = c => { const all = c.r.modules.flatMap(m => m.lessons).filter(x => x.status === 'progress' || x.hints >= 3 || x.quizMisses >= 2); return all.slice(0, 3).map(x => x.id).join(', '); };
   const rows = CLASS.map((c, i) => `<tr><td><button class="lv-btn lv-btn-sm" onclick="classDetail(${i})">${escHtml(c.r.learner.name || c.file)}</button>${c.ok ? '' : ' <span class="cls-warn" title="The file was changed after it was saved">⚠ changed</span>'}</td>
     <td>${countFrom(c.r).done} / ${countFrom(c.r).lessons}</td><td>${countFrom(c.r).stars}</td>${c.r.modules.map(cell).join('')}<td>${escHtml(stuck(c))}</td><td>${escHtml(c.r.learner.lastVisit || '')}</td></tr>`).join('');
-  if (typeof CLS !== 'undefined' && CLS && CLS.role === 'admin') {   // the setup admin only manages trainer accounts
-    box.innerHTML = `<div class="wz-card-frame" style="max-width:none;"><div class="wz-head"><span class="trainer-tag">Admin</span><strong>Trainer accounts</strong></div><div class="wz-body">${liveSectionHtml()}</div></div>`;
-    return;
-  }
   box.innerHTML = `<div class="wz-card-frame" style="max-width:none;">
-    <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="switchView('learn')">◄ Back</button><span class="trainer-tag">Instructor</span><strong>Class results</strong></div>
+    <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="switchView('taccounts')">◄ Accounts</button><span class="trainer-tag">Trainer</span><strong>Results files</strong></div>
     <div class="wz-body">
-      ${typeof liveSectionHtml === 'function' ? liveSectionHtml() : ''}
-      <h3 style="margin:14px 0 4px;">Results files</h3>
       <p class="wz-lead" style="margin-top:0;">Trainees who work without an account can save a results file from the Course page (<strong>Save my results</strong>) and send it to you. Open all of them here to see them side by side.</p><p class="hidden">Each trainee saves a results file from the Course page (<strong>Save my results</strong>) and sends it to you. Open all of them here to see the class side by side.</p>
       <div class="wz-drop" ondragover="event.preventDefault()" ondrop="classDrop(event)" onclick="classPick()" role="button" tabindex="0">Drop results files here, or <u>choose files</u> (you can pick several)</div>
       <input id="cls-file" type="file" accept=".json,application/json" multiple class="hidden" onchange="classFiles(this.files); this.value=''"/>
-      <div class="wz-row" style="margin:10px 0;"><button class="lv-btn lv-btn-sm" onclick="classAddMine()">Add this PC's progress</button>${CLASS.length || (typeof liveEntries === 'function' && liveEntries().length) ? `<button class="lv-btn lv-btn-sm" onclick="classSaveCsv()">Save class summary (.csv)</button><button class="lv-btn lv-btn-sm" onclick="classClear()">Clear list</button>` : ''}</div>
+      <div class="wz-row" style="margin:10px 0;">${CLASS.length || (typeof liveEntries === 'function' && liveEntries().length) ? `<button class="lv-btn lv-btn-sm" onclick="classSaveCsv()">Save class summary (.csv)</button><button class="lv-btn lv-btn-sm" onclick="classClear()">Clear list</button>` : ''}</div>
       ${CLASS.length ? `<div style="overflow-x:auto;"><table class="wz-table cls-table"><thead><tr><th>Trainee</th><th>Done</th><th>★</th>${mods.map(m => `<th title="${escHtml(m.title)}">M${escHtml(m.num)}</th>`).join('')}<th>Needs a look</th><th>Last visit</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="wz-tip">★ = done without help. "Needs a look" lists lessons still in progress, or with 3+ hints or 2+ quiz misses. Click a name for every lesson.</p>` : '<p class="wz-tip">No files opened yet.</p>'}
       <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Privacy</span><span>Files opened here stay on this PC and are forgotten when you close the app. Nothing is uploaded. A results file can be edited by hand; "⚠ changed" means it no longer matches its check value.</span></div>

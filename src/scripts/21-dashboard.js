@@ -7,17 +7,19 @@ function firstName() {
 }
 function refreshGreeting() {
   const g = document.getElementById('page-greeting'); if (!g) return;
-  g.textContent = currentView === 'home' ? `Hi ${firstName() || 'there'},` : '';
+  g.textContent = currentView === 'home' || currentView === 'tclass' || currentView === 'admin' ? `Hi ${firstName() || 'there'},` : '';
 }
 
 // ---------- Search: lessons, practice challenges and pages ----------
 const searchUi = { items: [], idx: -1 };
 function searchIndex() {
-  const out = [];
-  ALL_LESSONS.forEach(l => out.push({ kind: 'Lesson', label: `${l.id} ${l.title}`, sub: `Module ${l.module.num}: ${l.module.title}`, go: () => startLesson(l.id) }));
-  MISSIONS.forEach(m => out.push({ kind: 'Challenge', label: m.title.replace(/^\d+\.\s*/, ''), sub: 'Practice challenge', go: () => jumpToMissionTarget(m.go[0], m.go[1]) }));
+  const out = [], role = signedRole(), staff = role === 'trainer' || role === 'admin';
+  if (role === 'admin') return [{ kind: 'Page', label: VIEW_META.admin[0], sub: VIEW_META.admin[1], go: () => switchView('admin') }];
+  // Trainers: a lesson opens its answer key in Preview course; challenges belong to the student course.
+  ALL_LESSONS.forEach(l => out.push({ kind: 'Lesson', label: `${l.id} ${l.title}`, sub: `Module ${l.module.num}: ${l.module.title}`, go: () => staff ? previewLesson(l.id) : startLesson(l.id) }));
+  if (!staff) MISSIONS.forEach(m => out.push({ kind: 'Challenge', label: m.title.replace(/^\d+\.\s*/, ''), sub: 'Practice challenge', go: () => jumpToMissionTarget(m.go[0], m.go[1]) }));
   Object.keys(VIEW_META).forEach(v => {
-    if ((v === 'results' || v === 'catalog') && document.body.dataset.role === 'student') return;
+    if (allowedView(v) !== v || (staff && PREVIEW_VIEWS.includes(v)) || (staff && v === 'results')) return;
     out.push({ kind: 'Page', label: v === 'home' ? 'Home' : VIEW_META[v][0], sub: VIEW_META[v][1], go: () => switchView(v) });
   });
   return out;
