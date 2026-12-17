@@ -10,6 +10,7 @@
 const M1_KEYS = ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery',
   'Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu'];
 const M2_KEYS = [...M1_KEYS, 'Hold & Recall', 'Refund', 'Price Modify', 'Training', 'Pickup', 'Loan', 'Rcpt Copy', 'No Sale', 'Error Correc'];
+const M4_KEYS = [...M2_KEYS, 'Option Menu', 'Price Check', 'Cash', 'MC Visa'];
 const isKey = (e, label) => e.type === 'key' && e.label === label;
 const lineOf = (e, test) => e.type === 'line_added' && test(e.line, e);
 
@@ -404,7 +405,78 @@ const COURSE = [
       }
     ]
   },
-  { id: 'M4', num: 4, title: 'End of day', blurb: 'Cashier reports, pick-up and media declaration, L-BOSS reports.', soon: 'Phase 3', missions: [] },
+  {
+    id: 'M4', num: 4, title: 'End of day', blurb: 'The cashier report on the lane, the drawer count in L-BOSS (pick-up / media declaration), the back-office reports, and ticket T6.', missions: [],
+    lessons: [
+      {
+        id: '4.1', title: 'The cashier report on the lane', minutes: 6, kind: 'sim', views: ['lpos'], keys: M4_KEYS,
+        why: 'At the end of a shift the cashier prints their report on the lane: sales, each payment type and the cash the drawer should hold (PG §16.1). The manuals call it a cashier report, not an "X read".',
+        setup: () => { presetStore({ signedIn: true }); state.drawerTotals = { Cash: DRAWER_FLOAT, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; saveState(); renderLposAll(); },
+        steps: [
+          { text: 'First a sale to report on: ring PLU <strong>1</strong>, then <strong>[Sub Total]</strong> and <strong>[Cash]</strong> with nothing typed.', target: 'key:PLU', allow: ['Sub Total', 'Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && !e.training, show: ['key:1', 'key:PLU', 'key:Sub Total', 'key:Cash'] },
+          { text: 'Press <strong>[Option Menu]</strong>.', target: 'key:Option Menu', on: e => e.type === 'key' && e.label === 'Option Menu' },
+          { text: 'Choose <strong>Reports</strong>, then <strong>Cashier report: current cashier, today</strong>.', target: '#rep-cashier', on: e => e.type === 'lane_report' && e.kind === 'cashier', hint: 'Reports opens a short list; the cashier report is the first line.', tick: 'Read it: the sale, the cash it brought in, and the cash the drawer should hold. Close it when you are done.' },
+          { text: 'The shortcut: close the report, then press <kbd>Alt</kbd>+<kbd>F2</kbd> on your keyboard.', target: '#lesson-screen-lpos', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.via === 'keyboard', hint: 'Hold Alt and press F2 while L-POS is on screen. <kbd>Ctrl</kbd>+<kbd>F5</kbd> opens the Reports list.', tick: 'Same report, two keys.' }
+        ],
+        solo: { goal: 'Ring one sale paid by MC/Visa, then print the terminal report for Lane 001.', setup: () => presetStore({ signedIn: true }),
+          steps: [ { text: 'A sale paid by MC/Visa', on: e => e.type === 'sale_complete' && (e.methods || []).includes('MC/VISA') }, { text: 'Terminal report printed', on: e => e.type === 'lane_report' && e.kind === 'terminal' } ] },
+        quiz: [ { q: 'The report shows $2.99 in cash sales, but "cash expected in drawer" says $202.99. Why?', options: [
+          { t: 'The drawer started with a $200.00 float.', ok: true, why: 'Right. The float is the change the drawer starts with; it stays in the drawer and is not a sale.' },
+          { t: 'The report counted the sale twice.', ok: false, why: 'One sale, counted once. The extra $200 was already in the drawer.' },
+          { t: 'Tax is added to the drawer separately.', ok: false, why: 'Tax is part of the sale total, not a separate $200.' } ] } ],
+        debrief: { did: ['Printed the cashier report from the Option Menu and with Alt-F2.'], matters: 'The cashier report is what the cashier counts the drawer against before handing it in.', mistake: 'Calling it an "X read" with a LogiVision store: the manuals and the staff say cashier report.', real: 'The cashier and terminal reports read the lane\'s own journal, so they work when the network is down. The floating-cashier report needs L-BOSS.' }
+      },
+      {
+        id: '4.2', title: 'Pick-up and the drawer count', minutes: 9, kind: 'sim', views: ['lpos', 'lboss'], keys: M4_KEYS,
+        why: 'Extra cash goes to the office as a pick-up during the day. At close, the cashier counts the drawer and the office enters the count in L-BOSS: Entry → Pick-up / Media Declaration (DG §5.3). L-BOSS shows over or short.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.drawerTotals = { Cash: 412.35, Check: 0, 'MC/Visa': 58.20, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = null; state.declarations = []; currentEntryTab = 'inv'; saveState(); renderLposAll(); renderStoreBar(); },
+        steps: [
+          { text: 'The drawer is full. On L-POS, pick up <strong>$300</strong> cash: type <kbd>300</kbd>, open <strong>[Tender Menu]</strong>, press <strong>[Pickup]</strong>, then <strong>[Cash]</strong>, then <strong>[Pickup]</strong> again.', target: 'key:Pickup', allow: ['Tender Menu', 'Cash'], on: e => e.type === 'drawer_op' && e.kind === 'pickup', show: ['key:3', 'key:0', 'key:0', 'key:Tender Menu', 'key:Pickup'], hint: 'Amount first, then the key, as in lesson 2.5.', tick: '$300 cash went to the office. The drawer should now hold $112.35.' },
+          { text: 'L-BOSS only knows the drawer totals polling has collected. In L-BOSS open <strong>File: View Polling Status</strong> and click <strong>Communicate Now</strong>.', target: '#lb-polling-menu', on: e => e.type === 'drawer_collected', show: ['#lb-polling-menu', '#lb-comm-now'], tick: 'Drawer totals collected from Lane 001.' },
+          { text: 'Open <strong>Entry</strong>, then the <strong>Pick-up / Media Declaration</strong> tab.', target: '[data-lboss="entry"]', on: e => e.type === 'entry_tab' && e.tab === 'decl', show: ['[data-lboss="entry"]', '#lb-entry-decl'] },
+          { text: 'The cashier counted <strong>$112.35</strong> in cash. Type it in the Cash <strong>Counted</strong> box and click <strong>Post Declaration</strong>.', target: '#decl-Cash', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 112.35) < 0.005, show: ['fill:#decl-Cash=112.35', '#lb-decl-post'], hint: 'Leave MC/Visa empty: it matches the lane.', tick: 'Balanced: the count matches the lane.' }
+        ],
+        solo: { goal: 'A new count: the cashier counted $102.35 cash. Collect the latest drawer totals, post the declaration, and read the over/short.', setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.drawerTotals = { Cash: 112.35, Check: 0, 'MC/Visa': 58.20, Debit: 0, Pickups: 300, Loans: 0 }; state.bossDrawer = null; state.declarations = []; saveState(); renderLposAll(); },
+          steps: [ { text: 'Drawer totals collected (Communicate Now)', on: e => e.type === 'drawer_collected' }, { text: 'Declaration posted with $102.35 cash', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 102.35) < 0.005 } ] },
+        quiz: [ { q: 'L-BOSS shows (Short $10.00). What do you check first?', options: [
+          { t: 'Whether a pick-up, paid-out or loan happened that was not rung, then recount the drawer.', ok: true, why: 'Right. Most "shorts" are cash that left the drawer without a key press, or a miscount.' },
+          { t: 'Re-post the declaration with $112.35 so it balances.', ok: false, why: 'That hides the problem. The declaration must be what was really counted.' },
+          { t: 'Deploy all changes to the lane.', ok: false, why: 'Deploy sends items and settings to the lane. It does not change the drawer.' } ] } ],
+        debrief: { did: ['Did a cash pick-up, collected the drawer totals in L-BOSS, and posted a media declaration.'], matters: 'Pick-ups keep less cash at the lane; the declaration proves the drawer at close.', mistake: 'Posting the declaration before polling collected the latest totals: L-BOSS then compares against old figures.', real: 'In the real L-BOSS the exact screen and fields depend on the store setup; the steps match DG §5.3.' }
+      },
+      {
+        id: '4.3', title: 'End-of-day reports in L-BOSS', minutes: 6, kind: 'sim', views: ['lpos', 'lboss'], keys: M4_KEYS,
+        why: 'The office reads the day in L-BOSS Reports: sales, tax, each payment type and the declarations (DG §5.2). L-BOSS only reports what polling has collected.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); saveState(); renderStoreBar(); },
+        steps: [
+          { text: 'Ring a sale on L-POS: PLU <strong>10</strong>, <strong>[Sub Total]</strong>, <strong>[Cash]</strong>.', target: 'key:PLU', allow: ['Sub Total', 'Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && !e.training && (e.plus || []).includes('10'), show: ['key:1', 'key:0', 'key:PLU', 'key:Sub Total', 'key:Cash'] },
+          { text: 'In L-BOSS open <strong>Report &amp; SQL Editor</strong>. Find Total Financial Sales and the <strong>Media &amp; Declarations</strong> box.', target: '[data-lboss="report"]', on: e => e.type === 'lboss_screen' && e.sub === 'report', tick: 'Your film sale is in the totals and under CASH.' },
+          { text: 'See which items sold: choose <strong>RPT_ITM_S</strong> in the list and click <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'RPT_ITM_S', show: ['fill:#sql-preset=SELECT F01, F02, F64, F65 FROM RPT_ITM_S', '[onclick="runSqlTest()"]'], tick: 'Item movement: quantity (F64) and dollars (F65) per item.' }
+        ],
+        quiz: [ { q: 'The lane\'s cashier report says $54.20 in sales, but the L-BOSS report says $41.10. What is the likely cause?', options: [
+          { t: 'Some sales are still in the register Outbox: polling has not collected them yet.', ok: true, why: 'Right, as in ticket T1. Check View Log → Status and the link to the lane, then Communicate Now.' },
+          { t: 'L-BOSS rounds sales down.', ok: false, why: 'Reports do not round away whole sales.' },
+          { t: 'The cashier report includes tax and L-BOSS does not.', ok: false, why: 'Both show sales including tax; tax is listed separately.' } ] } ],
+        debrief: { did: ['Read the end-of-day figures in L-BOSS and ran the item-movement query.'], matters: 'Lane report and office report should agree once polling has collected everything.', mistake: 'Editing a default report: copy it with right-click → New first.' }
+      },
+      {
+        id: 'T6', title: 'Lane restarted, prices are old', minutes: 7, kind: 'ticket', views: ['lboss', 'lpos'],
+        ticket: { from: 'Store manager, by phone', priority: 'High', text: 'Our Lane 1 PC was restarted after a power cut this morning. Since then the cream corn rings $1.29 but the office changed it to $0.99.' },
+        why: 'The office sent the change and the lane is reachable, but the lane still has the old price. Find where the change is waiting.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['5'] }); const p = state.lbossDb.plus.find(x => x.plu === '5'); p.price = 0.99; state.lane.posRunning = false; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+        solo: { goal: 'Get the $0.99 price for PLU 5 onto Lane 1.', steps: [
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look under 001 001 Terminal 1.' },
+          { text: 'Get the lane to read its Inbox', on: e => e.type === 'pos_running' && e.on, hint: 'Files in the register Inbox are read when the L-POS program starts. Look at the L-POS screen.' },
+          { text: 'Prove it: Price Check PLU 5 on the lane shows $0.99', on: e => e.type === 'price_check' && e.plu === '5' && Math.abs((findPlu('5') || {}).price - 0.99) < 0.001, hint: 'On L-POS: type <kbd>5</kbd>, press <kbd>Price Check</kbd>.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'After the restart nobody started L-POS, so the change sat in the register Inbox.', ok: true, why: 'Right. The PC was on and reachable, so L-BOSS delivered the file, but only the running L-POS program reads its Inbox.' },
+          { t: 'The change was stuck in the L-BOSS Local Outbox.', ok: false, why: 'That is T5: the lane was unreachable. Here the file reached the lane\'s Inbox.' },
+          { t: 'The price was never posted in L-BOSS.', ok: false, why: 'L-BOSS had $0.99 and sent it. The lane had the file but had not read it.' } ] } ],
+        debrief: { did: ['Found the change in the register Inbox and started L-POS so it read it.'], matters: 'Three places a change can wait: posted but not sent (T3), Local Outbox (T5), register Inbox (T6).', mistake: 'Re-sending the change: it is already on the lane, waiting to be read.', real: 'Make sure L-POS starts with Windows on lane PCs, so a power cut does not leave it closed.' }
+      }
+    ]
+  },
   { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },
   { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },
   { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },

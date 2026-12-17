@@ -139,15 +139,22 @@ function advanceStep() {
 function phaseDone() {
   clearLessonSpotlight(); clearTimeout(idleTimer); spotKey = null;
   const id = L.lesson.id;
-  if (L.phase === 'guided') {
+  if (L.phase === 'guided' && !L.lesson.solo) setResult(id, { guided: true });   // no "try it yourself" part: straight to the check or the debrief
+  if (L.phase === 'guided' && L.lesson.solo) {
     setResult(id, { guided: true });
     L.phase = 'between';
     state.learning.current = { id, phase: 'solo' };
   } else {
     const prevHelp = !!lessonResult(id).help;
-    setResult(id, { solo: true, done: true, doneAt: new Date().toISOString().slice(0, 10), help: prevHelp || L.help, attempts: (lessonResult(id).attempts || 0) + 1 });
-    L.phase = 'debrief';
-    state.learning.current = null;
+    if (L.lesson.quiz && L.lesson.quiz.length) {
+      // A practice lesson with a quick check: the check comes after the solo part, and the lesson is done after it.
+      setResult(id, { solo: true, help: prevHelp || L.help, attempts: (lessonResult(id).attempts || 0) + 1 });
+      L.phase = 'quiz'; L.quiz = 0; L.answered = null; L.quizMiss = 0;
+    } else {
+      setResult(id, { solo: true, done: true, doneAt: new Date().toISOString().slice(0, 10), help: prevHelp || L.help, attempts: (lessonResult(id).attempts || 0) + 1 });
+      L.phase = 'debrief';
+      state.learning.current = null;
+    }
   }
   focusCaptions = false; renderPosButtons();
   saveState(); renderRail();
@@ -286,8 +293,9 @@ window.nextQuiz = () => {
   if (!L) return;
   L.quiz++; L.answered = null;
   if (L.quiz >= L.lesson.quiz.length) {
-    const tk = L.lesson.kind === 'ticket';
-    setResult(L.lesson.id, { done: true, quizMisses: L.quizMiss, help: L.quizMiss > 0 || (tk && L.help), attempts: tk ? (lessonResult(L.lesson.id).attempts || 0) + 1 : undefined, doneAt: new Date().toISOString().slice(0, 10) });
+    const tk = L.lesson.kind === 'ticket', sim = L.lesson.kind === 'sim', patch = { done: true, quizMisses: L.quizMiss, help: L.quizMiss > 0 || (tk && L.help) || (sim && !!lessonResult(L.lesson.id).help), doneAt: new Date().toISOString().slice(0, 10) };
+    if (tk) patch.attempts = (lessonResult(L.lesson.id).attempts || 0) + 1;
+    setResult(L.lesson.id, patch);
     state.learning.current = null; L.phase = 'debrief'; saveState();
   }
   renderRail();

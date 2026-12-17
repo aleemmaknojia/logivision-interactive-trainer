@@ -81,6 +81,7 @@ function createInitialState() {
     localOutbox: [],                            // L-BOSS Local Outbox: packages for a lane it cannot reach (PG §13.1.1)
     lane: { posRunning: true, inbox: [] },      // Lane 001: register Inbox fills while the L-POS program is not running
     laneJournal: [],                            // the lane's own journal; ejLog is the copy L-BOSS collected
+    bossDrawer: null, declarations: [],         // end of day: drawer totals L-BOSS collected by polling, and posted media declarations
     scannerRules: [
       { raw: 'A06489057600', keyLen: 0, pluStart: 0, pluLen: 0, priceLen: 0, type: 'UPCA' },
       { raw: '20549000399', keyLen: 1, pluStart: 1, pluLen: 6, priceLen: 4, type: 'UPC2' }
@@ -133,6 +134,8 @@ function migrateState(s) {
   if (!s.lane || !Array.isArray(s.lane.inbox)) s.lane = { posRunning: true, inbox: [] };
   if (!Array.isArray(s.laneJournal)) s.laneJournal = JSON.parse(JSON.stringify(s.ejLog || []));
   if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
+  if (s.bossDrawer === undefined) s.bossDrawer = null;
+  if (!Array.isArray(s.declarations)) s.declarations = [];
   return s;
 }
 

@@ -27,7 +27,7 @@ const LPOS_TOP_MAIN = [
   { l: 'Grocery', c: 'c-yellow span-2', act: () => ringSubDept('Grocery', false, true) },
   { l: 'Grocery Taxable', c: 'c-orange span-2', act: () => ringSubDept('Grocery Taxable', true, false, true) },
   { l: 'Price Modify', c: 'c-blue', act: () => { pos.mode = 'price_modify_scan'; renderLposAll(); } },
-  { l: 'Option Menu', c: 'c-blue', act: () => posAlert('Option Menu', 'Management options: Reports, Cleanup, Price Verify, or Training.') }
+  { l: 'Option Menu', c: 'c-blue', act: () => openOptionMenu() }
 ];
 const LPOS_BOT_MAIN = [
   { l: 'Clear', c: 'c-red', act: pressClear }, { l: '@/for', c: 'c-silver', act: pressAtFor }, { l: 'Cshr ID #', c: 'c-silver', act: pressCashierId },
@@ -498,6 +498,7 @@ function runPollingCycle(isManual) {
   if (state.networkDown) { if (isManual) posAlert('Polling Error', 'Cannot reach \\\\Pos01\\C\\Outbox\\ while network is DOWN.'); return; }
   if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Restart Polling first.'); return; }
   if (!isManual && Date.now() < autoPollHoldUntil) return;
+  collectDrawerTotals();
   const delivered = flushLocalOutbox();
   if (delivered) { saveState(); refreshStoreViews(); showToast(`Local Outbox: ${delivered} file(s) delivered to Lane 001`); }
   if (state.demoMode && state.demoSalesTotal >= 100) { if (isManual) posAlert('Demo Limit', 'Run Report_Blank.sql first!'); return; }
@@ -681,6 +682,8 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '`') { e.preventDefault(); emit('key', { label: 'Sub Total', via: 'keyboard' }); pressSubtotal(); }
   else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cshr ID #', via: 'keyboard' }); pressCashierId(); }
   else if (e.key === 'F1') { e.preventDefault(); emit('key', { label: 'Cash', via: 'keyboard' }); tenderPayment('Cash'); }
+  else if (e.key === 'F2' && e.altKey) { e.preventDefault(); laneReport('cashier', 'keyboard'); }
+  else if (e.key === 'F5' && e.ctrlKey) { e.preventDefault(); openLaneReports('keyboard'); }
   else if (e.key === 'F2') { e.preventDefault(); emit('key', { label: 'Hold & Recall', via: 'keyboard' }); pressHoldRecall(); }
   else if ((e.key === 't' || e.key === 'T') && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Training', via: 'keyboard' }); toggleTrainingMode(); }
   else if (e.key === 'F8' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cancel Sale', via: 'keyboard' }); cancelEntireSale(); }
@@ -688,3 +691,64 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'F10') { e.preventDefault(); emit('key', { label: '@/for', via: 'keyboard' }); pressAtFor(); }
   else if (e.key === 'F11') { e.preventDefault(); emit('key', { label: 'Rcpt Copy', via: 'keyboard' }); reprintReceipt(); }
 });
+
+// ================== END OF DAY ON THE LANE ==================
+// PG §16.1: Ctrl-F5 opens Reports; Alt-F2 prints the current cashier's report for today. The manuals do not use
+// "X read / Z read", so neither does the trainer. Lane reports come from the lane's own journal, so they work
+// offline; the floating-cashier report needs L-BOSS (PG "How Polling Works").
+const DRAWER_FLOAT = 200;
+window.openOptionMenu = function() {
+  if (!requireCashier()) return;
+  openModal('Option Menu', `<div style="display:flex; flex-direction:column; gap:8px;">
+    <button class="lv-btn" onclick="openLaneReports('menu')" style="justify-content:flex-start;">Reports <span class="tv-user" style="margin-left:auto;">Ctrl-F5</span></button>
+    <button class="lv-btn" onclick="closeModal(); toggleTrainingMode()" style="justify-content:flex-start;">Training mode on / off <span class="tv-user" style="margin-left:auto;">Ctrl-T</span></button>
+    <button class="lv-btn" onclick="posAlert('Price Verify', 'Use [Price Check]: type the PLU, then press the key.')" style="justify-content:flex-start;">Price Verify</button>
+    <button class="lv-btn" onclick="posAlert('Cleanup', 'Cleanup is a store-manager task on the real lane; it is not part of this trainer.')" style="justify-content:flex-start;">Cleanup</button>
+    <div style="text-align:right;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">Close</button></div></div>`);
+};
+window.openLaneReports = function(via) {
+  if (!state.lane.posRunning) return;
+  if (!requireCashier()) return;
+  emit('lane_reports_menu', { via: via || 'menu' });
+  openModal('Reports (Ctrl-F5)', `<div style="display:flex; flex-direction:column; gap:8px;">
+    <button class="lv-btn" id="rep-cashier" onclick="laneReport('cashier', 'menu')" style="justify-content:flex-start;">Cashier report: current cashier, today <span class="tv-user" style="margin-left:auto;">Alt-F2</span></button>
+    <button class="lv-btn" id="rep-terminal" onclick="laneReport('terminal', 'menu')" style="justify-content:flex-start;">Terminal report: Lane 001, today</button>
+    <button class="lv-btn" id="rep-floating" onclick="laneReport('floating', 'menu')" style="justify-content:flex-start;">Floating cashier report (all lanes)</button>
+    <div style="text-align:right;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">Close</button></div></div>`);
+};
+// Totals of the lane's journal for today: sales, tax and each tender (cash net of change).
+function laneDayTotals(cashierName) {
+  const today = new Date().toISOString().slice(0, 10), t = { count: 0, sales: 0, tax: 0, media: {} };
+  state.laneJournal.filter(r => r.date === today && !r.reversed && (!cashierName || r.cashier === cashierName)).forEach(r => {
+    t.count++; t.sales += r.total; t.tax += r.tax || 0;
+    const tenders = (r.items || []).filter(i => i.type === 'tender'), paid = tenders.reduce((s, i) => s + i.total, 0), change = Math.max(0, paid - r.total);
+    tenders.forEach(i => { const m = i.desc.replace('TENDER: ', ''); t.media[m] = (t.media[m] || 0) + i.total; });
+    if (change > 0.005) t.media.CASH = (t.media.CASH || 0) - change;
+  });
+  t.sales = +t.sales.toFixed(2); t.tax = +t.tax.toFixed(2);
+  return t;
+}
+window.laneReport = function(kind, via) {
+  if (!state.lane.posRunning) return;
+  if (!requireCashier()) return;
+  if (kind === 'floating' && !laneReachable()) {
+    emit('lane_report', { kind, via: via || 'menu', ok: false });
+    posAlert('Floating cashier report', 'Not available: Lane 001 cannot reach L-BOSS. The floating-cashier report collects every lane through the back office, so it needs the network. The cashier and terminal reports still work: they use this lane\'s own journal.');
+    return;
+  }
+  const c = pos.cashier, t = laneDayTotals(kind === 'cashier' ? c.name : null), d = state.drawerTotals, line = (a, b) => `${a.padEnd(24, ' ')}${b.padStart(12, ' ')}`;
+  const title = kind === 'cashier' ? 'CASHIER REPORT (TODAY)' : kind === 'terminal' ? 'TERMINAL REPORT (TODAY)' : 'FLOATING CASHIER REPORT';
+  const media = Object.keys(t.media).sort().map(m => line('  ' + m, fmtMoney(t.media[m])));
+  const txt = [`===== ${title} =====`, `Store: 001  Term: 001`, kind === 'terminal' ? 'All cashiers on this lane' : `Cashier: ${c.printName || c.name} (${c.id})`, new Date().toLocaleString(), '-'.repeat(36),
+    line('Transactions', String(t.count)), line('Sales incl. tax', fmtMoney(t.sales)), line('  of which tax', fmtMoney(t.tax)), '-'.repeat(36), 'MEDIA', ...(media.length ? media : ['  (no sales yet)']), '-'.repeat(36),
+    'DRAWER (Lane 001)', line('  Start float', fmtMoney(DRAWER_FLOAT)), line('  Pick-ups', fmtMoney(d.Pickups || 0)), line('  Loans', fmtMoney(d.Loans || 0)), line('  Cash expected in drawer', fmtMoney(d.Cash || 0)),
+    pos.trainingMode ? '\n** TRAINING MODE: training sales are not counted **' : ''].join('\n');
+  emit('lane_report', { kind, via: via || 'menu', ok: true, cash: d.Cash || 0, count: t.count });
+  posAlert(title.charAt(0) + title.slice(1).toLowerCase(), `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${escHtml(txt)}</pre>`);
+};
+// Polling brings the lane's drawer totals to L-BOSS with the sales, for the pick-up / media declaration in Entry.
+function collectDrawerTotals() {
+  if (!laneReachable()) return;
+  state.bossDrawer = { at: nowTime().slice(0, 8), date: new Date().toISOString().slice(0, 10), totals: clone(state.drawerTotals) };
+  emit('drawer_collected', {});
+}
