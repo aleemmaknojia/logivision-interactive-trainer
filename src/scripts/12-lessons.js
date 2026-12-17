@@ -366,7 +366,7 @@ function renderRail() {
       <p class="rail-why">Two parts. Pass both to finish the module.</p>
       <ol class="rail-steps">
         <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
-        <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store bar off${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
+        <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store chips off (the ⚙ Trainer switches stay)${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
       </ol>
       ${r.examPassed ? `${ticketCard}` : ''}
       <div class="rail-actions">${r.examPassed

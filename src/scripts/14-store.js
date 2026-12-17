@@ -136,7 +136,7 @@ function renderStoreBar() {
   const toLane = c.localOutbox + c.laneInbox;
   const posted = c.posted + c.deployOnly;
   const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
-  bar.innerHTML = `<span class="trainer-tag">Trainer</span>
+  bar.innerHTML = `<span class="trainer-tag sb-keep">Trainer</span>
     ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), '', L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
     <span class="sb-node" title="Lane 001 (register)">▣ Lane 001 ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
     ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
@@ -146,7 +146,7 @@ function renderStoreBar() {
     <span class="sb-spacer"></span>
     ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
     <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
-    <button class="sb-chip" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+    <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
 }
 window.openStoreStatus = function() { switchView('lboss'); lbossSub('viewlog'); setViewLogTab('S'); };
 window.openStorePending = function() { switchView('lboss'); lbossSub(state.pendingBatchPlus.length || state.pendingPosSetupDeploy ? 'tasks' : 'maint'); };

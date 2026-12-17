@@ -17,6 +17,13 @@ function pickQuestions(pool, n) {
 }
 
 let QS = null;   // the running question set
+// "Right." already opens many option notes; say it once, and after a miss name the right answer before its reason.
+const qsWhy = t => String(t || '').replace(/^\s*(Right|Correct|Yes)[.!,]\s*/i, '');
+function qsFeedback(q, chosen) {
+  if (chosen.correct) return '✓ Right. ' + escHtml(qsWhy(chosen.why));
+  const ok = q.options.find(o => o.correct) || {};
+  return '✗ Not quite. ' + escHtml(chosen.why || '') + `<div style="margin-top:6px;"><strong>Answer:</strong> ${escHtml(ok.text || '')}. ${escHtml(qsWhy(ok.why))}</div>`;
+}
 function runQuestionSet(opts) {
   if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
   QS = Object.assign({ i: 0, right: 0, answered: null }, opts);
@@ -39,7 +46,7 @@ function renderQuestionSet() {
     <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}${q.id.includes('#') ? '' : ' <span class="draft-tag" title="Drafted for the trainer; the supervisor reviews the question bank">draft</span>'}</span></div>
     <p class="rail-q">${escHtml(q.stem)}</p>
     <div class="rail-options">${q.options.map((o, i) => `<button class="quiz-opt ${a === null ? '' : o.correct ? 'right' : a === i ? 'wrong' : ''}" onclick="answerQuestion(${i})" ${a !== null ? 'disabled' : ''}>${escHtml(o.text)}</button>`).join('')}</div>
-    ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${chosen.correct ? '✓ Right. ' : '✗ Not quite. '}${escHtml(chosen.correct ? chosen.why : chosen.why + ' ' + (q.options.find(o => o.correct) || {}).why)}</div>
+    ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${qsFeedback(q, chosen)}</div>
       <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-next" onclick="nextQuestion()">${QS.i === n - 1 ? 'See my score' : 'Next question →'}</button></div>` : ''}
   </div>`);
 }

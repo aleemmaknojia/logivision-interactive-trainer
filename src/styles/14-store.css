@@ -30,8 +30,9 @@
 .lpos-notrunning.hidden { display: none; }
 .lpos-notrunning-box { max-width: 440px; text-align: center; color: #e2e8f0; font-size: 13.5px; line-height: 1.45; padding: 16px; }
 
-/* Module 5a, last tickets: no Trainer store bar, as on a real site (View Log only) */
-body.aids-hidden .store-bar { display: none; }
+/* Aids off (ticket fade 3, module-check practicals): the status chips go; the ⚙ Trainer switches stay, standing in for the cable, the power button and so on. */
+body.aids-hidden .store-bar > :not(.sb-keep) { display: none; }
+body.aids-hidden .store-bar { justify-content: flex-end; }
 
 /* Soft unlock levels (plan §4.3): screens a later module covers are dimmed in the Guided register */
 .soft-locked { opacity: .45; }

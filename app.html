@@ -1314,8 +1314,9 @@
     .lpos-notrunning.hidden { display: none; }
     .lpos-notrunning-box { max-width: 440px; text-align: center; color: #e2e8f0; font-size: 13.5px; line-height: 1.45; padding: 16px; }
 
-    /* Module 5a, last tickets: no Trainer store bar, as on a real site (View Log only) */
-    body.aids-hidden .store-bar { display: none; }
+    /* Aids off (ticket fade 3, module-check practicals): the status chips go; the ⚙ Trainer switches stay, standing in for the cable, the power button and so on. */
+    body.aids-hidden .store-bar > :not(.sb-keep) { display: none; }
+    body.aids-hidden .store-bar { justify-content: flex-end; }
 
     /* Soft unlock levels (plan §4.3): screens a later module covers are dimmed in the Guided register */
     .soft-locked { opacity: .45; }
@@ -4545,7 +4546,7 @@
               { text: 'The customer hands you a $10 bill. Press <kbd>$10</kbd>.', target: 'key:$10', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), hint: 'The $5/$10/$20/$50 keys tender that exact bill in cash.', tick: 'Sale complete. The receipt shows the change to give.' },
               { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. It carries GST and RST.' },
               { text: 'Press <kbd>Sub Total</kbd>.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender' },
-              { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it, then press <kbd>Cash</kbd>.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
+              { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it on your keyboard, or before you press Sub Total, then press <kbd>Cash</kbd>. The payment screen has no number keys.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
               { text: 'The rest goes on a card: press <kbd>MC Visa</kbd> with nothing typed. It pays the exact balance. Cards never give change.', target: 'key:MC Visa', on: e => e.type === 'sale_complete' && e.methods.includes('MC/VISA'), hint: 'Typing more than the balance on a card is refused: "No Change".', tick: 'Split tender done: cash + card.' }
             ],
             solo: { goal: 'Sale 1: PLU 20 and PLU 11, paid with a $20 bill. Sale 2: PLU 4, $2 in cash and the rest on debit.', setup: () => presetStore({ signedIn: true }),
@@ -4883,7 +4884,7 @@
         ]
       },
       {
-        id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Five new tickets that mix what you met in T1–T6. The help fades: goals are hidden from the second ticket on, and the last one has no Trainer store bar.', missions: ['m7'],
+        id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Five new tickets that mix what you met in T1–T6. The help fades: goals are hidden from the second ticket on, and the last one hides the Trainer store chips (only the ⚙ Trainer switches stay).', missions: ['m7'],
         lessons: [
           {
             id: '5a.1', title: 'The drawer count does not match', minutes: 8, kind: 'ticket', fade: 1, views: ['lboss', 'lpos'],
@@ -4955,7 +4956,7 @@
           {
             id: '5a.5', title: 'New cashier, no sign-on', minutes: 8, kind: 'ticket', fade: 3, views: ['lpos', 'lboss'],
             ticket: { from: 'Store manager, by phone', priority: 'High', text: 'We added Riley (cashier 9) this morning and sent it to the lane. Riley still gets "Unknown Operator" and starts in 10 minutes.' },
-            why: 'No Trainer store bar this time: only what a technician has on site.',
+            why: 'No store status chips this time: only what a technician has on site (plus the ⚙ Trainer switches, which stand in for the cable and the PC).',
             setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToLane(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
               { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
@@ -4967,7 +4968,7 @@
               { t: 'Cashier 9 was sent while Lane 1 was unreachable, so it waited in the L-BOSS Local Outbox.', ok: true, why: 'Right: the T4 symptom with the T5 cause. Sent is not the same as arrived.' },
               { t: 'Cashier 9 was never sent.', ok: false, why: 'It was sent; View Log showed it waiting in the Local Outbox.' },
               { t: 'Riley needs a higher security level.', ok: false, why: '"Unknown Operator" means the lane has no record of the cashier at all.' } ] } ],
-            debrief: { did: ['Found the cashier in the Local Outbox using View Log only, restored the link and signed on.'], matters: 'On site there is no store bar: View Log → Status tells you where things are waiting.', mistake: 'Adding the cashier a second time instead of finding the first one.', real: 'This is the Module 5a goal: diagnose with View Log, the way you will on a real call.' }
+            debrief: { did: ['Found the cashier in the Local Outbox using View Log only, restored the link and signed on.'], matters: 'On site there are no status chips: View Log → Status tells you where things are waiting.', mistake: 'Adding the cashier a second time instead of finding the first one.', real: 'This is the Module 5a goal: diagnose with View Log, the way you will on a real call.' }
           }
         ]
       },
@@ -5549,7 +5550,7 @@
           <p class="rail-why">Two parts. Pass both to finish the module.</p>
           <ol class="rail-steps">
             <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
-            <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store bar off${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
+            <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store chips off (the ⚙ Trainer switches stay)${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
           </ol>
           ${r.examPassed ? `${ticketCard}` : ''}
           <div class="rail-actions">${r.examPassed
@@ -5839,7 +5840,7 @@
       const toLane = c.localOutbox + c.laneInbox;
       const posted = c.posted + c.deployOnly;
       const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
-      bar.innerHTML = `<span class="trainer-tag">Trainer</span>
+      bar.innerHTML = `<span class="trainer-tag sb-keep">Trainer</span>
         ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), '', L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
         <span class="sb-node" title="Lane 001 (register)">▣ Lane 001 ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
         ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
@@ -5849,7 +5850,7 @@
         <span class="sb-spacer"></span>
         ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
         <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
-        <button class="sb-chip" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+        <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
     }
     window.openStoreStatus = function() { switchView('lboss'); lbossSub('viewlog'); setViewLogTab('S'); };
     window.openStorePending = function() { switchView('lboss'); lbossSub(state.pendingBatchPlus.length || state.pendingPosSetupDeploy ? 'tasks' : 'maint'); };
@@ -7946,6 +7947,13 @@
     }
 
     let QS = null;   // the running question set
+    // "Right." already opens many option notes; say it once, and after a miss name the right answer before its reason.
+    const qsWhy = t => String(t || '').replace(/^\s*(Right|Correct|Yes)[.!,]\s*/i, '');
+    function qsFeedback(q, chosen) {
+      if (chosen.correct) return '✓ Right. ' + escHtml(qsWhy(chosen.why));
+      const ok = q.options.find(o => o.correct) || {};
+      return '✗ Not quite. ' + escHtml(chosen.why || '') + `<div style="margin-top:6px;"><strong>Answer:</strong> ${escHtml(ok.text || '')}. ${escHtml(qsWhy(ok.why))}</div>`;
+    }
     function runQuestionSet(opts) {
       if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
       QS = Object.assign({ i: 0, right: 0, answered: null }, opts);
@@ -7968,7 +7976,7 @@
         <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}${q.id.includes('#') ? '' : ' <span class="draft-tag" title="Drafted for the trainer; the supervisor reviews the question bank">draft</span>'}</span></div>
         <p class="rail-q">${escHtml(q.stem)}</p>
         <div class="rail-options">${q.options.map((o, i) => `<button class="quiz-opt ${a === null ? '' : o.correct ? 'right' : a === i ? 'wrong' : ''}" onclick="answerQuestion(${i})" ${a !== null ? 'disabled' : ''}>${escHtml(o.text)}</button>`).join('')}</div>
-        ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${chosen.correct ? '✓ Right. ' : '✗ Not quite. '}${escHtml(chosen.correct ? chosen.why : chosen.why + ' ' + (q.options.find(o => o.correct) || {}).why)}</div>
+        ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${qsFeedback(q, chosen)}</div>
           <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-next" onclick="nextQuestion()">${QS.i === n - 1 ? 'See my score' : 'Next question →'}</button></div>` : ''}
       </div>`);
     }

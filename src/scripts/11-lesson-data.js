@@ -140,7 +140,7 @@ const COURSE = [
           { text: 'The customer hands you a $10 bill. Press <kbd>$10</kbd>.', target: 'key:$10', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), hint: 'The $5/$10/$20/$50 keys tender that exact bill in cash.', tick: 'Sale complete. The receipt shows the change to give.' },
           { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. It carries GST and RST.' },
           { text: 'Press <kbd>Sub Total</kbd>.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender' },
-          { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it, then press <kbd>Cash</kbd>.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
+          { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it on your keyboard, or before you press Sub Total, then press <kbd>Cash</kbd>. The payment screen has no number keys.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
           { text: 'The rest goes on a card: press <kbd>MC Visa</kbd> with nothing typed. It pays the exact balance. Cards never give change.', target: 'key:MC Visa', on: e => e.type === 'sale_complete' && e.methods.includes('MC/VISA'), hint: 'Typing more than the balance on a card is refused: "No Change".', tick: 'Split tender done: cash + card.' }
         ],
         solo: { goal: 'Sale 1: PLU 20 and PLU 11, paid with a $20 bill. Sale 2: PLU 4, $2 in cash and the rest on debit.', setup: () => presetStore({ signedIn: true }),
@@ -478,7 +478,7 @@ const COURSE = [
     ]
   },
   {
-    id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Five new tickets that mix what you met in T1–T6. The help fades: goals are hidden from the second ticket on, and the last one has no Trainer store bar.', missions: ['m7'],
+    id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Five new tickets that mix what you met in T1–T6. The help fades: goals are hidden from the second ticket on, and the last one hides the Trainer store chips (only the ⚙ Trainer switches stay).', missions: ['m7'],
     lessons: [
       {
         id: '5a.1', title: 'The drawer count does not match', minutes: 8, kind: 'ticket', fade: 1, views: ['lboss', 'lpos'],
@@ -550,7 +550,7 @@ const COURSE = [
       {
         id: '5a.5', title: 'New cashier, no sign-on', minutes: 8, kind: 'ticket', fade: 3, views: ['lpos', 'lboss'],
         ticket: { from: 'Store manager, by phone', priority: 'High', text: 'We added Riley (cashier 9) this morning and sent it to the lane. Riley still gets "Unknown Operator" and starts in 10 minutes.' },
-        why: 'No Trainer store bar this time: only what a technician has on site.',
+        why: 'No store status chips this time: only what a technician has on site (plus the ⚙ Trainer switches, which stand in for the cable and the PC).',
         setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToLane(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
           { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
@@ -562,7 +562,7 @@ const COURSE = [
           { t: 'Cashier 9 was sent while Lane 1 was unreachable, so it waited in the L-BOSS Local Outbox.', ok: true, why: 'Right: the T4 symptom with the T5 cause. Sent is not the same as arrived.' },
           { t: 'Cashier 9 was never sent.', ok: false, why: 'It was sent; View Log showed it waiting in the Local Outbox.' },
           { t: 'Riley needs a higher security level.', ok: false, why: '"Unknown Operator" means the lane has no record of the cashier at all.' } ] } ],
-        debrief: { did: ['Found the cashier in the Local Outbox using View Log only, restored the link and signed on.'], matters: 'On site there is no store bar: View Log → Status tells you where things are waiting.', mistake: 'Adding the cashier a second time instead of finding the first one.', real: 'This is the Module 5a goal: diagnose with View Log, the way you will on a real call.' }
+        debrief: { did: ['Found the cashier in the Local Outbox using View Log only, restored the link and signed on.'], matters: 'On site there are no status chips: View Log → Status tells you where things are waiting.', mistake: 'Adding the cashier a second time instead of finding the first one.', real: 'This is the Module 5a goal: diagnose with View Log, the way you will on a real call.' }
       }
     ]
   },
