@@ -83,6 +83,10 @@ Notes:
 - **Writing a lesson:** add it to `11-lesson-data.js`. Each step has `text`, a `target` (`key:Label` or a CSS selector) and `on: e => …`, which checks an event from `emit()` (`key`, `line_added`, `tender`, `sale_complete`, `signin`, `lboss_screen`, …). Run `eventLog` in the browser console to see the events a real attempt produces.
 - **Store data:** the old item dump in `dump/` is kept in this private repo (approved by the owner). It is never built into the app or the server programs. `build.ps1` refuses any include from `dump/` or any included file over 300 KB, and warns if `app.html` grows by more than 200 KB.
 
+## Source manuals
+
+`docs/manuals/` holds the LogiVision manuals the trainer is checked against: the Programming manual (cited as PG §…), the Demo Guide (DG §…) and the staging checklist. They are reference only and are not built into the app.
+
 ## Building
 
 No Visual Studio or SDK needed — it uses the C# compiler that ships with Windows (.NET Framework 4.x). From this folder:

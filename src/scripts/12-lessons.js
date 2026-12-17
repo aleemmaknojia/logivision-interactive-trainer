@@ -30,6 +30,7 @@ function presetStore(opts) {
   state.cashCompulsoryTender = false; state.posDb.cashCompulsoryTender = false; state.pendingPosSetupDeploy = false;
   state.securityRules = { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } };
   state.lbossLevel = 7; state.lbossUser = 'Programmer';
+  if (typeof resetVipView === 'function') resetVipView();
   resetOtherLanes();         // every lesson starts at Lane 001, with Lane 002 a clean copy of it
   catalogSuspended = true;   // lessons always use the demo items (catalog design §2.10)
   Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,

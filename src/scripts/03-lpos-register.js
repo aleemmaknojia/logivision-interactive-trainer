@@ -540,7 +540,7 @@ function postSale(rec, how) {
   });
   state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} ${how} Inv#${rec.inv} (${fmtMoney(rec.total)})`);
   addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
-  state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
+  state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime(), term: '001 ' + state.activeLane });
 }
 
 function finalizeSale(tots, lastMethod) {

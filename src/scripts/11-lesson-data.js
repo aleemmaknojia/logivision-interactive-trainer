@@ -567,7 +567,7 @@ const COURSE = [
     ]
   },
   {
-    id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Communication between the registers and L-BOSS: a lane left behind, stopped polling, Unprocessed files and the Ck check. The help fades as in 5a.', stretch: true, missions: [],
+    id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Communication between the registers and L-BOSS: a lane left behind, stopped polling, Unprocessed files, the Ck check and a file a register could not load. The help fades as in 5a.', stretch: true, missions: [],
     lessons: [
       {
         id: '5b.1', title: 'Lane 2 rings the old price', minutes: 9, kind: 'ticket', fade: 1, views: ['lpos', 'lboss'],
@@ -638,6 +638,30 @@ const COURSE = [
           { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → S showed the Outbox empty: polling had collected them.' },
           { t: 'A cashier voided the sales.', ok: false, why: 'The lane journal still has them; voided sales would not be on the tape either.' } ] } ],
         debrief: { did: ['Used Ck to find the difference, ruled out the Outbox, reprocessed the day and checked Ck again.'], matters: 'The Ck difference should be zero. If it is not, find out whether sales are waiting (S) or were missed (reprocess).', mistake: 'Telling the owner the sales are lost: the lane journal still had every one.', real: 'View Log → Check icon; reprocess the day when the difference is not zero (PG §13.1.1).' }
+      },
+      {
+        id: '5b.5', title: 'The weekly prices are only on Lane 1', minutes: 9, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'The office sent this week\'s prices this morning: salad dressing $2.99 and bananas $0.59. Lane 1 has them. Lane 2 still rings the old prices, and it is online and ringing fine.' },
+        why: 'No store status chips. Lane 2 is reachable and running, so look at what L-BOSS recorded about the files it sent.',
+        setup: () => {
+          presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['4', '12'] });
+          state.loLog = state.loLog.filter(x => !/^FAILED/.test(x.status));
+          [['4', 2.99], ['12', 0.59]].forEach(([id, pr]) => { state.lbossDb.plus.find(x => x.plu === id).price = pr; });
+          withLane('002', () => { state.lane.failNext = 'file incomplete, could not be processed'; });
+          addMailslot('@EXEC(SQL=Deploy_POS_chg) started'); sendToAllLanes(makePackage('all', { allPlus: clone(state.lbossDb.plus), allOps: clone(state.lbossDb.ops), allClients: clone(state.lbossDb.clients), cashCompulsory: false, flags: [] })); currentViewLogTab = 'N'; loViewIdx = 2; saveState(); renderLposAll(); renderStoreBar();
+        },
+        solo: { goal: 'Get this week\'s prices onto Lane 2 and prove it.', steps: [
+          { text: 'Check the price on Lane 2 (Price Check PLU 12)', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on, then <kbd>12</kbd>, <kbd>Price Check</kbd>.' },
+          { text: 'Find the file Lane 2 could not process (View Log → Lo, view 2)', on: e => e.type === 'viewlog_tab' && e.tab === 'Lo' && e.view === 2, hint: 'L-BOSS → View Log → press <strong>Lo</strong> until it says <strong>View 2</strong>: files a register received but could not process.' },
+          { text: 'Follow only errors in View Internal Process', done: () => currentLbossSub === 'vip' && vipShow.Errors && !vipShow.MailSlot && !vipShow.EJ && !vipShow.Commands, hint: 'L-BOSS → File: <strong>View Internal Process</strong> → <strong>View</strong> menu: untick MailSlot, EJ and Commands, keep <strong>Errors</strong> ticked. The PG suggests following one type of process to find communication problems.' },
+          { text: 'Send the changes again', done: () => { const d = laneData('002'); return [['4', 2.99], ['12', 0.59]].every(([id, pr]) => { const p = d.posDb.plus.find(x => x.plu === id); return p && Math.abs(p.price - pr) < 0.001; }); }, hint: 'L-BOSS → Tasks → <strong>Deploy all changes</strong>. Lane 2 is reachable, so the new copy goes straight in.' },
+          { text: 'Prove it on Lane 2: Price Check PLU 12 shows $0.59', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002' && Math.abs((findPlu('12') || {}).price - 0.59) < 0.001, hint: 'Back at Lane 002: <kbd>12</kbd>, <kbd>Price Check</kbd>.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'Lane 2 received the price file but could not process it, so nothing changed there. Lo view 2 listed it; sending the changes again fixed it.', ok: true, why: 'Right. Each file a lane gets is confirmed or failed back to L-BOSS; the failures are in Lo, view 2 (PG §13.1.1).' },
+          { t: 'Lane 2 was offline, so the file waited in the Local Outbox.', ok: false, why: 'Lane 2 was online and ringing. The file reached it; the register could not process it.' },
+          { t: 'The L-POS program on Lane 2 was closed.', ok: false, why: 'Then the file would wait in its Inbox with no status: that is Lo, view 1. View 2 means it was received and failed.' } ] } ],
+        debrief: { did: ['Proved the old price on Lane 2, found the failed file in Lo view 2, followed the errors in View Internal Process and sent the changes again.'], matters: 'Lo has three views: sent with no status back (the lane has not taken the file yet), received but failed at the register, and every file for 30 days.', mistake: 'Typing the prices into Lane 2 by hand: the next deploy from L-BOSS overwrites them, and the office never knows the file failed.', real: 'The exact Lo screen and viewer lines on your site may differ from the trainer: the file names and error wording here are illustrative.' }
       }
     ]
   },

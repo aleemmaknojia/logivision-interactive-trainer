@@ -79,14 +79,23 @@ function sendToLane(pkg) {
   if (!laneReachable()) {
     state.localOutbox.push(pkg);
     addMailslot(`${pkg.file}: ${laneName()} not reachable -> kept in Local Outbox`);
-    state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime() });
+    state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime(), term: '001 ' + state.activeLane });
     emit('deploy_queued', { where: 'local_outbox', label: packageLabel(pkg), kind: pkg.kind });
     return 'local_outbox';
   }
   return deliverToLane(pkg);
 }
 function deliverToLane(pkg) {
-  state.loLog.unshift({ file: pkg.file, status: 'OK', dir: 'BOSS -> POS', time: nowTime() });
+  const term = '001 ' + state.activeLane;
+  // A file the register could not load (ticket 5b.5): it reached the lane but nothing changed there. View Log → Lo, view 2.
+  if (state.lane.posRunning && state.lane.failNext) {
+    const why = state.lane.failNext; state.lane.failNext = null;
+    state.loLog.unshift({ file: pkg.file, status: 'FAILED: ' + why, dir: 'BOSS -> POS', time: nowTime(), term });
+    addMailslot(`${laneHost().toUpperCase()} rejected ${pkg.file}: ${why}`);
+    emit('deploy_failed', { label: packageLabel(pkg), kind: pkg.kind, why });
+    return 'failed';
+  }
+  state.loLog.unshift({ file: pkg.file, status: state.lane.posRunning ? 'OK' : 'SENT (no status yet)', dir: 'BOSS -> POS', time: nowTime(), term });
   if (!state.lane.posRunning) {
     state.lane.inbox.push(pkg);
     addMailslot(`${pkg.file} copied to \\\\${laneHost()}\\C\\Inbox\\ (L-POS not running)`);
@@ -166,6 +175,7 @@ window.deployAllChanges = function() {
 };
 function deployMessage(where, label) {
   const one = (w, id) => w === 'applied' ? `${escHtml(label)} sent to ${laneName(id)} and applied.`
+    : w === 'failed' ? `${escHtml(label)} reached ${laneName(id)}, but the register could not load it. Nothing changed there.`
     : w === 'register_inbox' ? `${escHtml(label)} copied to the ${laneName(id)} <strong>Inbox</strong>. The L-POS program is not running there, so the files wait until it starts.`
     : `${laneName(id)} cannot be reached. ${escHtml(label)} will wait in the L-BOSS <strong>Local Outbox</strong> and go out when polling reaches the lane again.`;
   if (typeof where === 'string') return one(where, state.activeLane);
@@ -260,7 +270,7 @@ function alignLaneJournal(lane) {
 }
 function resetStoreQueues() {
   resetOtherLanes();
-  state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true;
+  state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true; state.lane.failNext = null;
   alignLaneJournal(state);   // sales thrown away with the Outbox leave the journal too, so Ck starts at $0.00
   state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
   state.urgentMsgs = []; state.demoMode = false; state.demoSalesTotal = 0;

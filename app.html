@@ -3442,7 +3442,7 @@
       });
       state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} ${how} Inv#${rec.inv} (${fmtMoney(rec.total)})`);
       addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
-      state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
+      state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime(), term: '001 ' + state.activeLane });
     }
 
     function finalizeSale(tots, lastMethod) {
@@ -3850,7 +3850,7 @@
     };
     function renderTasks(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Automated Tasks (Task_tab)</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Description</th><th>Command</th><th>Cycle</th><th>Action</th></tr><tr><td><strong>Deploy all changes</strong></td><td><code>@EXEC(SQL=Deploy_POS_chg)</code></td><td>Manual</td><td><button id="lb-deploy-all" class="win-btn" onclick="deployAllChanges()">Execute</button></td></tr><tr><td>Daily maintenance</td><td><code>@EXEC(SQL=Daily_Maintenance)</code></td><td>1 Days</td><td><button class="win-btn" onclick="executeSqlFile('Daily_Maintenance.sql')">Execute</button></td></tr><tr><td>Backup</td><td><code>@EXEC(RUN=FileMaint.exe /BACKUP)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('Backup','Weekday SIL backup written to \\\\LBOSS\\\\Office\\\\Backup\\\\')">Execute</button></td></tr><tr><td>Transfer to HO</td><td><code>@EXEC(RUN=LRemote.exe /CLIENT)</code></td><td>1 Days</td><td><button class="win-btn" onclick="posAlert('LRemote','Transferred \\\\OutBoxHost\\\\ to Head Office.')">Execute</button></td></tr></table></div>`; }
     function renderViewLog(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"><button class="win-btn" style="background:#dc2626; color:#fff;" onclick="setViewLogTab('U')">U (${state.urgentMsgs.length})</button><button class="win-btn" style="background:#fde047;" onclick="setViewLogTab('S')">S (Status)</button><button class="win-btn" style="background:#4ade80;" onclick="setViewLogTab('N')">N (Normal)</button><button class="win-btn" style="background:#cbd5e1;" onclick="setViewLogTab('Ck')">Ck (Check)</button><button class="win-btn" style="background:#22d3ee;" onclick="loViewIdx=(loViewIdx+1)%3; setViewLogTab('Lo')">Lo (Log ${loViewIdx+1}/3)</button></div><div id="viewlog-body" class="win-inset" style="padding:10px; min-height:280px;"></div></div>`; drawViewLogBody(); }
-    window.setViewLogTab = function(t) { currentViewLogTab = t; emit('viewlog_tab', { tab: t }); if (currentLbossSub === 'viewlog') renderViewLog(document.getElementById('lboss-workspace')); };
+    window.setViewLogTab = function(t) { currentViewLogTab = t; emit('viewlog_tab', t === 'Lo' ? { tab: t, view: loViewIdx + 1 } : { tab: t }); if (currentLbossSub === 'viewlog') renderViewLog(document.getElementById('lboss-workspace')); };
     function drawViewLogBody() {
       const b = document.getElementById('viewlog-body'); if (!b) return;
       if (currentViewLogTab === 'U') b.innerHTML = state.urgentMsgs.length ? state.urgentMsgs.map((m, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><span style="color:#b91c1c; font-weight:700;">${m}</span><button class="win-btn" onclick="state.urgentMsgs.splice(${i},1); emit('urgent_deleted'); saveState(); renderLbossSub()">X Delete</button></div>`).join('') : 'No Urgent Messages.';
@@ -3863,7 +3863,10 @@
           return `<tr><td>001 ${id} Terminal ${Number(id)}</td><td>${fmtMoney(c.posted)}</td><td>${fmtMoney(c.reg)}</td><td style="font-weight:700; color:${c.diff ? '#b91c1c' : '#15803d'};">${fmtMoney(c.diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td><td>${c.diff ? `<button class="win-btn" id="lb-reprocess-day-${id}" onclick="reprocessDay('${id}')">Reprocess day</button>` : ''}</td></tr>`; }).join('')}</table>`;
       } else if (currentViewLogTab === 'Lo') {
         const titles = ['View 1: Sent to lanes (No status returned)', 'View 2: Received by POS (Failed)', 'View 3: ALL Files Transferred (30-day log)'];
-        b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${(loViewIdx === 2 ? state.loLog : []).map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px;">${x.time} | ${x.file} | ${x.dir} | ${x.status}</div>`).join('') || 'No entries (click Lo to cycle 1->2->3).'}</div>`;
+        // View 1: copied to a register whose L-POS has not picked the file up, so no status came back. View 2: the register could not load it.
+        const rows = loViewIdx === 0 ? LANE_IDS.flatMap(id => laneData(id).lane.inbox.map(p => ({ time: p.time, file: p.file, dir: 'BOSS -> POS', term: '001 ' + id, status: 'No status returned' })))
+          : loViewIdx === 1 ? state.loLog.filter(x => /^FAILED/.test(x.status)) : state.loLog;
+        b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${rows.map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px; ${/^FAILED/.test(x.status) ? 'color:#b91c1c; font-weight:700;' : ''}">${x.time} | ${escHtml(x.file)} | ${x.dir}${x.term ? ' | ' + x.term : ''} | ${escHtml(x.status)}</div>`).join('') || 'No entries (click Lo to cycle 1->2->3).'}</div>`;
       }
     }
     // Reprocess tries each file again: a file that was only locked imports; a file with a bad line comes straight back (PG §13.1.1).
@@ -3897,7 +3900,23 @@
       saveState(); renderLbossSub();
       posAlert('Reprocess day', `${c.unposted.length} sale(s) from ${laneName(id)} posted to L-BOSS.` + (c.waiting ? `<br>${c.waiting} sale(s) are still in the register Outbox; polling collects those.` : ''));
     };
-    function renderVip(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>View Internal Process (Mailslot Live Monitor)</strong><div style="display:flex; gap:6px; margin:6px 0;"><button class="win-btn" onclick="vipFreezeToggle()">${vipFrozen ? 'Unfreeze' : 'Freeze (no skip)'}</button><button class="win-btn" onclick="vipStopped=!vipStopped; renderLbossSub()">${vipStopped ? 'Restart (Files>Stop)' : 'Files > Stop (skips lines)'}</button><button class="win-btn" onclick="addMailslot('Send Key MailSlot'); addMailslot('Mailslot received: Key info'); saveState(); renderLbossSub()">Read Key</button></div><div class="win-inset" style="height:290px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px;">${vipStopped ? '<em>[Display Stopped]</em>' : state.mailslotLog.map(l => `<div>${l}</div>`).join('')}</div></div>`; }
+    // View menu of the viewer (PG §13.4.2): each ticked type of process is tracked. The eight types are the real ones;
+    // which simulator line belongs to which type is our reading of their descriptions.
+    const VIP_CATS = ['MailSlot', 'EJ', 'Mime', 'Import', 'Export', 'Misc', 'Errors', 'Commands'];
+    let vipShow = Object.fromEntries(VIP_CATS.map(c => [c, true])), vipMenuOpen = false;
+    function vipCat(l) {
+      if (/rejected|LINK LOST|not reachable|error/i.test(l)) return 'Errors';
+      if (/\.sil\b|EJ Inv#/.test(l)) return 'EJ';
+      if (/Import|\.csv|\.hdr|Reprocess/i.test(l)) return 'Import';
+      if (/@EXEC|Deploy_|Polling|Communicate/i.test(l)) return 'Commands';
+      if (/Mailslot|Key/.test(l)) return 'MailSlot';
+      return 'Misc';
+    }
+    window.vipMenuToggle = function() { vipMenuOpen = !vipMenuOpen; renderLbossSub(); };
+    window.vipToggleCat = function(c) { vipShow[c] = !vipShow[c]; emit('vip_view', { cat: c, on: vipShow[c] }); renderLbossSub(); if (typeof lessonCheckState === 'function') lessonCheckState(); };
+    function resetVipView() { VIP_CATS.forEach(c => { vipShow[c] = true; }); vipMenuOpen = false; vipFrozen = false; vipStopped = false; }
+    function renderVip(ws) { const lines = state.mailslotLog.filter(l => vipShow[vipCat(l)]);
+      ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>View Internal Process (Mailslot Live Monitor)</strong><div style="display:flex; gap:6px; margin:6px 0; position:relative;"><button class="win-btn" id="vip-view-menu" onclick="vipMenuToggle()">View ▾</button>${vipMenuOpen ? `<div class="win-inset" style="position:absolute; top:28px; left:0; z-index:5; padding:4px 0; min-width:150px; box-shadow:0 4px 10px rgba(0,0,0,.25);">${VIP_CATS.map(c => `<label style="display:flex; gap:6px; align-items:center; padding:3px 10px; cursor:pointer; font-size:12px;"><input type="checkbox" id="vip-cat-${c}" ${vipShow[c] ? 'checked' : ''} onchange="vipToggleCat('${c}')"/> ${c}</label>`).join('')}</div>` : ''}<button class="win-btn" onclick="vipFreezeToggle()">${vipFrozen ? 'Unfreeze' : 'Freeze (no skip)'}</button><button class="win-btn" onclick="vipStopped=!vipStopped; renderLbossSub()">${vipStopped ? 'Restart (Files>Stop)' : 'Files > Stop (skips lines)'}</button><button class="win-btn" onclick="addMailslot('Send Key MailSlot'); addMailslot('Mailslot received: Key info'); saveState(); renderLbossSub()">Read Key</button></div><div class="win-inset" style="height:290px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px;">${vipStopped ? '<em>[Display Stopped]</em>' : lines.map(l => `<div>${escHtml(l)}</div>`).join('')}</div></div>`; }
     window.vipFreezeToggle = function() { vipFrozen = !vipFrozen; renderLbossSub(); };
     function renderPolling(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong>Polling.exe (System Tray Utility)</strong><label style="font-size:12px; font-weight:600; cursor:pointer;"><input type="checkbox" ${state.autoPoll ? 'checked' : ''} onchange="state.autoPoll=this.checked; saveState(); renderLbossSub();"/> Auto-Poll Sales from all lanes</label></div><div class="win-inset" style="height:150px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px; margin:8px 0;">${state.pollingLog.map(l => `<div>${l}</div>`).join('')}</div><table class="sim-table"><tr><th>Store</th><th>Term</th><th>Status</th><th>Outbox</th><th>Actions</th></tr>${LANE_IDS.map((id, i) => { const d = laneData(id); return `<tr><td>001</td><td>${id}</td><td>${state.pollingStopped ? 'Stopped' : (d.networkDown ? 'Offline' : 'Running')}</td><td>${d.posOutbox.length} files</td>${i ? '' : `<td rowspan="${LANE_IDS.length}"><button class="win-btn" id="lb-comm-now" onclick="communicateNow()">Communicate Now</button> <button class="win-btn" id="lb-poll-toggle" onclick="togglePolling()">${state.pollingStopped ? 'Start All' : 'Quit Polling'}</button></td>`}</tr>`; }).join('')}</table></div>`; }
     window.communicateNow = function() { runPollingCycle(true); };
@@ -5071,7 +5090,7 @@
         ]
       },
       {
-        id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Communication between the registers and L-BOSS: a lane left behind, stopped polling, Unprocessed files and the Ck check. The help fades as in 5a.', stretch: true, missions: [],
+        id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Communication between the registers and L-BOSS: a lane left behind, stopped polling, Unprocessed files, the Ck check and a file a register could not load. The help fades as in 5a.', stretch: true, missions: [],
         lessons: [
           {
             id: '5b.1', title: 'Lane 2 rings the old price', minutes: 9, kind: 'ticket', fade: 1, views: ['lpos', 'lboss'],
@@ -5142,6 +5161,30 @@
               { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → S showed the Outbox empty: polling had collected them.' },
               { t: 'A cashier voided the sales.', ok: false, why: 'The lane journal still has them; voided sales would not be on the tape either.' } ] } ],
             debrief: { did: ['Used Ck to find the difference, ruled out the Outbox, reprocessed the day and checked Ck again.'], matters: 'The Ck difference should be zero. If it is not, find out whether sales are waiting (S) or were missed (reprocess).', mistake: 'Telling the owner the sales are lost: the lane journal still had every one.', real: 'View Log → Check icon; reprocess the day when the difference is not zero (PG §13.1.1).' }
+          },
+          {
+            id: '5b.5', title: 'The weekly prices are only on Lane 1', minutes: 9, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
+            ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'The office sent this week\'s prices this morning: salad dressing $2.99 and bananas $0.59. Lane 1 has them. Lane 2 still rings the old prices, and it is online and ringing fine.' },
+            why: 'No store status chips. Lane 2 is reachable and running, so look at what L-BOSS recorded about the files it sent.',
+            setup: () => {
+              presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['4', '12'] });
+              state.loLog = state.loLog.filter(x => !/^FAILED/.test(x.status));
+              [['4', 2.99], ['12', 0.59]].forEach(([id, pr]) => { state.lbossDb.plus.find(x => x.plu === id).price = pr; });
+              withLane('002', () => { state.lane.failNext = 'file incomplete, could not be processed'; });
+              addMailslot('@EXEC(SQL=Deploy_POS_chg) started'); sendToAllLanes(makePackage('all', { allPlus: clone(state.lbossDb.plus), allOps: clone(state.lbossDb.ops), allClients: clone(state.lbossDb.clients), cashCompulsory: false, flags: [] })); currentViewLogTab = 'N'; loViewIdx = 2; saveState(); renderLposAll(); renderStoreBar();
+            },
+            solo: { goal: 'Get this week\'s prices onto Lane 2 and prove it.', steps: [
+              { text: 'Check the price on Lane 2 (Price Check PLU 12)', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on, then <kbd>12</kbd>, <kbd>Price Check</kbd>.' },
+              { text: 'Find the file Lane 2 could not process (View Log → Lo, view 2)', on: e => e.type === 'viewlog_tab' && e.tab === 'Lo' && e.view === 2, hint: 'L-BOSS → View Log → press <strong>Lo</strong> until it says <strong>View 2</strong>: files a register received but could not process.' },
+              { text: 'Follow only errors in View Internal Process', done: () => currentLbossSub === 'vip' && vipShow.Errors && !vipShow.MailSlot && !vipShow.EJ && !vipShow.Commands, hint: 'L-BOSS → File: <strong>View Internal Process</strong> → <strong>View</strong> menu: untick MailSlot, EJ and Commands, keep <strong>Errors</strong> ticked. The PG suggests following one type of process to find communication problems.' },
+              { text: 'Send the changes again', done: () => { const d = laneData('002'); return [['4', 2.99], ['12', 0.59]].every(([id, pr]) => { const p = d.posDb.plus.find(x => x.plu === id); return p && Math.abs(p.price - pr) < 0.001; }); }, hint: 'L-BOSS → Tasks → <strong>Deploy all changes</strong>. Lane 2 is reachable, so the new copy goes straight in.' },
+              { text: 'Prove it on Lane 2: Price Check PLU 12 shows $0.59', on: e => e.type === 'price_check' && e.plu === '12' && e.lane === '002' && Math.abs((findPlu('12') || {}).price - 0.59) < 0.001, hint: 'Back at Lane 002: <kbd>12</kbd>, <kbd>Price Check</kbd>.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'Lane 2 received the price file but could not process it, so nothing changed there. Lo view 2 listed it; sending the changes again fixed it.', ok: true, why: 'Right. Each file a lane gets is confirmed or failed back to L-BOSS; the failures are in Lo, view 2 (PG §13.1.1).' },
+              { t: 'Lane 2 was offline, so the file waited in the Local Outbox.', ok: false, why: 'Lane 2 was online and ringing. The file reached it; the register could not process it.' },
+              { t: 'The L-POS program on Lane 2 was closed.', ok: false, why: 'Then the file would wait in its Inbox with no status: that is Lo, view 1. View 2 means it was received and failed.' } ] } ],
+            debrief: { did: ['Proved the old price on Lane 2, found the failed file in Lo view 2, followed the errors in View Internal Process and sent the changes again.'], matters: 'Lo has three views: sent with no status back (the lane has not taken the file yet), received but failed at the register, and every file for 30 days.', mistake: 'Typing the prices into Lane 2 by hand: the next deploy from L-BOSS overwrites them, and the office never knows the file failed.', real: 'The exact Lo screen and viewer lines on your site may differ from the trainer: the file names and error wording here are illustrative.' }
           }
         ]
       },
@@ -5588,6 +5631,7 @@
       state.cashCompulsoryTender = false; state.posDb.cashCompulsoryTender = false; state.pendingPosSetupDeploy = false;
       state.securityRules = { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } };
       state.lbossLevel = 7; state.lbossUser = 'Programmer';
+      if (typeof resetVipView === 'function') resetVipView();
       resetOtherLanes();         // every lesson starts at Lane 001, with Lane 002 a clean copy of it
       catalogSuspended = true;   // lessons always use the demo items (catalog design §2.10)
       Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,
@@ -6169,14 +6213,23 @@
       if (!laneReachable()) {
         state.localOutbox.push(pkg);
         addMailslot(`${pkg.file}: ${laneName()} not reachable -> kept in Local Outbox`);
-        state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime() });
+        state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime(), term: '001 ' + state.activeLane });
         emit('deploy_queued', { where: 'local_outbox', label: packageLabel(pkg), kind: pkg.kind });
         return 'local_outbox';
       }
       return deliverToLane(pkg);
     }
     function deliverToLane(pkg) {
-      state.loLog.unshift({ file: pkg.file, status: 'OK', dir: 'BOSS -> POS', time: nowTime() });
+      const term = '001 ' + state.activeLane;
+      // A file the register could not load (ticket 5b.5): it reached the lane but nothing changed there. View Log → Lo, view 2.
+      if (state.lane.posRunning && state.lane.failNext) {
+        const why = state.lane.failNext; state.lane.failNext = null;
+        state.loLog.unshift({ file: pkg.file, status: 'FAILED: ' + why, dir: 'BOSS -> POS', time: nowTime(), term });
+        addMailslot(`${laneHost().toUpperCase()} rejected ${pkg.file}: ${why}`);
+        emit('deploy_failed', { label: packageLabel(pkg), kind: pkg.kind, why });
+        return 'failed';
+      }
+      state.loLog.unshift({ file: pkg.file, status: state.lane.posRunning ? 'OK' : 'SENT (no status yet)', dir: 'BOSS -> POS', time: nowTime(), term });
       if (!state.lane.posRunning) {
         state.lane.inbox.push(pkg);
         addMailslot(`${pkg.file} copied to \\\\${laneHost()}\\C\\Inbox\\ (L-POS not running)`);
@@ -6256,6 +6309,7 @@
     };
     function deployMessage(where, label) {
       const one = (w, id) => w === 'applied' ? `${escHtml(label)} sent to ${laneName(id)} and applied.`
+        : w === 'failed' ? `${escHtml(label)} reached ${laneName(id)}, but the register could not load it. Nothing changed there.`
         : w === 'register_inbox' ? `${escHtml(label)} copied to the ${laneName(id)} <strong>Inbox</strong>. The L-POS program is not running there, so the files wait until it starts.`
         : `${laneName(id)} cannot be reached. ${escHtml(label)} will wait in the L-BOSS <strong>Local Outbox</strong> and go out when polling reaches the lane again.`;
       if (typeof where === 'string') return one(where, state.activeLane);
@@ -6350,7 +6404,7 @@
     }
     function resetStoreQueues() {
       resetOtherLanes();
-      state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true;
+      state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true; state.lane.failNext = null;
       alignLaneJournal(state);   // sales thrown away with the Outbox leave the journal too, so Ck starts at $0.00
       state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
       state.urgentMsgs = []; state.demoMode = false; state.demoSalesTotal = 0;
