@@ -9,7 +9,7 @@ let CLS = null;            // { server, token, username, name, role: student | t
 let clsLocal = { admin: null, server: '', serverFixed: false, served: false };
 let clsSync = { status: 'idle', lastSent: '', timer: null };
 let clsLive = { accounts: null, now: null, error: '', timer: null };
-let gate = { mode: 'signin', msg: {}, temp: '', reach: null };
+let gate = { mode: 'signin', side: 'student', msg: {}, temp: '', reach: null };
 
 const SERVED = typeof LV_SERVED_BY_CLASS !== 'undefined';
 function saveClassSession() { try { if (CLS) sessionStorage.setItem(CLASS_SESSION_KEY, JSON.stringify(CLS)); else sessionStorage.removeItem(CLASS_SESSION_KEY); } catch (e) {} }
@@ -70,18 +70,51 @@ function gateEl() {
   return el;
 }
 function gateMsg(key) { const m = gate.msg[key]; return m ? `<div class="wz-error gate-msg" role="alert">${escHtml(m)}</div>` : ''; }
-function signInCard(panel) {
-  const t = panel === 'student'
-    ? { icon: '👤', title: 'Student', sub: 'Practise and save your course progress.' }
-    : { icon: '🎓', title: 'Trainer', sub: 'Manage accounts and follow your class.' };
-  const off = !classServer();
-  return `<form class="gate-card gate-${panel}" onsubmit="event.preventDefault(); gateSignIn('${panel}')" autocomplete="on">
-    <div class="gate-card-head"><span class="gate-icon" aria-hidden="true">${t.icon}</span><div><h2>${t.title}</h2><p>${t.sub}</p></div></div>
-    <label class="field-label">Username<input id="g-${panel}-user" class="lv-input" autocomplete="username" autocapitalize="none" spellcheck="false" ${off ? 'disabled' : ''}/></label>
-    <label class="field-label">Password<input id="g-${panel}-pass" class="lv-input" type="password" autocomplete="current-password" ${off ? 'disabled' : ''}/></label>
-    ${gateMsg(panel)}
-    <button type="submit" class="lv-btn lv-btn-primary gate-go" id="g-${panel}-go" ${off ? 'disabled' : ''}>Sign in as ${t.title.toLowerCase()}</button>
-  </form>`;
+// The illustrated store scene beside the card (decorative).
+const GATE_SCENE = `<svg viewBox="0 0 420 330" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gsDesk" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="gs-desk-a" stop-color="#e7e5e4"/><stop offset="1" class="gs-desk-b" stop-color="#cfcac6"/></linearGradient>
+    <linearGradient id="gsScreen" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#4b5563"/><stop offset="1" stop-color="#1f2937"/></linearGradient>
+    <linearGradient id="gsBag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+  </defs>
+  <g fill="#ffffff"><path d="M40 92l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/><path d="M86 52l2 5 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z"/><path d="M118 104l2.5 6 6 .8-4.4 4 1 6-5.1-2.9-5.2 2.9 1-6-4.3-4 6-.8z"/><circle cx="64" cy="128" r="2.5"/><circle cx="150" cy="64" r="2"/></g>
+  <path d="M96 112 q60 -60 150 -40" fill="none" stroke="#a8a29e" stroke-width="2" stroke-dasharray="5 6"/>
+  <g transform="translate(244 58) rotate(-18)"><path d="M0 14 L44 0 L30 30 L20 20 Z" fill="#ffffff"/><path d="M20 20 L44 0 L24 26 Z" fill="#e5e7eb"/></g>
+  <ellipse cx="210" cy="306" rx="190" ry="14" fill="#000000" opacity=".08"/>
+  <rect x="20" y="268" width="380" height="38" rx="6" fill="url(#gsDesk)"/>
+  <!-- register: monitor -->
+  <rect x="52" y="130" width="150" height="104" rx="10" fill="#9ca3af"/><rect x="60" y="138" width="134" height="88" rx="5" fill="url(#gsScreen)"/>
+  <g fill="#9ca3af" opacity=".55"><rect x="70" y="150" width="60" height="6" rx="3"/><rect x="70" y="162" width="84" height="6" rx="3"/><rect x="70" y="174" width="48" height="6" rx="3"/></g>
+  <rect x="140" y="196" width="44" height="20" rx="4" fill="#22c55e"/><text x="162" y="210" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff" font-family="Segoe UI, Arial">PAY</text>
+  <rect x="118" y="234" width="18" height="16" fill="#9ca3af"/><rect x="92" y="248" width="70" height="8" rx="4" fill="#78716c"/>
+  <!-- manuals -->
+  <rect x="34" y="250" width="150" height="20" rx="4" fill="#c2410c"/><rect x="40" y="254" width="140" height="12" rx="2" fill="#fed7aa"/>
+  <rect x="44" y="232" width="134" height="20" rx="4" fill="#15803d"/><rect x="50" y="236" width="124" height="12" rx="2" fill="#bbf7d0"/>
+  <rect x="150" y="232" width="8" height="38" fill="#dc2626"/><path d="M150 270 v12 l4 -4 l4 4 v-12z" fill="#dc2626"/>
+  <!-- receipt printer + receipt -->
+  <rect x="212" y="226" width="58" height="44" rx="8" fill="#374151"/><rect x="222" y="218" width="38" height="12" rx="3" fill="#1f2937"/>
+  <path d="M226 220 v-46 l4 3 4 -3 4 3 4 -3 4 3 4 -3 4 3 4 -3 v46z" fill="#ffffff"/><g fill="#d1d5db"><rect x="230" y="184" width="22" height="3" rx="1.5"/><rect x="230" y="191" width="16" height="3" rx="1.5"/><rect x="230" y="198" width="24" height="3" rx="1.5"/><rect x="230" y="207" width="12" height="4" rx="2" fill="#3d8bfd"/></g>
+  <!-- basket -->
+  <path d="M286 214 h88 l-10 56 h-68 z" fill="url(#gsBag)"/><path d="M302 214 q28 -46 56 0" fill="none" stroke="#6d28d9" stroke-width="7" stroke-linecap="round"/>
+  <g stroke="#c4b5fd" stroke-width="3"><line x1="306" y1="226" x2="312" y2="262"/><line x1="330" y1="226" x2="330" y2="262"/><line x1="354" y1="226" x2="348" y2="262"/></g>
+  <rect x="300" y="196" width="22" height="26" rx="4" fill="#facc15"/><rect x="326" y="190" width="18" height="32" rx="4" fill="#fb923c"/><circle cx="356" cy="206" r="12" fill="#ef4444"/><path d="M356 194 q4 -6 9 -5" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+  <!-- scanner + beam -->
+  <g transform="translate(372 150) rotate(28)"><rect x="-10" y="0" width="22" height="44" rx="6" fill="#1f2937"/><path d="M-14 -10 h30 l-4 14 h-22 z" fill="#facc15"/></g>
+  <path d="M358 150 L320 196" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <!-- price tag -->
+  <g transform="translate(250 120) rotate(10)"><path d="M0 0 h54 l14 14 -14 14 h-54 z" fill="#ffffff"/><circle cx="58" cy="14" r="3" fill="#d6d3d1"/><text x="26" y="19" text-anchor="middle" font-size="13" font-weight="800" fill="#4f5bf0" font-family="Segoe UI, Arial">$2.99</text></g>
+</svg>`;
+const GATE_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+function gatePass(id, auto) {
+  return `<span class="gate-pass"><input id="${id}" class="gate-input" type="password" autocomplete="${auto}"/><button type="button" class="gate-eye" onclick="gateTogglePass('${id}', this)" aria-label="Show password" aria-pressed="false">${GATE_EYE}</button></span>`;
+}
+window.gateTogglePass = function(id, btn) {
+  const f = document.getElementById(id), show = f.type === 'password';
+  f.type = show ? 'text' : 'password'; btn.setAttribute('aria-pressed', String(show)); btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); f.focus();
+};
+function gateCard(head, inner, submit) {
+  return `<form class="gate-card" onsubmit="event.preventDefault(); ${submit}" autocomplete="on" novalidate>
+    <div class="gate-card-bar"><h2>${head}</h2></div><div class="gate-card-body">${inner}</div></form>`;
 }
 function gateStatusHtml() {
   if (!classServer()) return '<span class="gate-dot warn"></span>This PC is not connected to a class yet. The local admin can set the class server.';
@@ -89,48 +122,60 @@ function gateStatusHtml() {
   return gate.reach ? '<span class="gate-dot ok"></span>Connected to the class server' : '<span class="gate-dot warn"></span>Cannot reach the class server. Check the network, then reload.';
 }
 function gateRender() {
-  const el = gateEl(); let body = '', foot = '';
+  const el = gateEl(); let top = '', card = '', foot = '';
+  const side = gate.side || 'student', off = !classServer();
   if (gate.mode === 'setup') {
-    body = `<form class="gate-card gate-wide" onsubmit="event.preventDefault(); gateSetup()">
-      <div class="gate-card-head"><span class="gate-icon" aria-hidden="true">🛡</span><div><h2>Set up this PC</h2><p>First start on this PC. Create the local admin: it opens everything here, even without the class server. Keep it for yourself.</p></div></div>
-      <div class="gate-grid">
-        <label class="field-label">Local admin username<input id="g-su-user" class="lv-input" autocomplete="username" autocapitalize="none" value="admin"/></label>
-        <span></span>
-        <label class="field-label">Password (at least 8 characters)<input id="g-su-pass" class="lv-input" type="password" autocomplete="new-password"/></label>
-        <label class="field-label">Password again<input id="g-su-pass2" class="lv-input" type="password" autocomplete="new-password"/></label>
-      </div>
-      <label class="field-label">Class server address ${clsLocal.serverFixed ? '(set by IT)' : '(from IT; you can add it later)'}<input id="g-su-server" class="lv-input" value="${escHtml(clsLocal.server)}" placeholder="for example trainingsrv or 192.168.1.20" ${clsLocal.serverFixed ? 'readonly' : ''}/></label>
-      ${gateMsg('setup')}
-      <button type="submit" class="lv-btn lv-btn-primary gate-go">Save and continue</button></form>`;
+    card = gateCard('SET UP THIS PC', `<p class="gate-intro">First start on this PC. Create the local admin: it opens everything here, even without the class server. Keep it for yourself.</p>
+      <label class="gate-label">Local admin username<input id="g-su-user" class="gate-input" autocomplete="username" autocapitalize="none" value="admin"/></label>
+      <label class="gate-label">Password (at least 8 characters)${gatePass('g-su-pass', 'new-password')}</label>
+      <label class="gate-label">Password again${gatePass('g-su-pass2', 'new-password')}</label>
+      <label class="gate-label">Class server address ${clsLocal.serverFixed ? '(set by IT)' : '(from IT; you can add it later)'}<input id="g-su-server" class="gate-input" value="${escHtml(clsLocal.server)}" placeholder="for example trainingsrv or 192.168.1.20" ${clsLocal.serverFixed ? 'readonly' : ''}/></label>
+      ${gateMsg('setup')}<button type="submit" class="gate-go">Save and continue</button>`, 'gateSetup()');
   } else if (gate.mode === 'local') {
-    body = `<form class="gate-card gate-narrow" onsubmit="event.preventDefault(); gateLocal()">
-      <div class="gate-card-head"><span class="gate-icon" aria-hidden="true">🛡</span><div><h2>Local admin</h2><p>Opens everything on this PC without the class server. Nothing is saved to the class.</p></div></div>
-      <label class="field-label">Username<input id="g-la-user" class="lv-input" autocomplete="username" autocapitalize="none"/></label>
-      <label class="field-label">Password<input id="g-la-pass" class="lv-input" type="password" autocomplete="current-password"/></label>
-      ${gateMsg('local')}
-      <div class="gate-row"><button type="button" class="lv-btn" onclick="gateShow('signin')">◄ Back</button><button type="submit" class="lv-btn lv-btn-primary">Open as local admin</button></div></form>`;
+    card = gateCard('LOCAL ADMIN', `<p class="gate-intro">Opens everything on this PC without the class server. Nothing is saved to the class.</p>
+      <label class="gate-label">Username<input id="g-la-user" class="gate-input" autocomplete="username" autocapitalize="none"/></label>
+      <label class="gate-label">Password${gatePass('g-la-pass', 'current-password')}</label>
+      ${gateMsg('local')}<button type="submit" class="gate-go">Open as local admin</button>
+      <button type="button" class="gate-text-btn" onclick="gateShow('signin')">◄ Back to sign in</button>`, 'gateLocal()');
   } else if (gate.mode === 'change') {
-    body = `<form class="gate-card gate-narrow" onsubmit="event.preventDefault(); gateChangePassword()">
-      <div class="gate-card-head"><span class="gate-icon" aria-hidden="true">🔑</span><div><h2>Choose your own password</h2><p>Welcome, <strong>${escHtml(CLS.name)}</strong>. You signed in with a temporary password. Choose your own before you continue.</p></div></div>
+    card = gateCard('NEW PASSWORD', `<p class="gate-intro">Welcome, <strong>${escHtml(CLS.name)}</strong>. You signed in with a temporary password. Choose your own before you continue.</p>
       <input type="text" autocomplete="username" value="${escHtml(CLS.username)}" class="hidden" readonly/>
-      <label class="field-label">New password (at least 8 characters)<input id="g-pw-new" class="lv-input" type="password" autocomplete="new-password"/></label>
-      <label class="field-label">New password again<input id="g-pw-new2" class="lv-input" type="password" autocomplete="new-password"/></label>
-      ${gateMsg('change')}
-      <div class="gate-row"><button type="button" class="lv-btn" onclick="gateCancelChange()">Cancel</button><button type="submit" class="lv-btn lv-btn-primary">Save and continue</button></div></form>`;
+      <label class="gate-label">New password (at least 8 characters)${gatePass('g-pw-new', 'new-password')}</label>
+      <label class="gate-label">New password again${gatePass('g-pw-new2', 'new-password')}</label>
+      ${gateMsg('change')}<button type="submit" class="gate-go">Save and continue</button>
+      <button type="button" class="gate-text-btn" onclick="gateCancelChange()">Cancel</button>`, 'gateChangePassword()');
   } else if (gate.mode === 'busy') {
-    body = `<div class="gate-card gate-narrow gate-busy"><div class="gate-spinner" aria-hidden="true"></div><p>${escHtml(gate.busy || 'Loading your progress…')}</p></div>`;
+    card = `<div class="gate-card"><div class="gate-card-bar"><h2>PLEASE WAIT</h2></div><div class="gate-card-body gate-busy"><div class="gate-spinner" aria-hidden="true"></div><p>${escHtml(gate.busy || 'Loading your progress…')}</p></div></div>`;
   } else {
-    body = `<div class="gate-split">${signInCard('student')}${signInCard('trainer')}</div>`;
-    foot = `<div class="gate-foot"><span class="gate-status">${gateStatusHtml()}</span>${SERVED ? '' : '<button type="button" class="gate-link" onclick="gateShow(\'local\')">Local admin</button>'}</div>`;
+    top = `<div class="gate-switch" role="group" aria-label="Sign in as">
+      <button type="button" class="${side === 'student' ? 'on' : ''}" aria-pressed="${side === 'student'}" onclick="gateSide('student')">Student</button>
+      <button type="button" class="${side === 'trainer' ? 'on' : ''}" aria-pressed="${side === 'trainer'}" onclick="gateSide('trainer')">Trainer</button></div>`;
+    card = gateCard('LOG IN', `
+      <label class="gate-label">Username<input id="g-user" class="gate-input" autocomplete="username" autocapitalize="none" spellcheck="false" ${off ? 'disabled' : ''}/></label>
+      <label class="gate-label">Password<span class="gate-pass"><input id="g-pass" class="gate-input" type="password" autocomplete="current-password" ${off ? 'disabled' : ''}/><button type="button" class="gate-eye" onclick="gateTogglePass('g-pass', this)" aria-label="Show password" aria-pressed="false" ${off ? 'disabled' : ''}>${GATE_EYE}</button></span></label>
+      <button type="button" class="gate-forgot" onclick="gateForgot()">Forgot password?</button>
+      ${gateMsg('signin')}
+      <button type="submit" class="gate-go" id="g-go" ${off ? 'disabled' : ''}>Log in as ${side}</button>`, `gateSignIn(gate.side || 'student')`);
+    foot = `<div class="gate-foot"><span class="gate-status">${gateStatusHtml()}</span>${SERVED ? '' : '<button type="button" class="gate-text-btn" onclick="gateShow(\'local\')">Local admin</button>'}</div>`;
   }
-  el.innerHTML = `<div class="gate-box">
-    <div class="gate-brand"><div class="gate-logo">LV</div><div><h1>LogiVision Training Studio</h1><p>${gate.mode === 'setup' ? 'Welcome' : 'Sign in to continue'}</p></div></div>
-    ${body}${foot}
-    <p class="gate-credit">Created by Aleem Maknojia</p></div>`;
+  el.innerHTML = `<div class="gate-stage">
+    <div class="gate-scene"><div class="gate-brand"><span class="gate-word">LogiVision<span class="brand-dot">.</span></span><span class="gate-tag">Training Studio</span></div>${GATE_SCENE}</div>
+    <div class="gate-panel">${top}${card}${foot}</div>
+  </div><p class="gate-credit">Created by Aleem Maknojia</p>`;
   el.classList.remove('hidden'); document.body.classList.add('gate-open'); setAppInert(true);
-  const first = { signin: 'g-student-user', setup: 'g-su-pass', local: 'g-la-user', change: 'g-pw-new' }[gate.mode];
+  const first = { signin: 'g-user', setup: 'g-su-pass', local: 'g-la-user', change: 'g-pw-new' }[gate.mode];
   setTimeout(() => { const f = document.getElementById(first); if (f && !f.disabled) f.focus(); }, 30);
 }
+window.gateSide = function(side) {
+  const u = document.getElementById('g-user'), p = document.getElementById('g-pass'), keep = [u ? u.value : '', p ? p.value : ''];
+  gate.side = side; gate.msg = {}; gateRender();
+  const u2 = document.getElementById('g-user'), p2 = document.getElementById('g-pass'); if (u2) { u2.value = keep[0]; p2.value = keep[1]; }
+};
+window.gateForgot = function() {
+  gate.msg = { signin: gate.side === 'trainer' ? 'Ask another trainer (or the setup admin) to reset your password. You get a new temporary password.' : 'Ask your trainer to reset your password. You get a new temporary password.' };
+  const u = document.getElementById('g-user'), keep = u ? u.value : ''; gateRender(); const u2 = document.getElementById('g-user'); if (u2) u2.value = keep;
+  const m = document.querySelector('#lv-gate .gate-msg'); if (m) m.classList.add('info');
+};
 window.gateShow = function(mode) { gate.mode = mode; gate.msg = {}; gateRender(); if (mode === 'signin') gateCheckServer(); };
 // While the sign-in screen is up, the app behind it cannot be reached by keyboard or screen reader.
 function setAppInert(on) { [...document.body.children].forEach(c => { if (c.id !== 'lv-gate' && c.tagName !== 'SCRIPT') c.inert = on; }); }
@@ -142,7 +187,7 @@ async function gateCheckServer() {
   gate.reach = r.ok;
   const s = document.querySelector('#lv-gate .gate-status'); if (s) s.innerHTML = gateStatusHtml();
 }
-function gateFail(key, text) { gate.msg = { [key]: text }; const keep = {}; ['g-student-user', 'g-trainer-user', 'g-la-user'].forEach(id => { const f = document.getElementById(id); if (f) keep[id] = f.value; }); gateRender(); Object.keys(keep).forEach(id => { const f = document.getElementById(id); if (f) f.value = keep[id]; }); const p = document.getElementById({ student: 'g-student-pass', trainer: 'g-trainer-pass', local: 'g-la-pass' }[key]); if (p) setTimeout(() => p.focus(), 40); }
+function gateFail(key, text) { gate.msg = { [key]: text }; const keep = {}; ['g-user', 'g-la-user', 'g-su-user', 'g-su-server'].forEach(id => { const f = document.getElementById(id); if (f) keep[id] = f.value; }); gateRender(); Object.keys(keep).forEach(id => { const f = document.getElementById(id); if (f) f.value = keep[id]; }); const p = document.getElementById({ signin: 'g-pass', local: 'g-la-pass', setup: 'g-su-pass', change: 'g-pw-new' }[key]); if (p) setTimeout(() => p.focus(), 40); }
 
 window.gateSetup = async function() {
   const u = document.getElementById('g-su-user').value.trim().toLowerCase(), p1 = document.getElementById('g-su-pass').value, p2 = document.getElementById('g-su-pass2').value, sv = document.getElementById('g-su-server').value;
@@ -166,16 +211,19 @@ window.gateLocal = async function() {
   await enterApp();
 };
 window.gateSignIn = async function(panel) {
-  const username = document.getElementById(`g-${panel}-user`).value.trim().toLowerCase(), password = document.getElementById(`g-${panel}-pass`).value;
-  if (!username || !password) return gateFail(panel, 'Enter your username and password.');
-  const btn = document.getElementById(`g-${panel}-go`); if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+  const username = document.getElementById('g-user').value.trim().toLowerCase(), password = document.getElementById('g-pass').value;
+  if (!username || !password) return gateFail('signin', 'Enter your username and password.');
+  const btn = document.getElementById('g-go'); if (btn) { btn.disabled = true; btn.textContent = 'Logging in…'; }
   const server = classServer(), r = await classApi('login', 'POST', { username, password }, server, null);
-  if (btn) { btn.disabled = false; btn.textContent = `Sign in as ${panel}`; }
-  if (!r.ok) return gateFail(panel, r.data.error || 'Sign-in failed.');
+  if (btn) { btn.disabled = false; btn.textContent = `Log in as ${panel}`; }
+  if (!r.ok) return gateFail('signin', r.data.error || 'Sign-in failed.');
   const role = r.data.role, isStudentAcct = role === 'student';
   if ((panel === 'student') !== isStudentAcct) {
     classApi('logout', 'POST', null, server, r.data.token);
-    return gateFail(panel, isStudentAcct ? 'This is a student account: use the Student side.' : 'This is a trainer account: use the Trainer side.');
+    gate.side = isStudentAcct ? 'student' : 'trainer';   // switch the tab for them; the fields are kept
+    gateFail('signin', isStudentAcct ? 'This is a student account. Switched to Student: press Log in again.' : 'This is a trainer account. Switched to Trainer: press Log in again.');
+    const pp = document.getElementById('g-pass'); if (pp) pp.value = password;
+    return;
   }
   CLS = { server, token: r.data.token, username: r.data.username, name: r.data.name, role, mustChange: !!r.data.mustChange };
   saveClassSession();
@@ -209,9 +257,31 @@ function mergeResults(a, b) {
 function stashUnsent() {
   if (state.classOwner && state.classDirty && !String(state.classOwner).startsWith('@')) {
     state.classPending = state.classPending || {};
-    state.classPending[state.classOwner] = { results: state.learning.results, missionsDone: state.missionsDone, at: new Date().toISOString() };
+    state.classPending[state.classOwner] = { results: state.learning.results, missionsDone: state.missionsDone, store: storeSnapshot(), at: new Date().toISOString() };
   }
   state.classDirty = false;
+}
+// ---------- The practice store belongs to the person signed in ----------
+// Everything in state except course progress and class bookkeeping is "the store" (register, back office, settings).
+// A student's store is saved on the class server with their progress; everyone else starts from a fresh store at each sign-in.
+const POS_FRESH = JSON.stringify(pos);
+// The loaded store catalog (catalogOn, catalogRef) is a trainer aid that belongs to the PC, so it stays when the owner changes.
+const NON_STORE_KEYS = ['learner', 'learning', 'missionsDone', 'tourDone', 'classOwner', 'classDirty', 'classPending', 'catalogOn', 'catalogRef'];
+function storeSnapshot() {
+  saveStateFields();
+  const all = JSON.parse(JSON.stringify(state, typeof catalogSaveReplacer === 'function' ? catalogSaveReplacer : undefined));
+  NON_STORE_KEYS.forEach(k => { delete all[k]; });
+  return all;
+}
+function saveStateFields() { state.heldSales = pos.heldSales; state.holdSeq = pos.holdSeq; }
+function applyStore(snap) {
+  const keep = {}; NON_STORE_KEYS.forEach(k => { keep[k] = state[k]; });
+  state = migrateState(Object.assign(createInitialState(), snap && typeof snap === 'object' ? snap : {}, keep));
+  if (typeof rehydrateDeltas === 'function') rehydrateDeltas();
+  restorePosFromState();
+  Object.assign(pos, JSON.parse(POS_FRESH), { heldSales: pos.heldSales, holdSeq: pos.holdSeq });   // no open sale or signed-in cashier carries over
+  try { renderPosButtons(); renderLposAll(); } catch (e) {}
+  try { if (typeof refreshCatalogUi === 'function') refreshCatalogUi(); } catch (e) {}
 }
 function clearCourseState(owner, name, track) {
   state.learning = { current: null, results: {} }; state.missionsDone = {};
@@ -226,7 +296,7 @@ async function enterApp() {
     if (!r.ok) { const why = r.data.error || 'Could not load your progress.'; CLS = null; saveClassSession(); gate.mode = 'signin'; return gateFail('student', why); }
     const srv = r.data.data || {};
     if (state.classOwner !== CLS.username) stashUnsent();
-    const sameOwner = state.classOwner === CLS.username, local = sameOwner && state.classDirty ? { results: state.learning.results, missionsDone: state.missionsDone } : null;
+    const sameOwner = state.classOwner === CLS.username, local = sameOwner && state.classDirty ? { results: state.learning.results, missionsDone: state.missionsDone, store: storeSnapshot() } : null;
     const pending = state.classPending && state.classPending[CLS.username];
     const sl = srv.learner || {};
     clearCourseState(CLS.username, CLS.name, sl.track);
@@ -235,12 +305,15 @@ async function enterApp() {
     state.missionsDone = Object.assign({}, srv.missionsDone || {});
     state.tourDone = !!srv.tourDone;
     [local, pending].forEach(x => { if (x) { state.learning.results = mergeResults(state.learning.results, x.results); Object.assign(state.missionsDone, x.missionsDone || {}); } });
+    // The store: unsent work on this PC wins, then the server copy, then (first sign-in after the update) this PC's store if it was already theirs.
+    const storeSrc = (local && local.store) || (pending && pending.store) || srv.store || (sameOwner ? storeSnapshot() : null);
+    applyStore(storeSrc);
     if (pending) delete state.classPending[CLS.username];
     state.classDirty = !!(local || pending);
   } else {
     // Trainers and the local admin try lessons on this PC only; that is never saved to the class.
     const owner = '@' + CLS.role + ':' + CLS.username;
-    if (state.classOwner !== owner) { stashUnsent(); clearCourseState(owner, CLS.name); }
+    if (state.classOwner !== owner) { stashUnsent(); clearCourseState(owner, CLS.name); applyStore(null); }
   }
   clsSync = { status: 'idle', lastSent: '', timer: null };
   _saveStateLocal();
@@ -258,15 +331,17 @@ function applyRoleUi() { document.body.dataset.role = CLS ? CLS.role : ''; }
 
 // ---------- Sidebar chip and account menu ----------
 function classChipHtml() {
-  if (!CLS) return '👥 Sign in';
-  const who = escHtml(CLS.name || CLS.username);
-  if (CLS.role === 'local') return '🛡 Local admin';
-  if (CLS.role === 'admin') return `🛡 ${who} · admin`;
-  if (CLS.role === 'trainer') return `🎓 ${who} · trainer`;
-  const st = { ok: '✓ saved', offline: '⚠ offline, will retry', signin: '⚠ sign in again', sending: '… saving', idle: '' }[clsSync.status] || '';
-  return `👤 ${who} ${st ? '· ' + st : ''}`;
+  const chev = '<svg class="pc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="8 9 12 5 16 9"/><polyline points="8 15 12 19 16 15"/></svg>';
+  const card = (cls, initials, name, sub, warn) => `<span class="pc-avatar ${cls}" aria-hidden="true">${escHtml(initials)}</span><span class="pc-txt"><span class="pc-name">${escHtml(name)}</span><span class="pc-sub${warn ? ' warn' : ''}">${sub}</span></span>${chev}`;
+  if (!CLS) return card('none', '?', 'Sign in', 'Student or trainer');
+  const name = CLS.name || CLS.username, initials = String(name).trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  if (CLS.role === 'local') return card('local', 'LA', 'Local admin', 'This PC only');
+  if (CLS.role === 'admin') return card('admin', initials, name, 'Setup admin');
+  if (CLS.role === 'trainer') return card('trainer', initials, name, 'Trainer');
+  const st = { ok: '✓ Progress saved', offline: '⚠ Offline, will retry', signin: '⚠ Sign in again', sending: 'Saving…', idle: 'Student' }[clsSync.status] || 'Student';
+  return card('student', initials, name, st, clsSync.status === 'offline' || clsSync.status === 'signin');
 }
-function refreshClassChip() { const el = document.getElementById('btn-class'); if (el) el.innerHTML = classChipHtml(); }
+function refreshClassChip() { const el = document.getElementById('btn-class'); if (el) el.innerHTML = classChipHtml(); if (typeof refreshGreeting === 'function') refreshGreeting(); }
 window.openClassMenu = function() {
   if (!CLS) return gateShow('signin');
   const local = CLS.role === 'local';
@@ -325,7 +400,7 @@ window.saveLocalPcSettings = async function() {
 // ---------- Sync (students) ----------
 function classPayload() {
   const l = state.learner || {};
-  return { results: state.learning.results, missionsDone: state.missionsDone, tourDone: !!state.tourDone, learner: { name: CLS.name, track: l.track || '', startedAt: l.startedAt || '', lastVisit: l.lastVisit || '' }, summary: buildResults() };
+  return { results: state.learning.results, missionsDone: state.missionsDone, tourDone: !!state.tourDone, learner: { name: CLS.name, track: l.track || '', startedAt: l.startedAt || '', lastVisit: l.lastVisit || '' }, store: storeSnapshot(), summary: buildResults() };
 }
 function classQueueSync() {
   if (!isStudent() || state.classOwner !== CLS.username) return;
@@ -334,11 +409,11 @@ function classQueueSync() {
 }
 async function classSyncNow() {
   if (!isStudent() || state.classOwner !== CLS.username) return;
-  const p = classPayload(), key = JSON.stringify([p.results, p.missionsDone, p.tourDone]);
+  const p = classPayload(), key = JSON.stringify([p.results, p.missionsDone, p.tourDone, p.store]);
   if (key === clsSync.lastSent && clsSync.status === 'ok' && !state.classDirty) return;
   clsSync.status = 'sending'; refreshClassChip();
   const r = await classApi('me/progress', 'PUT', p);
-  if (r.ok) { clsSync.lastSent = key; clsSync.status = 'ok'; if (state.classDirty && JSON.stringify([state.learning.results, state.missionsDone, !!state.tourDone]) === key) { state.classDirty = false; _saveStateLocal(); } }
+  if (r.ok) { clsSync.lastSent = key; clsSync.status = 'ok'; if (state.classDirty && JSON.stringify([state.learning.results, state.missionsDone, !!state.tourDone, storeSnapshot()]) === key) { state.classDirty = false; _saveStateLocal(); } }
   else if (r.status === 401 || r.status === 403) clsSync.status = 'signin';
   else clsSync.status = 'offline';
   refreshClassChip();
@@ -366,7 +441,7 @@ window.classSignOut = async function(force) {
   const tc = document.getElementById('tour-card');   // close an open orientation without marking it done for this student
   if (tc && !tc.classList.contains('hidden')) { if (typeof clearTourSpotlight === 'function') clearTourSpotlight(); try { tourIdx = -1; } catch (e) {} tc.classList.add('hidden'); }
   stashUnsent();
-  clearCourseState(null, '', 'core'); state.learner = null; state.tourDone = true;
+  clearCourseState(null, '', 'core'); state.learner = null; state.tourDone = true; applyStore(null);
   CLS = null; saveClassSession(); clsSync = { status: 'idle', lastSent: '', timer: null }; stopLive();
   closeModal(); _saveStateLocal(); applyRoleUi(); refreshClassChip();
   if (typeof renderCourseMap === 'function') renderCourseMap();

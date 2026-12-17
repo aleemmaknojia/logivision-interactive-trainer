@@ -1,0 +1,229 @@
+/* ================== DASHBOARD LOOK (Dec 2026): neutral dark panels, blue accent, rounded cards ==================
+   Applies to the app around the simulators: sidebar, header, Home, Course, Guide, Staging, results, sign-in.
+   L-POS, L-BOSS and PosSetup & Tools must look like the real LogiVision screens, so those three views keep the
+   previous colour tokens (block at the end of this file) and nothing below targets their content. */
+:root {
+  --bg: #18181b;
+  --sidebar: #1e1e22;
+  --surface: #26262b;
+  --surface-2: #2e2e34;
+  --surface-3: #37373e;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.13);
+  --text: #f4f4f5;
+  --text-2: #d4d4d8;
+  --muted: #8e8e98;
+  --accent: #3d8bfd;
+  --accent-hover: #2f7af0;
+  --accent-soft: rgba(61, 139, 253, 0.15);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.38);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --dash-purple: #6d5bd0;
+}
+body.light-theme {
+  --bg: #f4f4f6;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f7;
+  --surface-3: #ebebef;
+  --border: #e6e6ea;
+  --border-strong: #d4d4da;
+  --text: #18181b;
+  --text-2: #3f3f46;
+  --muted: #71717a;
+  --accent: #2f7af0;
+  --accent-hover: #1f66d8;
+  --accent-soft: rgba(47, 122, 240, 0.1);
+}
+body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Sidebar ---------- */
+.sidebar { border-right: 1px solid var(--border); padding: 26px 16px 16px; gap: 22px; }
+.brand-block { padding: 0 8px 6px; }
+.brand-word { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); line-height: 1.1; }
+.brand-dot { color: #fb6340; }
+.brand-sub { margin-top: 3px; }
+.nav-group { gap: 4px; }
+.nav-group-label { font-size: 10px; letter-spacing: 0.1em; padding: 2px 12px; opacity: 0.8; }
+.nav-item { padding: 10px 12px; border-radius: 10px; color: var(--muted); border: none; }
+.nav-item:hover { background: var(--surface); color: var(--text); }
+.nav-item.active { background: var(--accent); color: #ffffff; border: none; box-shadow: 0 6px 18px rgba(61, 139, 253, 0.35); }
+.nav-item.active .nav-badge { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.sidebar-footer { border-top: none; gap: 10px; }
+.lab-toggles { background: transparent; border: 1px dashed var(--border-strong); border-radius: 10px; }
+.util-btn { background: transparent; border-color: var(--border); border-radius: 8px; color: var(--muted); }
+.util-btn:hover { background: var(--surface); color: var(--text); }
+
+/* Profile card (the account button, filled in by classChipHtml) */
+.profile-card {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; color: var(--text);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.profile-card:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.pc-avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 13px; color: #ffffff; background: linear-gradient(135deg, #fb7185, #f97316);
+}
+.pc-avatar.trainer { background: linear-gradient(135deg, #34d399, #059669); }
+.pc-avatar.admin, .pc-avatar.local { background: linear-gradient(135deg, #a78bfa, #6d28d9); }
+.pc-avatar.none { background: var(--surface-3); color: var(--muted); }
+.pc-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pc-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-sub.warn { color: var(--warn); }
+.pc-chev { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+
+/* ---------- Header ---------- */
+.topbar { height: auto; min-height: 64px; background: transparent; border-bottom: none; padding: 22px 24px 6px; align-items: flex-start; position: relative; z-index: 30; }
+.page-greeting { font-size: 17px; font-weight: 500; color: var(--text-2); }
+.page-greeting:empty { display: none; }
+.page-title { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; white-space: normal; }
+.page-greeting:not(:empty) + .page-title { font-size: 28px; line-height: 1.25; }
+.page-subtitle { font-size: 12.5px; white-space: normal; }
+.page-subtitle:empty { display: none; }
+.topbar-right { gap: 14px; padding-top: 6px; position: relative; }
+.search-box { position: relative; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.search-box > svg { width: 17px; height: 17px; flex-shrink: 0; }
+.search-box input {
+  width: 230px; background: transparent; border: none; border-bottom: 1px solid transparent; color: var(--text); padding: 6px 2px; outline: none; font-size: 12.5px;
+}
+.search-box input:focus { border-bottom-color: var(--accent); }
+.search-box input::placeholder { color: var(--muted); }
+.search-results {
+  position: absolute; top: 38px; right: 0; width: 360px; max-height: 380px; overflow-y: auto; z-index: 60;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow-md); padding: 6px;
+}
+.search-item {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; width: 100%; text-align: left;
+  background: transparent; border: none; border-radius: 10px; padding: 8px 10px; color: var(--text);
+}
+.search-item.active, .search-item:hover { background: var(--surface-2); }
+.search-kind { grid-row: span 2; align-self: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; }
+.search-label { font-weight: 600; font-size: 12.5px; }
+.search-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-empty { padding: 10px; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 1120px) { .search-box input { width: 150px; } }
+@media (max-width: 700px) { .search-box { display: none; } }
+
+.bell-btn {
+  position: relative; width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text); box-shadow: var(--shadow-sm);
+}
+.bell-btn:hover { background: var(--surface-2); }
+.bell-btn > svg { width: 19px; height: 19px; }
+.bell-btn #comms-dot { position: absolute; bottom: 7px; right: 8px; width: 7px; height: 7px; box-shadow: 0 0 0 2px var(--surface); }
+.bell-count {
+  position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  background: #fb6340; color: #ffffff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.sync-panel {
+  position: absolute; top: 56px; right: 0; width: 300px; z-index: 60; background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: 14px; box-shadow: var(--shadow-md); padding: 14px 16px;
+}
+.sync-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.sync-text { margin: 6px 0 10px; font-size: 12.5px; color: var(--text-2); }
+.sync-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--border); color: var(--text-2); }
+.sync-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
+.content-scroll { padding-top: 14px; }   /* side padding unchanged (24px), so the LogiVision screens keep their exact width */
+
+/* ---------- Home dashboard ---------- */
+.dash-grid {
+  display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 26px 28px;
+  grid-template-areas: "hero side" "path points";
+}
+.dash-hero-wrap { grid-area: hero; }
+.dash-side { grid-area: side; }
+.dash-path { grid-area: path; }
+.dash-points { grid-area: points; }
+@media (max-width: 1060px) { .dash-grid { grid-template-columns: 1fr; grid-template-areas: "hero" "side" "path" "points"; } }
+.dash-h { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: var(--text); }
+.dash-side .dash-h { margin-top: 2px; }
+
+.hero-blue {
+  position: relative; display: grid; grid-template-columns: minmax(160px, 0.9fr) 1.1fr; gap: 18px; align-items: center;
+  background: linear-gradient(135deg, #4a94ff, #2f74e8); color: #ffffff; border-radius: 20px; padding: 22px 26px 18px;
+  min-height: 250px; box-shadow: 0 14px 0 -6px rgba(47, 116, 232, 0.45), 0 18px 34px rgba(37, 99, 235, 0.28);
+}
+.hero-art svg { width: 100%; height: auto; max-height: 220px; display: block; }
+.hero-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hero-kicker { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.8); }
+.hero-title { margin: 0; font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.hero-text { margin: 0; font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, 0.88); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
+.hero-btn {
+  background: #1f1f23; color: #ffffff; border: none; border-radius: 12px; padding: 11px 22px; font-weight: 600; font-size: 13px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); transition: transform 0.14s ease, background 0.14s ease;
+}
+.hero-btn:hover { background: #000000; transform: translateY(-1px); }
+.hero-link { background: transparent; border: none; color: #ffffff; font-weight: 600; font-size: 12.5px; padding: 6px 2px; text-decoration: underline; text-underline-offset: 3px; }
+.hero-dots { display: flex; gap: 8px; margin-top: 8px; }
+.hero-dot { width: 7px; height: 7px; padding: 0; border-radius: 999px; border: none; background: rgba(255, 255, 255, 0.45); transition: width 0.2s ease, background 0.2s ease; }
+.hero-dot.active { width: 20px; background: #ffffff; }
+.hero-blue :focus-visible { outline-color: #ffffff; }
+@media (max-width: 640px) { .hero-blue { grid-template-columns: 1fr; } .hero-art { max-width: 240px; } }
+
+.module-rows { display: flex; flex-direction: column; gap: 10px; }
+.module-row {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px 14px;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+.module-row:hover { background: var(--surface-2); transform: translateX(2px); }
+.module-ico { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.module-ico svg { width: 20px; height: 20px; }
+.module-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
+.module-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.module-sub { font-size: 11.5px; color: var(--muted); }
+.module-bar { height: 3px; border-radius: 999px; background: var(--surface-3); margin-top: 5px; overflow: hidden; }
+.module-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.module-chev { width: 16px; height: 16px; color: var(--text-2); flex-shrink: 0; }
+
+.path-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .path-grid { grid-template-columns: 1fr; } }
+.path-card {
+  display: flex; flex-direction: column; gap: 6px; text-align: left; color: var(--text); min-height: 150px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.path-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.path-title { font-weight: 600; font-size: 13.5px; }
+.path-blurb { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.path-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); }
+.path-star svg { width: 16px; height: 16px; fill: var(--surface-3); }
+.path-star.on svg { fill: #facc15; }
+.path-bar { height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.path-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #22c55e); border-radius: 999px; }
+
+.points-card { background: linear-gradient(140deg, #7563e0, #5b49c4); border-radius: 18px; padding: 14px 16px 10px; color: #ffffff; }
+.points-head { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.9); margin-bottom: 6px; }
+.points-track { background: rgba(255, 255, 255, 0.2); height: 5px; }
+.points-track .progress-fill { background: #ffffff; }
+.points-chart svg { width: 100%; height: auto; display: block; margin-top: 4px; }
+.ch-grid { stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
+.ch-y { fill: rgba(255, 255, 255, 0.7); font-size: 9px; text-anchor: end; }
+.ch-x { fill: rgba(255, 255, 255, 0.7); font-size: 9px; }
+.ch-drop { stroke: rgba(255, 255, 255, 0.5); stroke-dasharray: 3 3; }
+.ch-tip { fill: #4c3bb5; font-size: 10.5px; font-weight: 700; text-anchor: middle; }
+.points-cap { font-size: 11px; color: rgba(255, 255, 255, 0.75); text-align: right; margin-top: 2px; }
+
+/* ---------- The real LogiVision screens keep their previous look ---------- */
+#view-lpos, #view-lboss, #view-tools {
+  --bg: #0b1120; --sidebar: #0f172a; --surface: #131c31; --surface-2: #19243d; --surface-3: #1e293b;
+  --border: rgba(148, 163, 184, 0.16); --border-strong: rgba(148, 163, 184, 0.28);
+  --text: #f1f5f9; --text-2: #cbd5e1; --muted: #94a3b8;
+  --accent: #3b82f6; --accent-hover: #2563eb; --accent-soft: rgba(59, 130, 246, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25); --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --radius: 12px; --radius-sm: 8px;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+  color: var(--text);
+}
+body.light-theme #view-lpos, body.light-theme #view-lboss, body.light-theme #view-tools {
+  --bg: #f3f6fb; --sidebar: #ffffff; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #f1f5f9;
+  --border: #e2e8f0; --border-strong: #cbd5e1; --text: #0f172a; --text-2: #334155; --muted: #64748b;
+  --accent: #2563eb; --accent-hover: #1d4ed8; --accent-soft: rgba(37, 99, 235, 0.09);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06); --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
+}

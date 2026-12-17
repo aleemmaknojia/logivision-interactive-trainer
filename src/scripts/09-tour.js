@@ -45,7 +45,7 @@ const TOUR_STEPS = [
   {
     title: '8. Real-Time Store Sync (Outbox ⇄ Polling ⇄ L-BOSS)',
     view: 'lboss', sub: 'polling', target: '#comms-pill',
-    body: 'Frontend and backend stay connected continuously:<br/><ul class="tour-list" style="margin-top:6px;"><li>Every L-POS sale drops a <code>.sil</code> file into Register 001\'s <code>Outbox</code>.</li><li><strong>Polling.exe</strong> automatically absorbs those sales into L-BOSS EJ receipts, End-of-Day Reports, SQL (<code>RPT_ITM_S</code>), and Item Stock/Sold counts.</li><li>Watch the <strong>Live Sync</strong> badge in the top bar anytime.</li></ul>'
+    body: 'Frontend and backend stay connected continuously:<br/><ul class="tour-list" style="margin-top:6px;"><li>Every L-POS sale drops a <code>.sil</code> file into Register 001\'s <code>Outbox</code>.</li><li><strong>Polling.exe</strong> automatically absorbs those sales into L-BOSS EJ receipts, End-of-Day Reports, SQL (<code>RPT_ITM_S</code>), and Item Stock/Sold counts.</li><li>The <strong>bell</strong> at the top right shows the store sync: a number means files are waiting.</li></ul>'
   },
   {
     title: '9. PosSetup & Store Utilities',
@@ -54,7 +54,7 @@ const TOUR_STEPS = [
   },
   {
     title: '10. Staging Lab, Complete Guide & 12 Missions',
-    view: 'home', target: '#active-mission-pill',
+    view: 'home', target: '#home-continue',
     body: 'You are ready to practice:<br/><ul class="tour-list" style="margin-top:6px;"><li><strong>Staging Lab:</strong> Test <code>BackOffice</code> / <code>POS</code> / <code>Training123</code> / <code>LANE1</code> + complete the install checklist.</li><li><strong>Complete Guide:</strong> Search any command, database table, or keyboard shortcut.</li><li><strong>12 Missions:</strong> Click <strong>Missions (0/12)</strong> in the top bar anytime—every step auto-grades as you practice!</li></ul>'
   }
 ];

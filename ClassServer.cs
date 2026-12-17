@@ -605,6 +605,9 @@ DELETE dbo.LvLessonResults WHERE Username = @u;", "@u", username, "@d", dataJson
                 if (me.role != "student") { status = 403; json = Err("Only student accounts save course progress."); return; }
                 Dictionary<string, object> data = new Dictionary<string, object>();
                 foreach (string k in new string[] { "results", "missionsDone", "learner", "tourDone" }) data[k] = Get(req, k);
+                // The student's practice store (register, back office): only an object is kept, so it follows them to any PC.
+                object storeSnap = Get(req, "store");
+                if (storeSnap is Dictionary<string, object>) data["store"] = storeSnap;
                 object summary = Get(req, "summary");
                 _store.PutProgress(me.username, _json.Serialize(data), summary == null ? null : _json.Serialize(summary), LessonRows(summary));
                 json = Ok(null); return;

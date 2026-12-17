@@ -1,36 +1,28 @@
-<!-- VIEW 0: HOME (one clear next step) -->
+<!-- VIEW 0: HOME (dashboard: next step, modules, practice areas, activity) -->
 <section id="view-home" class="view-section">
-  <div class="card continue-card" id="home-continue" aria-live="polite"></div>
-
-  <div class="card progress-strip">
-    <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700;">
-      <span>Your progress</span>
-      <span id="home-mission-progress" style="color:var(--accent);">0 / 12 missions</span>
+  <div class="dash-grid">
+    <div class="dash-hero-wrap">
+      <div class="hero-blue" id="home-continue" aria-live="polite"></div>
     </div>
-    <div class="progress-track" role="progressbar" aria-label="Missions completed"><div class="progress-fill" id="home-progress-bar" style="width:0%;"></div></div>
-  </div>
 
-  <div class="card">
-    <div class="card-header">
-      <div>
-        <h2 class="card-title">How the store fits together</h2>
-        <p class="card-desc">The register and the back office are one store. Changes travel between them as files.</p>
-      </div>
+    <div class="dash-side">
+      <h2 class="dash-h">Course in progress</h2>
+      <div class="module-rows" id="home-modules"></div>
     </div>
-    <div class="flow-strip">
-      <div class="flow-node">
-        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. L-POS lane (register 001)</div>
-        <div style="font-size:12.5px; color:var(--muted);">Sells from its own local copy of the items, so it keeps working if the back office is down.</div>
-      </div>
-      <div class="flow-arrow" aria-hidden="true">⇄</div>
-      <div class="flow-node">
-        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">2. Inbox / Outbox (SIL files)</div>
-        <div style="font-size:12.5px; color:var(--muted);">Finished sales wait in the lane's <code>Outbox</code>; price changes arrive in its <code>Inbox</code>.</div>
-      </div>
-      <div class="flow-arrow" aria-hidden="true">⇄</div>
-      <div class="flow-node">
-        <div style="font-weight:700; font-size:13px; margin-bottom:4px;">3. L-BOSS back office (901)</div>
-        <div style="font-size:12.5px; color:var(--muted);">Where items, prices, operators and reports are managed and sent to the lanes.</div>
+
+    <div class="dash-path">
+      <h2 class="dash-h">Practise in the store</h2>
+      <div class="path-grid" id="home-path"></div>
+    </div>
+
+    <div class="dash-points">
+      <h2 class="dash-h">Your activity</h2>
+      <div class="points-card">
+        <div class="points-head">
+          <span id="home-mission-progress">0 / 23 lessons · 0 / 12 challenges</span>
+        </div>
+        <div class="progress-track points-track" role="progressbar" aria-label="Lessons completed"><div class="progress-fill" id="home-progress-bar" style="width:0%;"></div></div>
+        <div id="home-chart" class="points-chart"></div>
       </div>
     </div>
   </div>

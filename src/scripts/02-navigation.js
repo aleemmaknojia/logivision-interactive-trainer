@@ -2,7 +2,7 @@
 const VIEW_META = {
   catalog: ['Load a store catalog', 'Trainer aid: the file stays on this PC'],
   results: ['Class results', 'Instructor: open the trainees\' results files'],
-  home: ['Home', 'Your next step and progress'],
+  home: ['What will you learn today?', ''],
   lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
   lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
   tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
@@ -25,6 +25,7 @@ function switchView(v) {
   const meta = VIEW_META[v] || ['LogiVision Studio', ''];
   document.getElementById('page-title').textContent = meta[0];
   document.getElementById('page-subtitle').textContent = meta[1];
+  if (typeof refreshGreeting === 'function') refreshGreeting();
   if (v === 'lboss') renderLbossSub();
   if (v === 'tools') renderToolTab();
   if (v === 'staging') renderStagingChecklist();
@@ -179,6 +180,10 @@ function refreshGlobalChrome() {
       commsDot.className = 'dot dot-ok';
       commsTxt.textContent = `Live Sync: Out 0 • In 0`;
     }
+    const cnt = document.getElementById('comms-count'), n = outCnt + pendingIn;
+    if (cnt) { cnt.textContent = n > 9 ? '9+' : String(n); cnt.classList.toggle('hidden', !n); }
+    const bell = document.getElementById('comms-pill'); if (bell) bell.title = 'Store sync: ' + commsTxt.textContent;
+    if (typeof renderSyncPanel === 'function') renderSyncPanel(true);
   }
   const beepBtn = document.getElementById('btn-scan-beep');
   if (beepBtn) beepBtn.textContent = state.scannerBeep ? 'Beep: ON' : 'Beep: OFF';

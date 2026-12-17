@@ -458,15 +458,20 @@ function renderHomeContinue() {
   setText('home-mission-progress', `${doneN} / ${req.length} lessons · ${missionsDone} / ${MISSIONS.length} challenges`);
   const bar = document.getElementById('home-progress-bar'); if (bar) bar.style.width = Math.round(doneN / req.length * 100) + '%';
   setText('next-mission-txt', nx ? `Next: ${nx.id} ${nx.title}` : 'All lessons done');
+  if (typeof renderHomeDash === 'function') renderHomeDash();
+  if (typeof refreshGreeting === 'function') refreshGreeting();
+  if (typeof renderHomeHero !== 'function') return;
   if (!nx) {
-    box.innerHTML = `<div class="continue-kicker">All available lessons done${who}</div><h2 class="continue-title">More modules arrive in the next phases.</h2><p class="continue-desc">Keep practising with the challenges on the Course page.</p><div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="switchView('learn')">Open the course</button></div>`;
+    renderHomeHero({ kicker: `All available lessons done${who}`, title: 'More modules arrive in the next phases.', text: 'Keep practising with the challenges on the Course page.', actions: `<button class="hero-btn" onclick="switchView('learn')">Open the course</button>` });
     return;
   }
   const resuming = !!cur, phase = resuming && state.learning.current.phase === 'solo' ? ' · Try it yourself' : '';
-  box.innerHTML = `<div class="continue-kicker">${doneN === 0 && !resuming ? `Start here${who}` : `Welcome back${who}`} · Module ${escHtml(String(nx.module.num))}: ${escHtml(nx.module.title)}</div>
-    <h2 class="continue-title">${resuming ? 'Continue' : 'Lesson'} ${escHtml(nx.id)}: ${escHtml(nx.title)}${phase}</h2>
-    <p class="continue-desc">${escHtml(nx.why)} <span style="color:var(--muted);">About ${nx.minutes} min.</span></p>
-    <div class="continue-actions"><button class="lv-btn lv-btn-primary" onclick="continueLearning()">${resuming ? 'Continue' : 'Start'} →</button><button class="lv-btn" onclick="switchView('learn')">See the course</button></div>`;
+  renderHomeHero({
+    kicker: `${doneN === 0 && !resuming ? 'Start here' : 'Up next'} · Module ${escHtml(String(nx.module.num))}: ${escHtml(nx.module.title)}`,
+    title: `${resuming ? 'Continue ' : ''}${escHtml(nx.id)} ${escHtml(nx.title)}${phase}`,
+    text: `${escHtml(nx.why)} About ${nx.minutes} min.`,
+    actions: `<button class="hero-btn" onclick="continueLearning()">${resuming ? 'Continue' : 'Start lesson'}</button><button class="hero-link" onclick="switchView('learn')">See the course</button>`
+  });
 }
 window.continueLearning = function() {
   const cur = state.learning.current;
