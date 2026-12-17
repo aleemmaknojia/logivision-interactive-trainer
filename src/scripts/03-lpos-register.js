@@ -291,6 +291,7 @@ function pressPLU(fromScanner) {
   }
   const item = findPlu(code); pos.buffer = '';
   if (!item) {
+    emit('plu_not_found', { code, scanned: !!fromScanner });
     if (fromScanner) { triggerScannerLaser(false); playScanBeep(false); }
     const prefixHint = /^A0/i.test(code) ? `<div class="badge badge-warn" style="margin-top:8px;">Scanner Tip: Strip prefix "A0" in PosSetup &amp; Tools → Scanner Definition Table (Mission 5)!</div>` : '';
     openModal('PLU / Barcode Not Found', `
@@ -482,7 +483,7 @@ function tenderPayment(method) {
   if (method === 'WIC' && pos.receipt.some(r => r.type === 'tender' && !r.voided)) { posAlert('WIC Rule', 'WIC payment MUST be the <strong>first payment</strong> in a mixed WIC/non-WIC transaction!'); return; }
   let amt = parseFloat(pos.buffer);
   if (isNaN(amt) || amt <= 0) {
-    if (method === 'Cash' && state.posDb.cashCompulsoryTender) { posAlert('Compulsory Tender Active!', 'Pos-Setup has <strong>Compulsory tender = Yes</strong> on Cash (101). Enter exact cash amount!'); return; }
+    if (method === 'Cash' && state.posDb.cashCompulsoryTender) { emit('compulsory_blocked', {}); posAlert('Compulsory Tender Active!', 'Pos-Setup has <strong>Compulsory tender = Yes</strong> on Cash (101). Enter exact cash amount!'); return; }
     amt = tots.balanceDue;
   }
   if (method === 'WIC' && amt > tots.wicSub + 0.001) { posAlert('WIC Limit', `WIC payment (${fmtMoney(amt)}) cannot exceed WIC Subtotal (${fmtMoney(tots.wicSub)}).`); return; }

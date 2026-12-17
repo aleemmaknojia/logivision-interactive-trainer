@@ -69,7 +69,7 @@ window.finishQuestionSet = () => {
 window.startCheckQuiz = function() {
   if (!L || L.lesson.kind !== 'check') return;
   const lesson = L.lesson, mid = lesson.module.id;
-  runQuestionSet({ kind: 'check', title: `${lesson.title}: quiz`, passMark: CHECK_PASS, questions: pickQuestions(bankQuestions(mid), CHECK_QUESTIONS),
+  runQuestionSet({ kind: 'check', title: `${lesson.title}: quiz`, passMark: CHECK_PASS, questions: mid === 'MC' ? COURSE.filter(m => m.lessons && !m.stretch && m.id !== 'MC' && m.id !== 'M0').flatMap(m => pickQuestions(bankQuestions(m.id), 2)) : pickQuestions(bankQuestions(mid), CHECK_QUESTIONS),   // the capstone asks two from every core module
     onDone: (right, n) => {
       const r = lessonResult(lesson.id), pass = right / n >= CHECK_PASS;
       setResult(lesson.id, { examScore: right / n, examBest: Math.max(r.examBest || 0, right / n), examTries: (r.examTries || 0) + 1, examPassed: !!r.examPassed || pass });

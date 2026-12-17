@@ -27,6 +27,12 @@ function stagingStepErrors(n) {
   return errs;
 }
 let stagingAt = 1;
+// The capstone starts the lab empty, at step 1.
+window.resetStagingLab = function() {
+  document.querySelectorAll('#view-staging .stg-step input, #view-staging .stg-step select').forEach(el => { if (el.type === 'checkbox' || el.type === 'radio') el.checked = false; else if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; });
+  const res = document.getElementById('stg-lab-result'); if (res) res.innerHTML = '';
+  stagingAt = 1; renderStagingWizard();
+};
 function renderStagingWizard() {
   document.querySelectorAll('#view-staging .stg-step').forEach(el => el.classList.toggle('hidden', +el.dataset.step !== stagingAt));
   document.querySelectorAll('#stg-stepper li').forEach(li => {

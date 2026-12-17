@@ -107,7 +107,7 @@ function applyPackage(pkg) {
   }
   (pkg.flags || []).forEach(f => { if (f === 'batchBestPriceApplied') state.batchBestPriceApplied = true; else markFlag(f); });
   addMailslot(`${laneName()} applied ${pkg.file} (${packageLabel(pkg)})`);
-  emit('deploy_applied', { label: packageLabel(pkg), kind: pkg.kind, plus: pkg.kind === 'all' ? pkg.allPlus.map(p => p.plu) : pkg.plus.map(p => p.plu), ops: pkg.kind === 'all' ? pkg.allOps.map(o => o.id) : pkg.ops.map(o => o.id) });
+  emit('deploy_applied', { label: packageLabel(pkg), kind: pkg.kind, plus: pkg.kind === 'all' ? pkg.allPlus.map(p => p.plu) : pkg.plus.map(p => p.plu), ops: pkg.kind === 'all' ? pkg.allOps.map(o => o.id) : pkg.ops.map(o => o.id), compulsory: !!db.cashCompulsoryTender });
 }
 // Polling reaches the lane again: the Local Outbox goes first (runPollingCycle calls this).
 function flushLocalOutbox() {
@@ -203,12 +203,12 @@ function renderStoreBar() {
 // ---------- Program tabs (plan §5.4, switcher layout) ----------
 // One program at a time at full size, with tabs to switch, in lessons and tickets that use both L-POS and L-BOSS.
 // The tabs are the lesson's screens (ids lesson-screen-*, which lesson steps point at).
-const STORE_TAB_LABEL = { lpos: ['▣', 'L-POS register', ''], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
+const STORE_TAB_LABEL = { staging: ['⇄', 'Staging Lab', 'new PCs'], lpos: ['▣', 'L-POS register', ''], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
 function renderStoreTabs() {
   const el = document.getElementById('store-tabs'); if (!el) return;
-  // Only in a lesson or ticket that uses both L-POS and L-BOSS; elsewhere the sidebar does the switching.
+  // Only in a lesson or ticket that uses two or more programs; elsewhere the sidebar does the switching.
   const views = L ? (L.lesson.views || []).filter(v => STORE_TAB_LABEL[v]) : [];
-  const show = STORE_BAR_VIEWS.includes(currentView) && views.includes('lpos') && views.includes('lboss');
+  const show = views.length >= 2 && views.includes(currentView);
   el.classList.toggle('hidden', !show); if (!show) return;
   el.innerHTML = views.map(v => { const [ic, name, sub] = STORE_TAB_LABEL[v], on = v === currentView;
     const sb = v === 'lpos' ? laneName() : sub;

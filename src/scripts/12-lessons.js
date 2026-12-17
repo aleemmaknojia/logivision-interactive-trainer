@@ -26,6 +26,10 @@ function setResult(id, patch) {
 function presetStore(opts) {
   opts = opts || {};
   closeModal();
+  // Settings that change how every lane works go back to the store's defaults (Modules 6–7 change them).
+  state.cashCompulsoryTender = false; state.posDb.cashCompulsoryTender = false; state.pendingPosSetupDeploy = false;
+  state.securityRules = { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } };
+  state.lbossLevel = 7; state.lbossUser = 'Programmer';
   resetOtherLanes();         // every lesson starts at Lane 001, with Lane 002 a clean copy of it
   catalogSuspended = true;   // lessons always use the demo items (catalog design §2.10)
   Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,
@@ -61,7 +65,7 @@ function beginTicket() {
   const lesson = L.lesson;
   L.phase = 'setup'; focusCaptions = false;            // goals are not watched while the broken store is being built
   (lesson.solo.setup || lesson.setup || (() => {}))();
-  L.phase = 'solo'; L.steps = lesson.solo.steps; L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = ''; L.revealed = [];
+  L.phase = 'solo'; L.steps = lesson.solo.steps; L.startedAt = Date.now(); L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = ''; L.revealed = [];
   document.body.classList.toggle('aids-hidden', (lesson.fade || 0) >= 3 || lesson.kind === 'check');
   state.learning.current = { id: lesson.id, phase: 'solo' };
   switchView((lesson.views || ['lpos'])[0]);
@@ -158,6 +162,7 @@ function phaseDone() {
       L.phase = 'quiz'; L.quiz = 0; L.answered = null; L.quizMiss = 0;
     } else {
       setResult(id, { solo: true, done: true, doneAt: new Date().toISOString().slice(0, 10), help: prevHelp || L.help, attempts: (lessonResult(id).attempts || 0) + 1 });
+      if (id === 'CAP') setResult(id, { capMinutes: Math.max(1, Math.round((Date.now() - (L.startedAt || Date.now())) / 60000)), capTrack: (state.learner || {}).track || 'core' });
       L.phase = 'debrief';
       state.learning.current = null;
     }
@@ -365,13 +370,13 @@ function renderRail() {
       <div class="ticket-from">From: ${escHtml(t.from)}</div><div class="ticket-text">“${escHtml(t.text)}”</div></div>` : '';
   const hiddenGoals = (lesson.fade || 0) >= 2;
   if (L.phase === 'brief' && isCheck()) {
-    const r = lessonResult(lesson.id), n = CHECK_QUESTIONS, need = Math.ceil(n * CHECK_PASS);
+    const cap = lesson.id === 'CAP', r = lessonResult(lesson.id), n = cap ? COURSE.filter(m => m.lessons && !m.stretch && m.id !== 'MC' && m.id !== 'M0').length * 2 : CHECK_QUESTIONS, need = Math.ceil(n * CHECK_PASS);
     const sc = typeof r.examScore === 'number' ? `${Math.round(r.examScore * n)} of ${n}` : '';
-    body = `<div class="rail-phase solo">Module check</div>
-      <p class="rail-why">Two parts. Pass both to finish the module.</p>
+    body = `<div class="rail-phase solo">${cap ? 'Capstone' : 'Module check'}</div>
+      <p class="rail-why">${cap ? `Two parts. Pass both to finish the course. ${capstoneSupport() ? 'You are on the core + support track, so the practical has a second lane to rescue.' : 'You are on the core track.'}` : 'Two parts. Pass both to finish the module.'}</p>
       <ol class="rail-steps">
-        <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
-        <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store chips off (the ⚙ Trainer switches stay)${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
+        <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions${cap ? ', two from every core module' : ''}, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
+        <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store chips off (the ⚙ Trainer switches stay)${cap ? ', from staging the office PC to closing the lane' : lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
       </ol>
       ${r.examPassed ? `${ticketCard}` : ''}
       <div class="rail-actions">${r.examPassed
@@ -427,8 +432,10 @@ function renderRail() {
   } else if (L.phase === 'debrief') {
     const r = lessonResult(lesson.id), nx = nextLesson();
     const d = lesson.debrief || {};
-    body = `<div class="rail-phase done">${isCheck() ? '★ Module check passed' : t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
+    const cap = lesson.id === 'CAP' && typeof capstoneRubric === 'function' ? capstoneRubric() : null;
+    body = `<div class="rail-phase done">${cap ? '★ Capstone passed: ' + cap.grade : isCheck() ? '★ Module check passed' : t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
       <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
+      ${cap ? `<div class="rail-label">Rubric</div><ul class="rail-list">${cap.rows.map(x => `<li>${x.ok ? '✓' : '○'} ${escHtml(x.label)}</li>`).join('')}${cap.minutes ? `<li>Time: ${cap.minutes} min (recorded for the report, not graded)</li>` : ''}</ul><div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="printCertificate()">Print my certificate</button></div>` : ''}
       ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
       ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
       ${d.real ? `<div class="rail-label">On a real site</div><p class="rail-why">${escHtml(d.real)}</p>` : ''}
@@ -441,7 +448,7 @@ function renderRail() {
   }
   rail.innerHTML = `<div class="rail-head">
       <button class="rail-back" onclick="leaveLesson()" title="Back to the course map (your place is kept)">◄ Course</button>
-      <div class="rail-module">Module ${escHtml(String(mod.num))} · ${escHtml(mod.title)}</div>
+      <div class="rail-module">${mod.label ? escHtml(mod.label) : 'Module ' + escHtml(String(mod.num))} · ${escHtml(mod.title)}</div>
       <h2 class="rail-title">${escHtml(lesson.id)} ${escHtml(lesson.title)}</h2>
       <div class="rail-dots" aria-label="Lesson ${pos_ + 1} of ${mLessons.length}">${dots}<span class="rail-count">Lesson ${pos_ + 1} of ${mLessons.length}</span></div>
     </div><div class="rail-body">${body}</div>`;
@@ -465,7 +472,7 @@ function renderCourseMap() {
       </div>`;
     const p = moduleProgress(m);
     return `<div class="module-card">
-      <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
+      <div class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
       <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
       ${typeof warmupButton === 'function' ? warmupButton(m) : ''}
       <ul class="lesson-list">${m.lessons.map(l => {

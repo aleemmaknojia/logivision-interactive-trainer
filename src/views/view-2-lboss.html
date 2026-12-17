@@ -7,11 +7,11 @@
       <span id="lboss-open-state" style="background:#16a34a; padding:1px 8px; border:1px solid #bbf7d0; font-size:11px;">Running</span>
     </div>
     <div class="lboss-toolbar" id="lboss-top-toolbar">
-      <button class="win-btn" onclick="lbossAction('login')">File: Login/Out</button>
-      <button class="win-btn" onclick="lbossSub('exec')">File: Execute Command File</button>
+      <button class="win-btn" id="lb-login" onclick="lbossAction('login')">File: Login/Out</button>
+      <button class="win-btn" id="lb-exec" onclick="lbossSub('exec')">File: Execute Command File</button>
       <button class="win-btn" onclick="lbossSub('vip')">File: View Internal Process</button>
       <button class="win-btn" id="lb-polling-menu" onclick="lbossSub('polling')">File: View Polling Status</button>
-      <button class="win-btn" onclick="lbossSub('config')">File: Configuration</button>
+      <button class="win-btn" id="lb-config" onclick="lbossSub('config')">File: Configuration</button>
       <span style="margin-left:auto; font-weight:700; color:#1e3a8a; font-size:12px;">Pending Deploy: <span id="lboss-pending-cnt">0</span></span>
     </div>
 

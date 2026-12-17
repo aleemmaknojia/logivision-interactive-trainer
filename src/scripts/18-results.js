@@ -27,7 +27,7 @@ function buildResults() {
   });
   const all = modules.flatMap(m => m.lessons);
   const body = {
-    kind: RESULTS_KIND, v: 1, exportedAt: new Date().toISOString(),
+    kind: RESULTS_KIND, v: 1, exportedAt: new Date().toISOString(), capstone: capstoneResult(),
     learner: { name: l.name || '', track: l.track || '', startedAt: l.startedAt || '', lastVisit: l.lastVisit || resultsTodayIso() },
     totals: { lessons: all.length, done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length,
       tickets: all.filter(x => x.kind === 'ticket').length, ticketsDone: all.filter(x => x.kind === 'ticket' && x.status !== 'new' && x.status !== 'progress').length,
@@ -56,6 +56,15 @@ window.saveResultsFile = function() {
 };
 
 // ---------- Trainee: printable certificate / progress report ----------
+function capstoneResult() {
+  const r = lessonResult('CAP'); if (!r.done || typeof capstoneRubric !== 'function') return null;
+  const c = capstoneRubric();
+  return { done: true, grade: c.grade, doneAt: r.doneAt || '', quizBest: typeof r.examBest === 'number' ? Math.round(r.examBest * 100) : null, tries: r.attempts || 1, minutes: r.capMinutes || null, track: r.capTrack || 'core' };
+}
+function capstoneLine() {
+  const c = capstoneResult(); if (!c) return '';
+  return `<p style="font-size:13px; margin:0;"><strong>Capstone:</strong> ${escHtml(c.grade)} on ${escHtml(c.doneAt)} (${c.track === 'core+support' ? 'core + support track' : 'core track'}; quiz ${c.quizBest === null ? '-' : c.quizBest + '%'}; ${c.tries === 1 ? 'first try' : c.tries + ' tries'}${c.minutes ? '; ' + c.minutes + ' min' : ''}).</p>`;
+}
 window.printCertificate = function() {
   const r = buildResults(), done = r.modules.filter(moduleDone), complete = done.length === r.modules.length;
   const name = r.learner.name || 'Trainee';
@@ -88,8 +97,9 @@ window.printCertificate = function() {
   <p class="sub">LogiVision Training Studio: POS support technician course</p>
   <div>${complete ? 'This certifies that' : 'Progress for'}</div>
   <div class="name">${escHtml(name)}</div>
-  <div>${complete ? 'has completed every lesson and ticket in the course.' : `has completed ${r.totals.done} of ${r.totals.lessons} lessons and tickets.`}</div>
+  <div>${complete ? 'has completed every lesson and ticket in the course and passed the capstone.' : `has completed ${r.totals.done} of ${r.totals.lessons} lessons and tickets.`}</div>
   <table><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Check: quiz / practical</th><th>Status</th><th>Seen on the job (optional)</th><th>Initials</th></tr></thead><tbody>${rows}</tbody></table>
+  ${capstoneLine()}
   <div class="tot"><span>Tickets solved: <strong>${r.totals.ticketsDone} / ${r.totals.tickets}</strong></span><span>Practice challenges: <strong>${r.totals.challengesDone} / ${r.totals.challenges}</strong></span><span>Started: <strong>${escHtml(r.learner.startedAt || '-')}</strong></span></div>
   <div class="sign"><div>Instructor signature</div><div>Date</div></div>
   <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the instructor should open the trainee's results file in Instructor: class results.</p>

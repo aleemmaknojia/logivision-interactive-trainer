@@ -2170,11 +2170,11 @@
                 <span id="lboss-open-state" style="background:#16a34a; padding:1px 8px; border:1px solid #bbf7d0; font-size:11px;">Running</span>
               </div>
               <div class="lboss-toolbar" id="lboss-top-toolbar">
-                <button class="win-btn" onclick="lbossAction('login')">File: Login/Out</button>
-                <button class="win-btn" onclick="lbossSub('exec')">File: Execute Command File</button>
+                <button class="win-btn" id="lb-login" onclick="lbossAction('login')">File: Login/Out</button>
+                <button class="win-btn" id="lb-exec" onclick="lbossSub('exec')">File: Execute Command File</button>
                 <button class="win-btn" onclick="lbossSub('vip')">File: View Internal Process</button>
                 <button class="win-btn" id="lb-polling-menu" onclick="lbossSub('polling')">File: View Polling Status</button>
-                <button class="win-btn" onclick="lbossSub('config')">File: Configuration</button>
+                <button class="win-btn" id="lb-config" onclick="lbossSub('config')">File: Configuration</button>
                 <span style="margin-left:auto; font-weight:700; color:#1e3a8a; font-size:12px;">Pending Deploy: <span id="lboss-pending-cnt">0</span></span>
               </div>
 
@@ -3189,6 +3189,7 @@
       }
       const item = findPlu(code); pos.buffer = '';
       if (!item) {
+        emit('plu_not_found', { code, scanned: !!fromScanner });
         if (fromScanner) { triggerScannerLaser(false); playScanBeep(false); }
         const prefixHint = /^A0/i.test(code) ? `<div class="badge badge-warn" style="margin-top:8px;">Scanner Tip: Strip prefix "A0" in PosSetup &amp; Tools → Scanner Definition Table (Mission 5)!</div>` : '';
         openModal('PLU / Barcode Not Found', `
@@ -3380,7 +3381,7 @@
       if (method === 'WIC' && pos.receipt.some(r => r.type === 'tender' && !r.voided)) { posAlert('WIC Rule', 'WIC payment MUST be the <strong>first payment</strong> in a mixed WIC/non-WIC transaction!'); return; }
       let amt = parseFloat(pos.buffer);
       if (isNaN(amt) || amt <= 0) {
-        if (method === 'Cash' && state.posDb.cashCompulsoryTender) { posAlert('Compulsory Tender Active!', 'Pos-Setup has <strong>Compulsory tender = Yes</strong> on Cash (101). Enter exact cash amount!'); return; }
+        if (method === 'Cash' && state.posDb.cashCompulsoryTender) { emit('compulsory_blocked', {}); posAlert('Compulsory Tender Active!', 'Pos-Setup has <strong>Compulsory tender = Yes</strong> on Cash (101). Enter exact cash amount!'); return; }
         amt = tots.balanceDue;
       }
       if (method === 'WIC' && amt > tots.wicSub + 0.001) { posAlert('WIC Limit', `WIC payment (${fmtMoney(amt)}) cannot exceed WIC Subtotal (${fmtMoney(tots.wicSub)}).`); return; }
@@ -3682,7 +3683,7 @@
     // PG p.108/p.121: an import with errors raises an Urgent message and the file moves to Unprocessed (Reprocess after fixing).
     window.injectFault = function() { state.urgentMsgs.push('Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.'); state.unprocessed.push({ name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }); saveState(); renderLbossSub(); showToast('Trainer: a bad import file is now in Unprocessed'); };
     window.lbossAction = function(act) { if (act === 'login') openModal('L-BOSS Login / Security Level', `<div style="margin-bottom:10px;">Current: <strong>Level ${state.lbossLevel} - ${state.lbossUser}</strong></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${[[0,'No User (Locked)'],[2,'Cashier'],[3,'Clerk'],[4,'Assistant Mgr'],[5,'Manager'],[6,'Owner'],[7,'Programmer']].map(([l,n])=>`<button class="lv-btn" style="justify-content:flex-start;" onclick="setLbossLogin(${l},'${n}')">Level ${l}: ${n}</button>`).join('')}</div>`); };
-    window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; markFlag('securityLoginSwitched'); closeModal(); saveState(); renderLbossSub(); };
+    window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; markFlag('securityLoginSwitched'); emit('lboss_login', { level: lvl, user: nm }); closeModal(); saveState(); renderLbossSub(); };
     window.maintTab = function(t) { currentMaintTab = t; renderLbossSub(); emit('maint_tab', { tab: t }); };
     function hasSec(opt, col) { return state.lbossLevel >= ((state.securityRules[opt] || {})[col] || 0); }
 
@@ -3757,7 +3758,7 @@
       </div>`;
     };
     window.saveNewPluRecord = function(pushNow) {
-      if (!hasSec('Items', 'modify')) { markFlag('securityBlockedSeen'); saveState(); posAlert('Access Denied', 'Insufficient security level to add items.'); return; }
+      if (!hasSec('Items', 'modify')) { markFlag('securityBlockedSeen'); emit('sec_blocked', {}); saveState(); posAlert('Access Denied', 'Insufficient security level to add items.'); return; }
       const plu = document.getElementById('new-plu-id').value.trim();
       const upc = document.getElementById('new-plu-upc').value.trim() || plu;
       const desc = (document.getElementById('new-plu-desc').value.trim() || ('NEW ITEM ' + plu)).toUpperCase();
@@ -3785,13 +3786,13 @@
     window.loadPluEdit = function(pluId) {
       emit('plu_opened', { plu: String(pluId) });
       const p = state.lbossDb.plus.find(x => x.plu === pluId); if (!p) return;
-      const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); }
+      const canMod = hasSec('Items', 'modify'); if (!canMod) { markFlag('securityBlockedSeen'); emit('sec_blocked', {}); }
       const margin = p.price > 0 ? (((p.price - p.cost) / p.price) * 100).toFixed(2) : '0.00';
       const posItem = state.posDb.plus.find(x => x.plu === pluId) || catalogFind(pluId);
       document.getElementById('plu-edit-pane').innerHTML = `<div style="display:flex; flex-direction:column; gap:6px; color:#111;"><div><strong>Item # ${p.plu}</strong> <span title="Trainer aid: real L-BOSS does not show the lane's price here" style="border:1px dashed #475569; padding:1px 5px; font-size:11px;">TRAINER · Lane 001 has: <span style="background:${posItem?'#fde047':'#fecaca'}; padding:1px 6px; font-weight:700;">${posItem ? fmtMoney(posItem.price) : 'NOT SENT'}</span></span></div>${!canMod ? `<div style="color:#b91c1c; font-weight:700;">Security Block: Modifying Items requires Level ${state.securityRules.Items.modify}+ (current: Level ${state.lbossLevel}).</div>` : ''}<div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:8px;"><label>Description: <input id="edit-plu-desc" class="win-input" value="${p.desc}" style="width:100%;"/></label><label>UPC Barcode: <input id="edit-plu-upc" class="win-input" value="${p.upc}" style="width:100%; font-family:Consolas,monospace;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;"><label>Base Price (F3): <input id="edit-plu-price" class="win-input" value="${p.price.toFixed(2)}" style="width:100%;"/></label><label>Cost: <input id="edit-plu-cost" class="win-input" value="${p.cost.toFixed(2)}" style="width:100%;"/></label><label>Stock On Hand: <input id="edit-plu-stock" class="win-input" value="${p.stock ?? 50}" style="width:100%;"/></label></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><label>LQD Min Qty: <input id="edit-plu-lqdq" class="win-input" value="${p.lqdQty || 0}" style="width:100%;"/></label><label>LQD Price: <input id="edit-plu-lqdp" class="win-input" value="${p.lqdPrice !== null ? p.lqdPrice : ''}" placeholder="blank" style="width:100%;"/></label></div><label>Aliases (Alias_tab): <input id="edit-plu-aliases" class="win-input" value="${(p.aliases || []).join(', ')}" placeholder="alternate UPC barcodes" style="width:100%;"/></label><div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;"><label><input type="checkbox" id="edit-t1" ${p.tax1?'checked':''}/> Tax1 (${taxProfile().t1.name})</label><label><input type="checkbox" id="edit-t2" ${p.tax2?'checked':''}/> Tax2 (${taxProfile().t2.name})</label><label><input type="checkbox" id="edit-nfs" ${p.notForSale?'checked':''}/> Not For Sale</label></div><div style="font-size:11.5px;">Target: <strong>PAL</strong> | Margin: <strong>${margin}%</strong> | Sold: <strong>${p.soldQty || 0}</strong> (${fmtMoney(p.soldAmt || 0)})</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" ${!canMod ? 'disabled' : ''} id="lb-post" onclick="postPluChange('${p.plu}')">↩ Post Changes</button><button class="win-btn" onclick="switchView('lpos'); setTimeout(()=>document.getElementById('pos-scanner-input').focus(),100)">🛒 Test Scan on L-POS</button></div></div>`;
     };
     window.postPluChange = function(pluId) {
-      if (!hasSec('Items', 'modify')) { markFlag('securityBlockedSeen'); saveState(); posAlert('Access Denied', 'Insufficient security level!'); return; }
+      if (!hasSec('Items', 'modify')) { markFlag('securityBlockedSeen'); emit('sec_blocked', {}); saveState(); posAlert('Access Denied', 'Insufficient security level!'); return; }
       const p = state.lbossDb.plus.find(x => x.plu === pluId), np = parseFloat(document.getElementById('edit-plu-price').value), nc = parseFloat(document.getElementById('edit-plu-cost').value), nd = document.getElementById('edit-plu-desc').value.trim(), nu = document.getElementById('edit-plu-upc').value.trim(), nstk = parseFloat(document.getElementById('edit-plu-stock').value);
       if (isNaN(np) || np < 0) return;
       p.price = +np.toFixed(2); if (!isNaN(nc)) p.cost = +nc.toFixed(2); if (nd) p.desc = nd; if (nu) p.upc = nu; if (!isNaN(nstk)) p.stock = nstk;
@@ -3835,8 +3836,9 @@
     };
     window.runExportSim = function(style) { document.getElementById('export-out').textContent = state.lbossDb.plus.slice(0, 5).map(p => style === 'CSV' ? `${p.upc},${p.desc}` : `${p.upc.padEnd(20,' ')}${p.desc.padEnd(30,' ')}`).join('\n'); };
 
-    function renderExecCmd(ws) { const files = [['Report_Blank.sql', 'Resets report database totals (CLEARS $100 DEMO LIMIT!)'], ['Deploy_POS_chg.sql', 'Deploys modified changes to PAL'], ['Daily_Maintenance.sql', 'Consolidates PLU sales & cleans logs'], ['Monthly_Maintenance.sql', 'Archives processed/journal files'], ['Clear_All_Orders.sql', 'Removes all orders from RPT_ITM_D'], ['Reprocess_day.sql', 'Re-processes sales SIL files']]; ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>File &gt; Execute command file (\\LBOSS\\Office)</strong><div class="win-inset" style="margin-top:8px; padding:6px;">${files.map(([f, d]) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><div><strong>${f}</strong><div style="font-size:11px; color:#475569;">${d}</div></div><button class="win-btn" onclick="executeSqlFile('${f}')">Execute</button></div>`).join('')}</div></div>`; }
+    function renderExecCmd(ws) { const files = [['Report_Blank.sql', 'Resets report database totals (CLEARS $100 DEMO LIMIT!)'], ['Deploy_POS_chg.sql', 'Deploys modified changes to PAL'], ['Daily_Maintenance.sql', 'Consolidates PLU sales & cleans logs'], ['Monthly_Maintenance.sql', 'Archives processed/journal files'], ['Clear_All_Orders.sql', 'Removes all orders from RPT_ITM_D'], ['Reprocess_day.sql', 'Re-processes sales SIL files']]; ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>File &gt; Execute command file (\\LBOSS\\Office)</strong><div class="win-inset" style="margin-top:8px; padding:6px;">${files.map(([f, d]) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><div><strong>${f}</strong><div style="font-size:11px; color:#475569;">${d}</div></div><button class="win-btn" id="exec-${f.replace('.sql', '')}" onclick="executeSqlFile('${f}')">Execute</button></div>`).join('')}</div></div>`; }
     window.executeSqlFile = function(f) {
+      emit('sql_exec', { file: f });
       if (f === 'Report_Blank.sql') { if (state.flags.demoLimitHit) markFlag('reportBlankAfterLimit'); state.demoSalesTotal = 0; addMailslot('@EXEC(SQL=Report_Blank) -> Report totals reset ($0.00). Now run Deploy all changes!'); saveState(); posAlert('Report_Blank.sql Executed', 'Report totals reset! Go to <strong>Tasks</strong> and click <strong>Deploy all changes</strong>.'); }
       else if (f === 'Deploy_POS_chg.sql') deployAllChanges();
       else { addMailslot(`@EXEC(SQL=${f.replace('.sql','')}) completed.`); saveState(); posAlert('Executed', `${f} completed.`); }
@@ -3899,7 +3901,7 @@
     function renderReportSql(ws) {
       const totSales = state.ejLog.reduce((s, r) => s + (r.reversed ? 0 : r.total), 0), totTax = state.ejLog.reduce((s, r) => s + (r.reversed ? 0 : r.tax), 0);
       const topSold = state.lbossDb.plus.filter(p => (p.soldQty || 0) > 0);
-      ws.innerHTML = `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><div class="win-frame" style="padding:10px;"><strong>Native Report Preview (End of Day)</strong><table class="sim-table" style="margin-top:6px;"><tr><th>Metric</th><th>Value</th></tr><tr><td>Transactions Posted</td><td>${state.ejLog.length}</td></tr><tr><td>Gross Sales</td><td>${fmtMoney(totSales - totTax)}</td></tr><tr><td>Taxes Collected</td><td>${fmtMoney(totTax)}</td></tr><tr><td><strong>Total Financial Sales</strong></td><td><strong>${fmtMoney(totSales)}</strong></td></tr></table>${topSold.length ? `<div style="margin-top:8px;"><strong>Item Movement (RPT_ITM_S)</strong><table class="sim-table" style="margin-top:4px;"><tr><th>Item</th><th>Qty</th><th>$</th></tr>${topSold.map(p=>`<tr><td>${p.desc.slice(0,18)}</td><td>${p.soldQty}</td><td>${fmtMoney(p.soldAmt||0)}</td></tr>`).join('')}</table></div>` : ''}${eodReportHtml()}<div style="font-size:11px; margin-top:8px; color:#b91c1c;"><strong>Golden Rule:</strong> Never edit a default report—right-click &gt; New!</div></div><div class="win-frame" style="padding:10px;"><strong>Report SQL Editor (.sql)</strong><select id="sql-preset" class="win-input" style="width:100%; margin:6px 0;" onchange="document.getElementById('sql-box').value=this.value"><option value="SELECT F01, F02, F30 FROM POS_TAB">POS_TAB (Items &amp; Prices)</option><option value="SELECT F01, F02, F64, F65 FROM RPT_ITM_S">RPT_ITM_S (Live POS Item Movement)</option><option value="SELECT F1185, F1127, F1126 FROM CLK_TAB">CLK_TAB (Operators)</option><option value="SELECT F01, F1034, F113, F126, F64 FROM RPT_ITM_D">RPT_ITM_D (Inventory {INV})</option></select><textarea id="sql-box" class="win-input" rows="3" style="width:100%; margin:4px 0; font-family:Consolas,monospace;">SELECT F01, F02, F30 FROM POS_TAB</textarea><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px;"><button class="win-btn" onclick="runSqlTest()">Test Query</button><button class="win-btn" onclick="openServDicModal()">[F5] SIL Field List</button><button class="win-btn" onclick="posAlert('@ Command Hint','<code>@IF(s1=s2 THEN d1 ELSE d2)</code><br/><code>@EXEC(SQL=...)</code><br/><code>@Dxyz</code>')">@ Hint</button></div><div id="sql-result" class="win-inset" style="max-height:150px; overflow:auto; padding:6px; font-size:11.5px;">Click Test Query.</div></div></div>`;
+      ws.innerHTML = `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><div class="win-frame" style="padding:10px;"><strong>Native Report Preview (End of Day)</strong><table class="sim-table" style="margin-top:6px;"><tr><th>Metric</th><th>Value</th></tr><tr><td>Transactions Posted</td><td>${state.ejLog.length}</td></tr><tr><td>Gross Sales</td><td>${fmtMoney(totSales - totTax)}</td></tr><tr><td>Taxes Collected</td><td>${fmtMoney(totTax)}</td></tr><tr><td><strong>Total Financial Sales</strong></td><td><strong>${fmtMoney(totSales)}</strong></td></tr></table>${topSold.length ? `<div style="margin-top:8px;"><strong>Item Movement (RPT_ITM_S)</strong><table class="sim-table" style="margin-top:4px;"><tr><th>Item</th><th>Qty</th><th>$</th></tr>${topSold.map(p=>`<tr><td>${p.desc.slice(0,18)}</td><td>${p.soldQty}</td><td>${fmtMoney(p.soldAmt||0)}</td></tr>`).join('')}</table></div>` : ''}${eodReportHtml()}<div style="font-size:11px; margin-top:8px; color:#b91c1c;"><strong>Golden Rule:</strong> Never edit a default report—right-click &gt; New!</div></div><div class="win-frame" style="padding:10px;"><strong>Report SQL Editor (.sql)</strong><select id="sql-preset" class="win-input" style="width:100%; margin:6px 0;" onchange="document.getElementById('sql-box').value=this.value"><option value="SELECT F01, F02, F30 FROM POS_TAB">POS_TAB (Items &amp; Prices)</option><option value="SELECT F01, F02, F64, F65 FROM RPT_ITM_S">RPT_ITM_S (Live POS Item Movement)</option><option value="SELECT F1185, F1127, F1126 FROM CLK_TAB">CLK_TAB (Operators)</option><option value="SELECT F01, F1034, F113, F126, F64 FROM RPT_ITM_D">RPT_ITM_D (Inventory {INV})</option></select><textarea id="sql-box" class="win-input" rows="3" style="width:100%; margin:4px 0; font-family:Consolas,monospace;">SELECT F01, F02, F30 FROM POS_TAB</textarea><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px;"><button class="win-btn" id="sql-test" onclick="runSqlTest()">Test Query</button><button class="win-btn" onclick="openServDicModal()">[F5] SIL Field List</button><button class="win-btn" onclick="posAlert('@ Command Hint','<code>@IF(s1=s2 THEN d1 ELSE d2)</code><br/><code>@EXEC(SQL=...)</code><br/><code>@Dxyz</code>')">@ Hint</button></div><div id="sql-result" class="win-inset" style="max-height:150px; overflow:auto; padding:6px; font-size:11.5px;">Click Test Query.</div></div></div>`;
     }
     window.runSqlTest = function() {
       const q = (document.getElementById('sql-box').value || '').toUpperCase(), out = document.getElementById('sql-result');
@@ -3915,8 +3917,8 @@
     function renderFormMgr(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Form Manager (.frp Template &amp; Shelf Label Designer — Click Object to Edit)</strong><div class="win-inset" style="margin-top:8px; padding:14px; display:flex; flex-wrap:wrap; gap:10px;">${state.formObjects.map((o, i) => `<div onclick="editFormObj(${i})" style="cursor:pointer; background:${o.color}; color:${o.type==='Graphic'?'#fff':'#111'}; padding:7px 12px; border:2px dashed #475569; font-weight:${o.bold?'700':'400'};"><div><strong>${o.type}:</strong> ${o.text}</div><div style="font-size:10px;">Cond: ${o.cond} ${o.formula ? '| ' + o.formula : ''}</div></div>`).join('')}</div><div style="margin-top:8px; font-size:11.5px;">Yellow=Label | Green=Field | Blue=Prompt | Black=Graphic (.bmp only). Barcodes use <code>FMT(F01=LBL.UPCA)</code>.</div></div>`; }
     window.editFormObj = function(idx) { const o = state.formObjects[idx]; openModal(`Object Inspector — ${o.type}`, `<div style="display:flex; flex-direction:column; gap:10px;"><label class="field-label">Text / Field<input id="fm-txt" class="lv-input" value="${o.text}"/></label><label class="field-label">Formula<input id="fm-frm" class="lv-input" value="${o.formula}"/></label><label class="field-label">Print Condition<select id="fm-cond" class="lv-select"><option ${o.cond==='All pages'?'selected':''}>All pages</option><option ${o.cond==='First page'?'selected':''}>First page</option><option ${o.cond==='Last page'?'selected':''}>Last page</option></select></label><label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" id="fm-bld" ${o.bold?'checked':''}/> Bold (BLD)</label><button class="lv-btn lv-btn-primary" onclick="saveFormObj(${idx})">Save Object</button></div>`); };
     window.saveFormObj = function(idx) { const o = state.formObjects[idx]; o.text = document.getElementById('fm-txt').value; o.formula = document.getElementById('fm-frm').value; o.cond = document.getElementById('fm-cond').value; o.bold = document.getElementById('fm-bld').checked; closeModal(); saveState(); renderLbossSub(); };
-    function renderConfig(ws) { ws.innerHTML = `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px;"><div class="win-inset" style="padding:10px;"><strong>Security Tab (Levels 0–7)</strong><table class="sim-table" style="margin-top:6px;"><tr><th>Module</th><th>Access</th><th>Modify</th></tr>${Object.entries(state.securityRules).map(([k, v]) => `<tr><td>${k}</td><td><input type="number" min="0" max="7" class="win-input" value="${v.access}" style="width:50px;" onchange="setSecRule('${k}','access',this.value)"/></td><td><input type="number" min="0" max="7" class="win-input" value="${v.modify}" style="width:50px;" onchange="setSecRule('${k}','modify',this.value)"/></td></tr>`).join('')}</table><div style="font-size:11.5px; margin-top:6px;">Test via <strong>File: Login/Out</strong>!</div></div><div class="win-inset" style="padding:10px;"><strong>[TriggerDates] Cleanup &amp; Host Tab</strong><div style="margin-top:6px; line-height:1.6;"><div>DaysToKeepEachTerminal = <strong>14</strong></div><div>DaysToKeepOKLog = <strong>2</strong> | AllLOG = <strong>14</strong></div><div>DaysToKeepProcessed = <strong>92</strong> | Data = <strong>92</strong></div><div>DaysToKeepFINdata = <strong>427</strong></div><hr style="border-color:#cbd5e1;"/><div>HQ Groups: <code>S01, S02, S03</code> (NEVER <code>001</code>)</div></div></div></div>`; }
-    window.setSecRule = function(k, col, v) { state.securityRules[k][col] = parseInt(v, 10) || 0; state.securityTested = true; markFlag('securityRuleEdited'); saveState(); showToast(`Updated ${k} ${col} to Level ${state.securityRules[k][col]}`); };
+    function renderConfig(ws) { ws.innerHTML = `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px;"><div class="win-inset" style="padding:10px;"><strong>Security Tab (Levels 0–7)</strong><table class="sim-table" style="margin-top:6px;"><tr><th>Module</th><th>Access</th><th>Modify</th></tr>${Object.entries(state.securityRules).map(([k, v]) => `<tr><td>${k}</td><td><input type="number" min="0" max="7" class="win-input" id="sec-${k}-access" value="${v.access}" style="width:50px;" onchange="setSecRule('${k}','access',this.value)"/></td><td><input type="number" min="0" max="7" class="win-input" id="sec-${k}-modify" value="${v.modify}" style="width:50px;" onchange="setSecRule('${k}','modify',this.value)"/></td></tr>`).join('')}</table><div style="font-size:11.5px; margin-top:6px;">Test via <strong>File: Login/Out</strong>!</div></div><div class="win-inset" style="padding:10px;"><strong>[TriggerDates] Cleanup &amp; Host Tab</strong><div style="margin-top:6px; line-height:1.6;"><div>DaysToKeepEachTerminal = <strong>14</strong></div><div>DaysToKeepOKLog = <strong>2</strong> | AllLOG = <strong>14</strong></div><div>DaysToKeepProcessed = <strong>92</strong> | Data = <strong>92</strong></div><div>DaysToKeepFINdata = <strong>427</strong></div><hr style="border-color:#cbd5e1;"/><div>HQ Groups: <code>S01, S02, S03</code> (NEVER <code>001</code>)</div></div></div></div>`; }
+    window.setSecRule = function(k, col, v) { state.securityRules[k][col] = parseInt(v, 10) || 0; state.securityTested = true; markFlag('securityRuleEdited'); saveState(); emit('sec_rule', { module: k, col, level: state.securityRules[k][col] }); showToast(`Updated ${k} ${col} to Level ${state.securityRules[k][col]}`); };
 
     // ================== END OF DAY IN L-BOSS ==================
     // DG §5.3: Entry → pick-up / media declaration. The cashier counts the drawer; the office enters the count, and
@@ -3970,26 +3972,26 @@
       document.querySelectorAll('#tool-tabs [data-tool]').forEach(b => b.classList.toggle('win-btn-active', b.dataset.tool === currentTool));
       const ws = document.getElementById('tool-workspace');
       if (currentTool === 'possetup') {
-        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>PosSetup.exe — Buttons, Keys &amp; Target Groups</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px;"><div class="win-frame" style="padding:10px;"><strong>Cash (101) Function Properties</strong><label style="display:block; margin:10px 0; cursor:pointer;"><input type="checkbox" ${state.cashCompulsoryTender ? 'checked' : ''} onchange="toggleCompulsoryCash(this.checked)"/> <strong>Compulsory tender (exact cash entry required)</strong></label><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" onclick="applyPosSetupFromLane()">Apply Immediately (from L-POS Bar)</button><button class="win-btn" onclick="deployAllChanges()">Deploy All Changes</button></div><hr style="border-color:#808080; margin:10px 0;"/><strong>[Price modify] Button Property</strong><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${!state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(false)"/> Current entry only (default)</label><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(true)"/> Update back office and deploy (server online only)</label><hr style="border-color:#808080; margin:10px 0;"/><strong>Assign Key:</strong> <select class="win-input" onchange="state.cashShortcutKey=this.value; saveState();"><option ${state.cashShortcutKey==='F1'?'selected':''}>F1</option><option ${state.cashShortcutKey==='F12'?'selected':''}>F12</option></select></div><div class="win-frame" style="padding:10px;"><strong>PosSetup &gt; Groups (Split Scanner.pal &rarr; Scanner.001)</strong><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;"><div class="win-inset" style="padding:8px;"><strong>PAL</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups.PAL.includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('PAL','Scanner',this.checked)"/> Scanner.pal</label></div><div class="win-inset" style="padding:8px;"><strong>001 (Lane 1)</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups['001'].includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('001','Scanner',this.checked)"/> Scanner.001</label></div></div></div></div>`;
+        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>PosSetup.exe — Buttons, Keys &amp; Target Groups</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px;"><div class="win-frame" style="padding:10px;"><strong>Cash (101) Function Properties</strong><label style="display:block; margin:10px 0; cursor:pointer;"><input type="checkbox" id="ps-compulsory" ${state.cashCompulsoryTender ? 'checked' : ''} onchange="toggleCompulsoryCash(this.checked)"/> <strong>Compulsory tender (exact cash entry required)</strong></label><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" id="ps-apply" onclick="applyPosSetupFromLane()">Apply Immediately (from L-POS Bar)</button><button class="win-btn" id="ps-deploy" onclick="deployAllChanges()">Deploy All Changes</button></div><hr style="border-color:#808080; margin:10px 0;"/><strong>[Price modify] Button Property</strong><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${!state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(false)"/> Current entry only (default)</label><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(true)"/> Update back office and deploy (server online only)</label><hr style="border-color:#808080; margin:10px 0;"/><strong>Assign Key:</strong> <select class="win-input" onchange="state.cashShortcutKey=this.value; saveState();"><option ${state.cashShortcutKey==='F1'?'selected':''}>F1</option><option ${state.cashShortcutKey==='F12'?'selected':''}>F12</option></select></div><div class="win-frame" style="padding:10px;"><strong>PosSetup &gt; Groups (Split Scanner.pal &rarr; Scanner.001)</strong><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;"><div class="win-inset" style="padding:8px;"><strong>PAL</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups.PAL.includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('PAL','Scanner',this.checked)"/> Scanner.pal</label></div><div class="win-inset" style="padding:8px;"><strong>001 (Lane 1)</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups['001'].includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('001','Scanner',this.checked)"/> Scanner.001</label></div></div></div></div>`;
       } else if (currentTool === 'scanner') {
         const r = state.scannerRules[0], s0 = r.raw.slice(0, r.keyLen), s1 = r.raw.slice(r.pluStart, r.pluStart + r.pluLen), rem = r.raw.slice(Math.max(r.keyLen, r.pluStart + r.pluLen));
-        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>Scanner Definition Table</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap:10px;"><div><div><strong>Line 1 (UPC-A Prefix Rule):</strong> <code>${r.raw}</code></div><div class="win-inset" style="padding:10px 12px; font-family:Consolas,monospace; font-size:20px; margin:8px 0;"><span style="text-decoration:underline; color:#000; font-weight:700;">${s0}</span><span style="color:#dc2626; font-weight:700;">${s1}</span><span style="color:#64748b;">${rem}</span></div><div style="display:flex; flex-wrap:wrap; gap:6px;"><button class="win-btn" style="text-decoration:underline; font-weight:700;" onclick="setScannerRuleKey()">1-Key: Mark "A0" Black</button><button class="win-btn" style="color:#dc2626; text-decoration:underline; font-weight:700;" onclick="setScannerRulePlu()">2-PLU: Mark "6489057600" Red</button><button class="win-btn ${state.scannerExtend?'win-btn-sat':''}" onclick="state.scannerExtend=!state.scannerExtend; saveState(); renderToolTab()">4-EXTEND: ${state.scannerExtend ? 'ON' : 'OFF'}</button><button class="win-btn" onclick="testScannerRule()">▶ Test Rule</button></div><div style="margin-top:10px; font-size:12px;"><strong>Line 2 (UPC-2 Meat Label):</strong> <code><span style="text-decoration:underline;">2</span><span style="color:#dc2626; font-weight:700;">054900</span><span style="color:#1d4ed8; font-weight:700;">0399</span></code></div></div><div class="win-inset" style="padding:10px;"><strong>Buttons:</strong><div>• <strong>1-Key (Black):</strong> Discard prefix</div><div>• <strong>2-PLU (Red):</strong> PLU lookup</div><div>• <strong>3-PRICE (Blue):</strong> Embedded price</div><div>• <strong>4-EXTEND:</strong> UPC-E &rarr; UPC-A</div><div id="scanner-test-out" style="margin-top:8px; font-weight:700; color:#1d4ed8;"></div></div></div>`;
+        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>Scanner Definition Table</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap:10px;"><div><div><strong>Line 1 (UPC-A Prefix Rule):</strong> <code>${r.raw}</code></div><div class="win-inset" style="padding:10px 12px; font-family:Consolas,monospace; font-size:20px; margin:8px 0;"><span style="text-decoration:underline; color:#000; font-weight:700;">${s0}</span><span style="color:#dc2626; font-weight:700;">${s1}</span><span style="color:#64748b;">${rem}</span></div><div style="display:flex; flex-wrap:wrap; gap:6px;"><button class="win-btn" style="text-decoration:underline; font-weight:700;" id="sc-key" onclick="setScannerRuleKey()">1-Key: Mark "A0" Black</button><button class="win-btn" style="color:#dc2626; text-decoration:underline; font-weight:700;" id="sc-plu" onclick="setScannerRulePlu()">2-PLU: Mark "6489057600" Red</button><button class="win-btn ${state.scannerExtend?'win-btn-sat':''}" onclick="state.scannerExtend=!state.scannerExtend; saveState(); renderToolTab()">4-EXTEND: ${state.scannerExtend ? 'ON' : 'OFF'}</button><button class="win-btn" id="sc-test" onclick="testScannerRule()">▶ Test Rule</button></div><div style="margin-top:10px; font-size:12px;"><strong>Line 2 (UPC-2 Meat Label):</strong> <code><span style="text-decoration:underline;">2</span><span style="color:#dc2626; font-weight:700;">054900</span><span style="color:#1d4ed8; font-weight:700;">0399</span></code></div></div><div class="win-inset" style="padding:10px;"><strong>Buttons:</strong><div>• <strong>1-Key (Black):</strong> Discard prefix</div><div>• <strong>2-PLU (Red):</strong> PLU lookup</div><div>• <strong>3-PRICE (Blue):</strong> Embedded price</div><div>• <strong>4-EXTEND:</strong> UPC-E &rarr; UPC-A</div><div id="scanner-test-out" style="margin-top:8px; font-weight:700; color:#1d4ed8;"></div></div></div>`;
       } else if (currentTool === 'filemaint') {
-        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>File Maintenance PARADOX (FileMaint.exe)</span></div><p style="margin:6px 0;">L-BOSS status: <strong>${state.lbossOpen ? '⚠ STILL RUNNING (Locked)' : '✓ CLOSED (Safe)'}</strong></p><div style="display:flex; flex-wrap:wrap; gap:6px;"><button class="win-btn" onclick="runFileMaint('Backup')">Backup</button><button class="win-btn" onclick="runFileMaint('Re-Index')">Re-Index</button><button class="win-btn" onclick="runFileMaint('Restore')">Restore</button><button class="win-btn" onclick="runFileMaint('Pack')">Pack</button><button class="win-btn" onclick="toggleLbossOpen(); renderToolTab()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-Launch L-BOSS'}</button></div>`;
+        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>File Maintenance PARADOX (FileMaint.exe)</span></div><p style="margin:6px 0;">L-BOSS status: <strong>${state.lbossOpen ? '⚠ STILL RUNNING (Locked)' : '✓ CLOSED (Safe)'}</strong></p><div style="display:flex; flex-wrap:wrap; gap:6px;"><button class="win-btn" id="fm-backup" onclick="runFileMaint('Backup')">Backup</button><button class="win-btn" id="fm-reindex" onclick="runFileMaint('Re-Index')">Re-Index</button><button class="win-btn" id="fm-restore" onclick="runFileMaint('Restore')">Restore</button><button class="win-btn" id="fm-pack" onclick="runFileMaint('Pack')">Pack</button><button class="win-btn" id="fm-lboss" onclick="toggleLbossOpen(); renderToolTab()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-Launch L-BOSS'}</button></div>`;
       } else if (currentTool === 'fixsil') {
         ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>FixSIL.exe (\\Lboss)</span></div><p>Scans SIL files in <code>\\LBOSS\\Office\\Sales</code> for duplicates.</p><button class="win-btn" onclick="posAlert('FixSIL Scan Complete','0 duplicated transactions removed.')">Remove Duplicated Transactions</button>`;
       } else if (currentTool === 'keyrdr') {
         ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>KeyRdr.exe — PrgForm</span></div><div>Serial: <strong>405614</strong> | Tag: <strong>642</strong> | Option 1: <strong>03F4</strong> | Option 2: <strong>01FF</strong> | Key Code: <strong>165-040-0214</strong></div><div style="margin:6px 0;">PT600 RF requires PT600 + Batch/Inventory modules registered in key!</div><button class="win-btn" onclick="state.demoMode=!state.demoMode; saveState(); renderToolTab()">Toggle Demo vs Active Key</button> <button class="win-btn" onclick="posAlert('2nd Copy Warning!','Key Reader disabled (second copy)!')">Simulate 2nd KeyRdr Launch</button>`;
       }
     }
-    window.setPriceModifyOption = function(v) { state.priceModifyUpdatesBackOffice = !!v; saveState(); showToast(v ? '[Price modify] now updates the back office' : '[Price modify] changes the current entry only'); };
+    window.setPriceModifyOption = function(v) { state.priceModifyUpdatesBackOffice = !!v; saveState(); emit('possetup', { key: 'price_modify', on: !!v }); showToast(v ? '[Price modify] now updates the back office' : '[Price modify] changes the current entry only'); };
     window.togglePosSetupGroup = function(grp, item, on) { const arr = state.lbossDb.posSetupGroups[grp]; if (on && !arr.includes(item)) arr.push(item); if (!on) state.lbossDb.posSetupGroups[grp] = arr.filter(x => x !== item); saveState(); renderToolTab(); };
-    window.toggleCompulsoryCash = function(val) { state.cashCompulsoryTender = val; state.pendingPosSetupDeploy = true; saveState(); };
-    window.applyPosSetupFromLane = function() { state.posDb.cashCompulsoryTender = state.cashCompulsoryTender; state.pendingPosSetupDeploy = false; saveState(); posAlert('Applied on Lane', 'Compulsory tender updated for the next transaction!'); };
-    window.setScannerRuleKey = function() { state.scannerRules[0].keyLen = 2; state.scannerRules[0].pluStart = 2; saveState(); renderToolTab(); };
-    window.setScannerRulePlu = function() { state.scannerRules[0].pluStart = 2; state.scannerRules[0].pluLen = 10; saveState(); renderToolTab(); };
-    window.testScannerRule = function() { const r = state.scannerRules[0]; document.getElementById('scanner-test-out').textContent = (r.keyLen === 2 && r.pluLen === 10) ? 'Match found on Line 1: Discarded "A0", routed "6489057600" to PLU!' : 'No match found! Mark A0 with 1-Key and 6489057600 with 2-PLU first.'; evaluateMissions(); };
-    window.runFileMaint = function(op) { if (state.lbossOpen && (op === 'Re-Index' || op === 'Pack' || op === 'Restore')) { posAlert('Table Busy!', `Close L-BOSS first before running ${op}!`); return; } posAlert(`FileMaint: ${op}`, `${op} completed cleanly.`); };
+    window.toggleCompulsoryCash = function(val) { state.cashCompulsoryTender = val; state.pendingPosSetupDeploy = true; saveState(); emit('possetup', { key: 'compulsory', on: !!val }); };
+    window.applyPosSetupFromLane = function() { state.posDb.cashCompulsoryTender = state.cashCompulsoryTender; state.pendingPosSetupDeploy = false; saveState(); emit('possetup_applied', { compulsory: state.posDb.cashCompulsoryTender }); posAlert('Applied on Lane', 'Compulsory tender updated for the next transaction!'); };
+    window.setScannerRuleKey = function() { state.scannerRules[0].keyLen = 2; state.scannerRules[0].pluStart = 2; saveState(); renderToolTab(); emit('scanner_rule', { mark: 'key', keyLen: 2, pluLen: state.scannerRules[0].pluLen }); };
+    window.setScannerRulePlu = function() { state.scannerRules[0].pluStart = 2; state.scannerRules[0].pluLen = 10; saveState(); renderToolTab(); emit('scanner_rule', { mark: 'plu', keyLen: state.scannerRules[0].keyLen, pluLen: 10 }); };
+    window.testScannerRule = function() { const r = state.scannerRules[0]; emit('scanner_test', { ok: r.keyLen === 2 && r.pluLen === 10 }); document.getElementById('scanner-test-out').textContent = (r.keyLen === 2 && r.pluLen === 10) ? 'Match found on Line 1: Discarded "A0", routed "6489057600" to PLU!' : 'No match found! Mark A0 with 1-Key and 6489057600 with 2-PLU first.'; evaluateMissions(); };
+    window.runFileMaint = function(op) { if (state.lbossOpen && (op === 'Re-Index' || op === 'Pack' || op === 'Restore')) { emit('filemaint', { op, ok: false }); posAlert('Table Busy!', `Close L-BOSS first before running ${op}!`); return; } emit('filemaint', { op, ok: true }); posAlert(`FileMaint: ${op}`, `${op} completed cleanly.`); };
 
     // ================== STAGING LAB & CHECKLIST ==================
     const STAGING_GROUPS = [
@@ -4020,6 +4022,12 @@
       return errs;
     }
     let stagingAt = 1;
+    // The capstone starts the lab empty, at step 1.
+    window.resetStagingLab = function() {
+      document.querySelectorAll('#view-staging .stg-step input, #view-staging .stg-step select').forEach(el => { if (el.type === 'checkbox' || el.type === 'radio') el.checked = false; else if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; });
+      const res = document.getElementById('stg-lab-result'); if (res) res.innerHTML = '';
+      stagingAt = 1; renderStagingWizard();
+    };
     function renderStagingWizard() {
       document.querySelectorAll('#view-staging .stg-step').forEach(el => el.classList.toggle('hidden', +el.dataset.step !== stagingAt));
       document.querySelectorAll('#stg-stepper li').forEach(li => {
@@ -5133,9 +5141,211 @@
           }
         ]
       },
-      { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
-      { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }
+      {
+        id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, the scanner table and security levels: settings that change how every lane works, and one ticket where a setting was the fault.', stretch: true, missions: ['m5', 'm6', 'm12'],
+        lessons: [
+          {
+            id: '6.1', title: 'Make cash exact (Compulsory tender)', minutes: 6, kind: 'sim', views: ['tools', 'lpos'], keys: M4_KEYS,
+            why: 'PosSetup decides how the keys work on every lane (PG §6). With Compulsory tender on Cash, the cashier must type the amount the customer handed over; [Cash] on its own is refused. A PosSetup change reaches the lanes only when you deploy it.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'possetup'; saveState(); },
+            steps: [
+              { text: 'In <strong>Pos-Setup</strong>, under <strong>Cash (101) Function Properties</strong>, tick <strong>Compulsory tender</strong>.', target: '#ps-compulsory', on: e => e.type === 'possetup' && e.key === 'compulsory' && e.on, show: ['#ps-compulsory'], hint: 'The tick box is the first thing in the Cash (101) frame.', tick: 'Saved in PosSetup. The lanes do not have it yet.' },
+              { text: 'Send it to the lanes: click <strong>Deploy All Changes</strong>.', target: '#ps-deploy', on: e => e.type === 'deploy_applied' && e.compulsory, show: ['#ps-deploy'], hint: 'The button is under the tick box. Deploy all changes sends PosSetup changes too (DG §5.4).', tick: 'Both lanes have the new setting.' },
+              { text: 'Test it on <strong>L-POS</strong>: ring <kbd>1</kbd> <kbd>PLU</kbd>, press <kbd>Sub Total</kbd>, then press <kbd>Cash</kbd> with no amount. The lane refuses it.', target: '#lesson-screen-lpos', on: e => e.type === 'compulsory_blocked', show: ['#lesson-screen-lpos', 'key:1', 'key:PLU', 'key:Sub Total', 'key:Cash'], hint: 'Switch to the L-POS tab. No amount before [Cash] is the point of the test.', tick: 'Refused: the cashier must enter the amount.' },
+              { text: 'Close the message. The customer hands over a $5 bill: press <kbd>$5</kbd>, which enters the amount and the tender together.', target: 'key:$5', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), show: ['key:$5'], hint: 'The bill keys ($5, $10, $20, $50) are next to [Cash]. Each one is cash with the amount already entered.' }
+            ],
+            solo: { goal: 'A store wants the old way back. Turn Compulsory tender off, send it to the lanes, and prove [Cash] with no amount works again.',
+              setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.cashCompulsoryTender = true; LANE_IDS.forEach(id => withLane(id, () => { state.posDb.cashCompulsoryTender = true; })); currentTool = 'possetup'; saveState(); },
+              steps: [ { text: 'Compulsory tender unticked in Pos-Setup', on: e => e.type === 'possetup' && e.key === 'compulsory' && !e.on },
+                { text: 'Sent to the lanes', on: e => e.type === 'deploy_applied' && !e.compulsory },
+                { text: 'A cash sale paid with [Cash] and no amount', on: e => e.type === 'sale_complete' && e.methods.includes('CASH') && Math.abs(e.change) < 0.005 } ] },
+            debrief: { did: ['Changed a PosSetup property, deployed it to both lanes, and tested it on the lane.'], matters: 'A PosSetup change affects every cashier on every lane. Test it on a lane straight after, and tell the store what changed.', mistake: 'Ticking the box and not deploying: the lanes keep working the old way, and the store thinks the change failed.', real: 'Apply Immediately updates only the lane you are on. Use Deploy all changes for the whole store.' }
+          },
+          {
+            id: '6.2', title: 'Scanner table: a barcode with a prefix', minutes: 6, kind: 'sim', views: ['lpos', 'tools'], keys: M2_KEYS,
+            why: 'Some scanners send extra characters. The soup can prints 064890576007, but the scanner sends A06489057600 and the lane says it is not on file. The Scanner Definition Table tells L-POS which part to throw away (1-Key, black) and which part is the PLU (2-PLU, red).',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); Object.assign(state.scannerRules[0], { keyLen: 0, pluStart: 0, pluLen: 0 }); currentTool = 'scanner'; saveState(); },
+            steps: [
+              { text: 'On <strong>L-POS</strong>, scan the soup: click <strong>Raw A06489057600</strong> under Quick Hand-Scan. The lane does not find it.', target: `[onclick="processBarcodeScan('A06489057600')"]`, on: e => e.type === 'plu_not_found' && /^A0/i.test(e.code), show: [`[onclick="processBarcodeScan('A06489057600')"]`], hint: 'Quick Hand-Scan is the row of buttons above the register.', tick: 'Not on file: the "A0" in front stops the lookup.' },
+              { text: 'Close the message and open the <strong>PosSetup &amp; Tools</strong> tab (Scanner Definition Table). Mark <strong>A0</strong> with <strong>1-Key</strong> (black, thrown away).', target: '#sc-key', on: e => e.type === 'scanner_rule' && e.mark === 'key', show: ['#lesson-screen-tools', '#sc-key'], hint: 'Switch to the PosSetup & Tools tab. The 1-Key button is under the barcode.' },
+              { text: 'Mark <strong>6489057600</strong> with <strong>2-PLU</strong> (red, the item number).', target: '#sc-plu', on: e => e.type === 'scanner_rule' && e.mark === 'plu', show: ['#sc-plu'], hint: 'The 2-PLU button is next to 1-Key.' },
+              { text: 'Click <strong>▶ Test Rule</strong>.', target: '#sc-test', on: e => e.type === 'scanner_test' && e.ok, show: ['#sc-test'], hint: 'Test Rule checks Line 1 against the raw barcode.', tick: 'Match: "A0" thrown away, 6489057600 looked up.' },
+              { text: 'Back on <strong>L-POS</strong>, scan the soup again.', target: `[onclick="processBarcodeScan('A06489057600')"]`, on: e => lineOf(e, l => l.plu === '6489057600'), show: ['#lesson-screen-lpos', `[onclick="processBarcodeScan('A06489057600')"]`], hint: 'Raw A06489057600 under Quick Hand-Scan.' }
+            ],
+            solo: { goal: 'The rule was lost when the scanner table was reset. Set it up again and ring the soup by scanning it.',
+              setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); Object.assign(state.scannerRules[0], { keyLen: 0, pluStart: 0, pluLen: 0 }); currentTool = 'scanner'; saveState(); },
+              steps: [ { text: 'A0 marked 1-Key', on: e => e.type === 'scanner_rule' && e.mark === 'key' },
+                { text: '6489057600 marked 2-PLU', on: e => e.type === 'scanner_rule' && e.mark === 'plu' },
+                { text: 'The scanned soup rings on L-POS', on: e => lineOf(e, l => l.plu === '6489057600') } ] },
+            debrief: { did: ['Saw a scanned barcode fail, marked the prefix and the PLU in the Scanner Definition Table, and scanned it again.'], matters: '"It rings when I type it but not when I scan it" is usually the scanner table, not the item.', mistake: 'Adding a second item with the A0 number: it rings, but sales and prices are now split across two items.', real: 'Scanner settings live in Scanner.pal (all lanes) or Scanner.001 (one lane). Check which one a lane uses before you change it.' }
+          },
+          {
+            id: '6.3', title: 'Security levels', minutes: 7, kind: 'sim', views: ['lboss'],
+            why: 'Every L-BOSS user has a level from 0 to 7, and every screen has the level needed to see it (Access) and to change it (Modify) (PG §6). Here anyone from level 2 can change items, so cashiers have been changing prices.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.securityRules.Items.modify = 2; lessonResetItems({ plus: ['10'] }); saveState(); },
+            steps: [
+              { text: 'Open <strong>File: Configuration</strong>.', target: '#lb-config', on: e => e.type === 'lboss_screen' && e.sub === 'config', show: ['#lb-config'], hint: 'The File buttons are along the top of L-BOSS.' },
+              { text: 'In the Security tab, set <strong>Items → Modify</strong> to <strong>5</strong> (Manager).', target: '#sec-Items-modify', on: e => e.type === 'sec_rule' && e.module === 'Items' && e.col === 'modify' && e.level === 5, show: ['fill:#sec-Items-modify=5'], hint: 'Items is the second row. Type 5 in its Modify box and press Tab.', tick: 'Only Managers (5) and up can change items now.' },
+              { text: 'Test it as a lower user: <strong>File: Login/Out</strong> → <strong>Level 3: Clerk</strong>.', target: '#lb-login', on: e => e.type === 'lboss_login' && e.level === 3, show: ['#lb-login', `[onclick="setLbossLogin(3,'Clerk')"]`], hint: 'Login/Out is in the File buttons.' },
+              { text: 'Go to <strong>Maintenance → PLU</strong> and open <strong>10 - KODAK FILM</strong>. The Clerk cannot change it.', target: '[data-lboss="maint"]', on: e => e.type === 'sec_blocked', show: ['[data-lboss="maint"]', `[onclick="loadPluEdit('10')"]`], hint: 'Maintenance is in the left menu; the PLU list is on the left of the PLU tab.', tick: 'Blocked: the rule works.' },
+              { text: 'Sign back in as <strong>Level 7: Programmer</strong> before you leave the PC.', target: '#lb-login', on: e => e.type === 'lboss_login' && e.level === 7, show: ['#lb-login', `[onclick="setLbossLogin(7,'Programmer')"]`], hint: 'File: Login/Out again.' }
+            ],
+            solo: { goal: 'The owner wants only Owners (6) and up to change items. Set it, prove a Manager (5) is blocked, and sign back in as Programmer.',
+              setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); saveState(); },
+              steps: [ { text: 'Items Modify set to 6', on: e => e.type === 'sec_rule' && e.module === 'Items' && e.col === 'modify' && e.level === 6 },
+                { text: 'Signed in as a Manager (5)', on: e => e.type === 'lboss_login' && e.level === 5 },
+                { text: 'The Manager is blocked from changing an item', on: e => e.type === 'sec_blocked' && state.lbossLevel === 5 },
+                { text: 'Signed back in as Programmer (7)', on: e => e.type === 'lboss_login' && e.level === 7 } ] },
+            debrief: { did: ['Raised the level needed to change items, tested it as a lower user, and signed back in.'], matters: 'A security change is only done when you have tested it with a user who should be blocked.', mistake: 'Testing while signed in as Programmer: level 7 passes every rule, so the test proves nothing.', real: 'Never leave the office PC signed in at a lower level the store did not ask for, and never at Programmer when you leave.' }
+          },
+          {
+            id: '6.4', title: 'Cashiers cannot take cash', minutes: 7, kind: 'ticket', fade: 2, views: ['lpos', 'tools', 'lboss'], keys: M4_KEYS,
+            ticket: { from: 'Store manager', priority: 'High', text: 'Since this morning every cash sale says "Compulsory Tender Active" when the cashier presses Cash. They have to type the amount every time and the lines are long. We did not change anything.' },
+            why: 'The goals are hidden. Make the fault happen, find the setting, fix it for the whole store and test it.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.cashCompulsoryTender = true; LANE_IDS.forEach(id => withLane(id, () => { state.posDb.cashCompulsoryTender = true; })); addMailslot('PosSetup: Cash (101) Compulsory tender = Yes, deployed by MGR2'); currentTool = 'keyrdr'; saveState(); },
+            solo: { goal: 'Cash with no amount works again on every lane.', steps: [
+              { text: 'See the fault on the lane', on: e => e.type === 'compulsory_blocked', hint: 'Ring an item on L-POS, [Sub Total], then [Cash] with no amount.' },
+              { text: 'Find and change the setting', on: e => e.type === 'possetup' && e.key === 'compulsory' && !e.on, hint: 'PosSetup &amp; Tools → <strong>Pos-Setup</strong> → Cash (101) → Compulsory tender.' },
+              { text: 'Send it to every lane', on: e => e.type === 'deploy_applied' && !e.compulsory, hint: '<strong>Deploy All Changes</strong>. Apply Immediately fixes only the lane you are on.' },
+              { text: 'Test it: [Cash] with no amount', on: e => e.type === 'sale_complete' && e.methods.includes('CASH') && Math.abs(e.change) < 0.005, hint: 'Ring an item, [Sub Total], then [Cash] with nothing typed.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'Compulsory tender had been turned on for Cash in PosSetup and deployed to the lanes.', ok: true, why: 'Right. The message names the setting, and the lanes were doing what PosSetup told them.' },
+              { t: 'The lane\'s cash drawer was not connected.', ok: false, why: 'The drawer would not stop the sale with that message; the lane refused a tender with no amount.' },
+              { t: 'The cashier did not have the right security level.', ok: false, why: 'Security levels are for L-BOSS users; this message comes from a PosSetup property.' } ] } ],
+            debrief: { did: ['Made the fault happen, found the PosSetup property, deployed the fix and tested it.'], matters: '"We did not change anything" often means someone else did. The L-BOSS Mailslot and View Log show what was deployed and when.', mistake: 'Using Apply Immediately on one lane: the other lane still refuses cash with no amount.', real: 'Before you turn a setting back, ask the manager whether someone wanted it on. Some stores use Compulsory tender on purpose.' }
+          }
+        ]
+      },
+      {
+        id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Report SQL, command files, the demo-limit reset (demo/training installs only) and FileMaint (Paradox installs only), with one ticket.', stretch: true, missions: ['m4'],
+        lessons: [
+          {
+            id: '7.1', title: 'Look up data with a report query', minutes: 5, kind: 'sim', views: ['lboss'],
+            why: 'The Report & SQL editor reads the L-BOSS tables directly: items (POS_TAB), cashiers (CLK_TAB) and item movement (RPT_ITM_S). Testing a query changes nothing. The golden rule: never edit a default report; right-click → New and change the copy.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(2, false); runPollingCycle(false); saveState(); },
+            steps: [
+              { text: 'Open <strong>Report &amp; SQL Editor</strong>.', target: '[data-lboss="report"]', on: e => e.type === 'lboss_screen' && e.sub === 'report', show: ['[data-lboss="report"]'], hint: 'It is in the left menu of L-BOSS.' },
+              { text: 'Run the query that lists items and prices: <code>SELECT F01, F02, F30 FROM POS_TAB</code> → <strong>Test Query</strong>.', target: '#sql-test', on: e => e.type === 'sql_test' && e.table === 'POS_TAB', show: ['fill:#sql-box=SELECT F01, F02, F30 FROM POS_TAB', '#sql-test'], hint: 'The query is already in the box. Click Test Query.', tick: 'F01 is the item number, F02 the description, F30 the price.' },
+              { text: 'Now see what sold today: query <code>RPT_ITM_S</code> (pick it in the list) and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'RPT_ITM_S', show: ['fill:#sql-box=SELECT F01, F02, F64, F65 FROM RPT_ITM_S', '#sql-test'], hint: 'Pick RPT_ITM_S in the drop-down above the box, then Test Query.', tick: 'F64 is the quantity sold, F65 the amount.' },
+              { text: 'Find the cashiers on file: query <code>CLK_TAB</code> and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'CLK_TAB', show: ['fill:#sql-box=SELECT F1185, F1127, F1126 FROM CLK_TAB', '#sql-test'], hint: 'CLK_TAB is the cashier (operator) table.' }
+            ],
+            solo: { goal: 'A manager asks which items sold today and who the cashiers are. Show both with queries.',
+              setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, false); runPollingCycle(false); saveState(); },
+              steps: [ { text: 'Item movement (RPT_ITM_S) shown', on: e => e.type === 'sql_test' && e.table === 'RPT_ITM_S' },
+                { text: 'Cashiers (CLK_TAB) shown', on: e => e.type === 'sql_test' && e.table === 'CLK_TAB' } ] },
+            debrief: { did: ['Ran test queries on items, item movement and cashiers in the Report & SQL editor.'], matters: 'A quick query answers "did it sell?" or "is that cashier on file?" without changing anything.', mistake: 'Editing a default report to answer one question: the next update replaces it, or the store loses the report it relied on.' }
+          },
+          {
+            id: '7.2', title: 'Reset the demo limit', minutes: 6, kind: 'sim', views: ['lboss', 'lpos'],
+            why: 'Demo and training installs only. A demo licence stops posting sales after $100. In Module 2 you escalated it; here is the reset: run Report_Blank.sql, then Deploy all changes, then let polling bring the waiting sales in (DG §6.1).',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
+            steps: [
+              { text: 'Open <strong>File: Execute Command File</strong>.', target: '#lb-exec', on: e => e.type === 'lboss_screen' && e.sub === 'exec', show: ['#lb-exec'], hint: 'The File buttons are along the top of L-BOSS.' },
+              { text: 'Execute <strong>Report_Blank.sql</strong>.', target: '#exec-Report_Blank', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', show: ['#exec-Report_Blank'], hint: 'It is the first file in the list.', tick: 'Report totals are back at $0.00.' },
+              { text: 'Close the message, open <strong>Tasks / Deploy</strong> and run <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], hint: 'Tasks / Deploy is in the left menu; the Deploy all changes row has an Execute button.' },
+              { text: 'Get the waiting sales in: <strong>File: View Polling Status → Communicate Now</strong>.', target: '#lb-polling-menu', done: () => !state.posOutbox.length && state.demoSalesTotal > 0, show: ['#lb-polling-menu', '#lb-comm-now'], hint: 'Communicate Now collects them at once.' }
+            ],
+            solo: { goal: 'Another demo store hit the limit. Reset it and get its sales posted.',
+              setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 102.15; markFlag('demoLimitHit'); seedLaneSales(3, false); saveState(); renderStoreBar(); },
+              steps: [ { text: 'Report_Blank.sql executed', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql' },
+                { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all' },
+                { text: 'The waiting sales posted', done: () => !state.posOutbox.length && state.demoSalesTotal > 0 } ] },
+            debrief: { did: ['Ran Report_Blank.sql, deployed, and saw the waiting sales post.'], matters: 'The reset blanks the report totals. Only do it on a demo or training install, never at a live store.', mistake: 'Running Report_Blank.sql at a store with a real licence: its report history is gone.', real: 'A live store that hits a "$100" message has a licence problem. Escalate; do not reset.' }
+          },
+          {
+            id: '7.3', title: 'FileMaint: close L-BOSS first', minutes: 5, kind: 'sim', views: ['tools', 'lboss'],
+            why: 'Paradox installs only. FileMaint backs up, re-indexes, packs and restores the L-BOSS tables. Re-Index, Pack and Restore need the tables free, so L-BOSS must be closed first, and you always back up before.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'possetup'; saveState(); },
+            steps: [
+              { text: 'In <strong>PosSetup &amp; Tools</strong>, open <strong>FileMaint.exe</strong>.', target: '[data-tool="filemaint"]', on: e => e.type === 'tool_tab' && e.tab === 'filemaint', show: ['[data-tool="filemaint"]'], hint: 'The tool buttons are along the top of PosSetup & Tools.' },
+              { text: 'Always first: click <strong>Backup</strong>.', target: '#fm-backup', on: e => e.type === 'filemaint' && e.op === 'Backup', show: ['#fm-backup'], hint: 'Backup is the first button.' },
+              { text: 'Close the message and try <strong>Re-Index</strong> while L-BOSS is running.', target: '#fm-reindex', on: e => e.type === 'filemaint' && e.op === 'Re-Index' && !e.ok, show: ['#fm-reindex'], hint: 'The status line says L-BOSS is still running.', tick: 'Table Busy: L-BOSS has the tables open.' },
+              { text: 'Close the message and click <strong>Close L-BOSS</strong>.', target: '#fm-lboss', on: e => e.type === 'lboss_open' && !e.open, show: ['#fm-lboss'], hint: 'The button next to Pack closes and launches L-BOSS.' },
+              { text: 'Run <strong>Re-Index</strong> again.', target: '#fm-reindex', on: e => e.type === 'filemaint' && e.op === 'Re-Index' && e.ok, show: ['#fm-reindex'], hint: 'It works now that the tables are free.' },
+              { text: 'Close the message and launch L-BOSS again, so polling starts.', target: '#fm-lboss', on: e => e.type === 'lboss_open' && e.open, show: ['#fm-lboss'], hint: 'Polling does not run while L-BOSS is closed (5b).' }
+            ],
+            solo: { goal: 'The supervisor asked for a Pack tonight. Do it safely and leave L-BOSS running.',
+              setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'filemaint'; saveState(); },
+              steps: [ { text: 'Backup', on: e => e.type === 'filemaint' && e.op === 'Backup' && e.ok },
+                { text: 'Pack completed', on: e => e.type === 'filemaint' && e.op === 'Pack' && e.ok },
+                { text: 'L-BOSS running again', on: e => e.type === 'lboss_open' && e.open } ] },
+            debrief: { did: ['Backed up, closed L-BOSS, re-indexed, and launched L-BOSS again.'], matters: 'Maintenance on open tables fails or damages them, and a closed L-BOSS collects no sales.', mistake: 'Forgetting to launch L-BOSS again: the next morning nothing has polled (ticket 5b.2).', real: 'Do maintenance after hours, and only on installs that use Paradox tables. SQL installs use their own tools.' }
+          },
+          {
+            id: '7.4', title: 'The demo store stopped at $100', minutes: 8, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
+            ticket: { from: 'Training centre', priority: 'Normal', text: 'Our classroom store (a demo install) shows the same report total all afternoon, and Urgent Message is flashing. The students keep ringing sales.' },
+            why: 'The goals and the Trainer store chips are hidden. This is a demo install, so the reset is allowed. Prove nothing is missing when you finish.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); withLane('001', () => seedLaneSales(2, false)); withLane('002', () => seedLaneSales(1, false)); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
+            solo: { goal: 'Every sale from both lanes posted, and Ck shows no difference.', steps: [
+              { text: 'Read the Urgent message', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'View Log → <strong>U</strong>.' },
+              { text: 'Reset the report totals', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', hint: 'File: Execute Command File → <strong>Report_Blank.sql</strong>.' },
+              { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Tasks / Deploy → <strong>Deploy all changes</strong>.' },
+              { text: 'Both lanes\' sales posted', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length) && state.demoSalesTotal > 0, hint: 'Polling → <strong>Communicate Now</strong>.' },
+              { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'The demo licence stopped posting at $100; Report_Blank.sql and Deploy all changes reset it.', ok: true, why: 'Right. The lanes kept the sales in their Outboxes until posting could start again.' },
+              { t: 'Polling had been stopped.', ok: false, why: 'Polling was running; L-BOSS refused to post past the demo limit.' },
+              { t: 'The sales were lost and had to be rung again.', ok: false, why: 'They waited in the register Outboxes. Ringing them again would count them twice.' } ] } ],
+            debrief: { did: ['Read the Urgent message, reset the demo limit, deployed, and proved with Ck that every sale posted.'], matters: 'The same symptom at a live store is a licence fault: escalate it.', mistake: 'Having the students ring the "missing" sales again: they were never lost.' }
+          }
+        ]
+      },
+      {
+        id: 'MC', num: '★', label: 'Final', title: 'Capstone', blurb: 'One shift from start to finish with no hints and the Trainer store chips off: stage the office PC, change a price, ring sales while a lane is offline, recover, and close the lane. The support track adds a second lane to rescue. Pass it to get your certificate.',
+        lessons: [
+          {
+            id: 'CAP', title: 'A new store, from staging to close', minutes: 25, kind: 'check', fade: 3, keys: M4_KEYS, views: ['staging', 'lboss', 'lpos'],
+            ticket: { from: 'Supervisor', priority: 'Capstone', text: 'A new store opens today. Stage the office PC (BackOffice, user POS, the training password, shared to Everyone, a Logi lane). Film (PLU 10) goes to $6.79 on both lanes. Lane 1 lost its network cable this morning but kept ringing: ring a film sale paid in cash, then get the lane back on the network and its sales into L-BOSS. At close, print Lane 1\'s cashier report and post the drawer declaration; the cashier counted exactly what the report shows.' },
+            why: 'The capstone: a short quiz from every core module, then one practical with no hints and the trainer aids off. Pass both to finish the course.',
+            setup: () => capstoneSetup(),
+            solo: { goal: 'Open the store, change the film price, recover Lane 1 and close it for the night.', setup: () => capstoneSetup(), get steps() { return capstoneSteps(); } },
+            debrief: { did: ['Staged a back office, changed and deployed a price, rang a sale offline, recovered the lane and closed it for the night, with no hints.'], matters: 'That is a support technician\'s day in one job. Your supervisor gets the result and the rubric on your printed report.' }
+          }
+        ]
+      }
     ];
+    // ---------- Capstone (plan §3.5): track-aware; the support track adds a second lane to rescue ----------
+    function capstoneSupport() { return ((state.learner || {}).track || 'core') === 'core+support'; }
+    function capstoneSetup() {
+      presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['10'] });
+      state.drawerTotals = { Cash: 150.00, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = null; state.declarations = []; currentEntryTab = 'inv';
+      if (typeof resetStagingLab === 'function') resetStagingLab();
+      state.capStartInv = state.invoiceNum || 0;   // sales from here on count; kept in state so a reload mid-capstone still works
+      state.networkDown = true;
+      // Support track: Lane 2's L-POS program was closed with two sales still in its Outbox.
+      if (capstoneSupport()) withLane('002', () => { seedLaneSales(2, false); state.lane.posRunning = false; });
+      saveState(); renderLposAll(); renderStoreBar();
+    }
+    function capstoneSteps() {
+      const film = id => ((laneData(id).posDb.plus.find(p => p.plu === '10') || {}).price);
+      const steps = [
+        { text: 'The new back office passes the Staging Lab check', on: e => e.type === 'staging_test' && e.ok },
+        { text: 'Film (PLU 10) is $6.79 on both lanes', done: () => LANE_IDS.every(id => Math.abs((film(id) || 0) - 6.79) < 0.001) },
+        { text: 'A film sale on Lane 1, paid in cash', on: e => e.type === 'sale_complete' && e.lane === '001' && e.plus.includes('10') && e.methods.includes('CASH') },
+        { text: 'Lane 1 back on the network, and its sales in L-BOSS', done: () => !laneData('001').networkDown && !laneData('001').posOutbox.length && state.ejLog.some(r => r.inv >= (state.capStartInv || 0) && (r.items || []).some(i => i.plu === '10')) },
+        { text: 'Lane 1 cashier report printed', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.ok && e.lane === '001' },
+        { text: 'Drawer declaration posted, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.overShort) < 0.005 }
+      ];
+      if (capstoneSupport()) steps.push(
+        { text: 'Support: Lane 2\'s waiting sales are in L-BOSS', done: () => laneData('002').lane.posRunning && !laneData('002').posOutbox.length },
+        { text: 'Support: Ck shows no difference on either terminal', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005 }
+      );
+      return steps;
+    }
+    // The rubric on the capstone debrief and the printed report (plan §3.5). Time is recorded, never graded.
+    function capstoneRubric() {
+      const r = lessonResult('CAP'), quiz = typeof r.examBest === 'number' ? Math.round(r.examBest * 100) : null, tries = r.attempts || 1;
+      const rows = [
+        { label: 'Practical finished with no hints and the aids off', ok: !!r.done },
+        { label: `Quiz across the core modules: ${quiz === null ? '–' : quiz + ' %'} (pass mark 80 %)`, ok: quiz !== null && quiz >= 80 },
+        { label: tries === 1 ? 'Practical passed on the first try' : `Practical passed after ${tries} tries`, ok: tries === 1 },
+        { label: r.capTrack === 'core+support' ? 'Support track: Lane 2 rescued and Ck checked' : 'Core track', ok: true }
+      ];
+      const grade = !r.done ? '' : (tries === 1 && quiz !== null && quiz >= 90) ? 'Pass with distinction' : 'Pass';
+      return { rows, grade, minutes: r.capMinutes || null };
+    }
     // Staging is a side quest: available any time after Module 0 (plan §3.5).
     const SIDE_QUESTS = [ { id: 'S8', title: 'Staging Lab', blurb: 'Set up a back office and a lane: names, shares, ping, checklist.', view: 'staging', missions: ['m8'] } ];
     // ================== QUESTION BANK + MODULE CHECKS (plan §3.5, P3.4) ==================
@@ -5370,6 +5580,10 @@
     function presetStore(opts) {
       opts = opts || {};
       closeModal();
+      // Settings that change how every lane works go back to the store's defaults (Modules 6–7 change them).
+      state.cashCompulsoryTender = false; state.posDb.cashCompulsoryTender = false; state.pendingPosSetupDeploy = false;
+      state.securityRules = { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } };
+      state.lbossLevel = 7; state.lbossUser = 'Programmer';
       resetOtherLanes();         // every lesson starts at Lane 001, with Lane 002 a clean copy of it
       catalogSuspended = true;   // lessons always use the demo items (catalog design §2.10)
       Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,
@@ -5405,7 +5619,7 @@
       const lesson = L.lesson;
       L.phase = 'setup'; focusCaptions = false;            // goals are not watched while the broken store is being built
       (lesson.solo.setup || lesson.setup || (() => {}))();
-      L.phase = 'solo'; L.steps = lesson.solo.steps; L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = ''; L.revealed = [];
+      L.phase = 'solo'; L.steps = lesson.solo.steps; L.startedAt = Date.now(); L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = ''; L.revealed = [];
       document.body.classList.toggle('aids-hidden', (lesson.fade || 0) >= 3 || lesson.kind === 'check');
       state.learning.current = { id: lesson.id, phase: 'solo' };
       switchView((lesson.views || ['lpos'])[0]);
@@ -5502,6 +5716,7 @@
           L.phase = 'quiz'; L.quiz = 0; L.answered = null; L.quizMiss = 0;
         } else {
           setResult(id, { solo: true, done: true, doneAt: new Date().toISOString().slice(0, 10), help: prevHelp || L.help, attempts: (lessonResult(id).attempts || 0) + 1 });
+          if (id === 'CAP') setResult(id, { capMinutes: Math.max(1, Math.round((Date.now() - (L.startedAt || Date.now())) / 60000)), capTrack: (state.learner || {}).track || 'core' });
           L.phase = 'debrief';
           state.learning.current = null;
         }
@@ -5709,13 +5924,13 @@
           <div class="ticket-from">From: ${escHtml(t.from)}</div><div class="ticket-text">“${escHtml(t.text)}”</div></div>` : '';
       const hiddenGoals = (lesson.fade || 0) >= 2;
       if (L.phase === 'brief' && isCheck()) {
-        const r = lessonResult(lesson.id), n = CHECK_QUESTIONS, need = Math.ceil(n * CHECK_PASS);
+        const cap = lesson.id === 'CAP', r = lessonResult(lesson.id), n = cap ? COURSE.filter(m => m.lessons && !m.stretch && m.id !== 'MC' && m.id !== 'M0').length * 2 : CHECK_QUESTIONS, need = Math.ceil(n * CHECK_PASS);
         const sc = typeof r.examScore === 'number' ? `${Math.round(r.examScore * n)} of ${n}` : '';
-        body = `<div class="rail-phase solo">Module check</div>
-          <p class="rail-why">Two parts. Pass both to finish the module.</p>
+        body = `<div class="rail-phase solo">${cap ? 'Capstone' : 'Module check'}</div>
+          <p class="rail-why">${cap ? `Two parts. Pass both to finish the course. ${capstoneSupport() ? 'You are on the core + support track, so the practical has a second lane to rescue.' : 'You are on the core track.'}` : 'Two parts. Pass both to finish the module.'}</p>
           <ol class="rail-steps">
-            <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
-            <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store chips off (the ⚙ Trainer switches stay)${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
+            <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions${cap ? ', two from every core module' : ''}, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
+            <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store chips off (the ⚙ Trainer switches stay)${cap ? ', from staging the office PC to closing the lane' : lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
           </ol>
           ${r.examPassed ? `${ticketCard}` : ''}
           <div class="rail-actions">${r.examPassed
@@ -5771,8 +5986,10 @@
       } else if (L.phase === 'debrief') {
         const r = lessonResult(lesson.id), nx = nextLesson();
         const d = lesson.debrief || {};
-        body = `<div class="rail-phase done">${isCheck() ? '★ Module check passed' : t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
+        const cap = lesson.id === 'CAP' && typeof capstoneRubric === 'function' ? capstoneRubric() : null;
+        body = `<div class="rail-phase done">${cap ? '★ Capstone passed: ' + cap.grade : isCheck() ? '★ Module check passed' : t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
           <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
+          ${cap ? `<div class="rail-label">Rubric</div><ul class="rail-list">${cap.rows.map(x => `<li>${x.ok ? '✓' : '○'} ${escHtml(x.label)}</li>`).join('')}${cap.minutes ? `<li>Time: ${cap.minutes} min (recorded for the report, not graded)</li>` : ''}</ul><div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="printCertificate()">Print my certificate</button></div>` : ''}
           ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
           ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
           ${d.real ? `<div class="rail-label">On a real site</div><p class="rail-why">${escHtml(d.real)}</p>` : ''}
@@ -5785,7 +6002,7 @@
       }
       rail.innerHTML = `<div class="rail-head">
           <button class="rail-back" onclick="leaveLesson()" title="Back to the course map (your place is kept)">◄ Course</button>
-          <div class="rail-module">Module ${escHtml(String(mod.num))} · ${escHtml(mod.title)}</div>
+          <div class="rail-module">${mod.label ? escHtml(mod.label) : 'Module ' + escHtml(String(mod.num))} · ${escHtml(mod.title)}</div>
           <h2 class="rail-title">${escHtml(lesson.id)} ${escHtml(lesson.title)}</h2>
           <div class="rail-dots" aria-label="Lesson ${pos_ + 1} of ${mLessons.length}">${dots}<span class="rail-count">Lesson ${pos_ + 1} of ${mLessons.length}</span></div>
         </div><div class="rail-body">${body}</div>`;
@@ -5809,7 +6026,7 @@
           </div>`;
         const p = moduleProgress(m);
         return `<div class="module-card">
-          <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
+          <div class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
           <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
           ${typeof warmupButton === 'function' ? warmupButton(m) : ''}
           <ul class="lesson-list">${m.lessons.map(l => {
@@ -5976,7 +6193,7 @@
       }
       (pkg.flags || []).forEach(f => { if (f === 'batchBestPriceApplied') state.batchBestPriceApplied = true; else markFlag(f); });
       addMailslot(`${laneName()} applied ${pkg.file} (${packageLabel(pkg)})`);
-      emit('deploy_applied', { label: packageLabel(pkg), kind: pkg.kind, plus: pkg.kind === 'all' ? pkg.allPlus.map(p => p.plu) : pkg.plus.map(p => p.plu), ops: pkg.kind === 'all' ? pkg.allOps.map(o => o.id) : pkg.ops.map(o => o.id) });
+      emit('deploy_applied', { label: packageLabel(pkg), kind: pkg.kind, plus: pkg.kind === 'all' ? pkg.allPlus.map(p => p.plu) : pkg.plus.map(p => p.plu), ops: pkg.kind === 'all' ? pkg.allOps.map(o => o.id) : pkg.ops.map(o => o.id), compulsory: !!db.cashCompulsoryTender });
     }
     // Polling reaches the lane again: the Local Outbox goes first (runPollingCycle calls this).
     function flushLocalOutbox() {
@@ -6072,12 +6289,12 @@
     // ---------- Program tabs (plan §5.4, switcher layout) ----------
     // One program at a time at full size, with tabs to switch, in lessons and tickets that use both L-POS and L-BOSS.
     // The tabs are the lesson's screens (ids lesson-screen-*, which lesson steps point at).
-    const STORE_TAB_LABEL = { lpos: ['▣', 'L-POS register', ''], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
+    const STORE_TAB_LABEL = { staging: ['⇄', 'Staging Lab', 'new PCs'], lpos: ['▣', 'L-POS register', ''], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
     function renderStoreTabs() {
       const el = document.getElementById('store-tabs'); if (!el) return;
-      // Only in a lesson or ticket that uses both L-POS and L-BOSS; elsewhere the sidebar does the switching.
+      // Only in a lesson or ticket that uses two or more programs; elsewhere the sidebar does the switching.
       const views = L ? (L.lesson.views || []).filter(v => STORE_TAB_LABEL[v]) : [];
-      const show = STORE_BAR_VIEWS.includes(currentView) && views.includes('lpos') && views.includes('lboss');
+      const show = views.length >= 2 && views.includes(currentView);
       el.classList.toggle('hidden', !show); if (!show) return;
       el.innerHTML = views.map(v => { const [ic, name, sub] = STORE_TAB_LABEL[v], on = v === currentView;
         const sb = v === 'lpos' ? laneName() : sub;
@@ -6936,7 +7153,7 @@
       });
       const all = modules.flatMap(m => m.lessons);
       const body = {
-        kind: RESULTS_KIND, v: 1, exportedAt: new Date().toISOString(),
+        kind: RESULTS_KIND, v: 1, exportedAt: new Date().toISOString(), capstone: capstoneResult(),
         learner: { name: l.name || '', track: l.track || '', startedAt: l.startedAt || '', lastVisit: l.lastVisit || resultsTodayIso() },
         totals: { lessons: all.length, done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length,
           tickets: all.filter(x => x.kind === 'ticket').length, ticketsDone: all.filter(x => x.kind === 'ticket' && x.status !== 'new' && x.status !== 'progress').length,
@@ -6965,6 +7182,15 @@
     };
 
     // ---------- Trainee: printable certificate / progress report ----------
+    function capstoneResult() {
+      const r = lessonResult('CAP'); if (!r.done || typeof capstoneRubric !== 'function') return null;
+      const c = capstoneRubric();
+      return { done: true, grade: c.grade, doneAt: r.doneAt || '', quizBest: typeof r.examBest === 'number' ? Math.round(r.examBest * 100) : null, tries: r.attempts || 1, minutes: r.capMinutes || null, track: r.capTrack || 'core' };
+    }
+    function capstoneLine() {
+      const c = capstoneResult(); if (!c) return '';
+      return `<p style="font-size:13px; margin:0;"><strong>Capstone:</strong> ${escHtml(c.grade)} on ${escHtml(c.doneAt)} (${c.track === 'core+support' ? 'core + support track' : 'core track'}; quiz ${c.quizBest === null ? '-' : c.quizBest + '%'}; ${c.tries === 1 ? 'first try' : c.tries + ' tries'}${c.minutes ? '; ' + c.minutes + ' min' : ''}).</p>`;
+    }
     window.printCertificate = function() {
       const r = buildResults(), done = r.modules.filter(moduleDone), complete = done.length === r.modules.length;
       const name = r.learner.name || 'Trainee';
@@ -6997,8 +7223,9 @@
       <p class="sub">LogiVision Training Studio: POS support technician course</p>
       <div>${complete ? 'This certifies that' : 'Progress for'}</div>
       <div class="name">${escHtml(name)}</div>
-      <div>${complete ? 'has completed every lesson and ticket in the course.' : `has completed ${r.totals.done} of ${r.totals.lessons} lessons and tickets.`}</div>
+      <div>${complete ? 'has completed every lesson and ticket in the course and passed the capstone.' : `has completed ${r.totals.done} of ${r.totals.lessons} lessons and tickets.`}</div>
       <table><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Check: quiz / practical</th><th>Status</th><th>Seen on the job (optional)</th><th>Initials</th></tr></thead><tbody>${rows}</tbody></table>
+      ${capstoneLine()}
       <div class="tot"><span>Tickets solved: <strong>${r.totals.ticketsDone} / ${r.totals.tickets}</strong></span><span>Practice challenges: <strong>${r.totals.challengesDone} / ${r.totals.challenges}</strong></span><span>Started: <strong>${escHtml(r.learner.startedAt || '-')}</strong></span></div>
       <div class="sign"><div>Instructor signature</div><div>Date</div></div>
       <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the instructor should open the trainee's results file in Instructor: class results.</p>
@@ -8238,7 +8465,7 @@
     window.startCheckQuiz = function() {
       if (!L || L.lesson.kind !== 'check') return;
       const lesson = L.lesson, mid = lesson.module.id;
-      runQuestionSet({ kind: 'check', title: `${lesson.title}: quiz`, passMark: CHECK_PASS, questions: pickQuestions(bankQuestions(mid), CHECK_QUESTIONS),
+      runQuestionSet({ kind: 'check', title: `${lesson.title}: quiz`, passMark: CHECK_PASS, questions: mid === 'MC' ? COURSE.filter(m => m.lessons && !m.stretch && m.id !== 'MC' && m.id !== 'M0').flatMap(m => pickQuestions(bankQuestions(m.id), 2)) : pickQuestions(bankQuestions(mid), CHECK_QUESTIONS),   // the capstone asks two from every core module
         onDone: (right, n) => {
           const r = lessonResult(lesson.id), pass = right / n >= CHECK_PASS;
           setResult(lesson.id, { examScore: right / n, examBest: Math.max(r.examBest || 0, right / n), examTries: (r.examTries || 0) + 1, examPassed: !!r.examPassed || pass });
@@ -8364,9 +8591,9 @@
       { term: 'Tax 1 / Tax 2', aka: ['GST', 'RST', 'PST', 'HST', 'QST', 'sales tax'], module: 'M1', def: 'The two tax keys of L-POS. The trainer captions them with your province\'s tax names.' },
       { term: 'Hardware key (KeyRdr)', aka: ['licence', 'license', 'dongle', 'PT600', 'KeyRdr'], module: 'M5a', def: 'The licence key. KeyRdr shows whether it is present. Without it the install runs as a demo with a $100 sales limit.' },
       { term: 'Demo limit', aka: ['demo mode', '$100 limit', 'DEMO LIMIT'], tag: 'Demo only', module: 'M5a', def: 'A demo install stops processing sales after $100. On a customer site, escalate: it is a licensing question.' },
-      { term: 'Report_Blank.sql', aka: ['demo reset', 'blank reports'], tag: 'Demo only', module: 'M5a', def: 'Clears the sales of a demo or training install. Never run it on a customer site.' },
-      { term: 'PosSetup', aka: ['pos setup', 'buttons', 'keyboard layout'], module: 'M5b', def: 'The tool that sets up keys, buttons and tender options. Changes go to the lane with Deploy all changes.' },
-      { term: 'Scanner Definition Table', aka: ['barcode prefix', 'scanner table'], module: 'M5b', def: 'Rules that strip or change barcode prefixes (like A0) before the lane looks the item up.' },
+      { term: 'Report_Blank.sql', aka: ['demo reset', 'blank reports'], tag: 'Demo only', module: 'M7', def: 'Clears the sales of a demo or training install. Never run it on a customer site.' },
+      { term: 'PosSetup', aka: ['pos setup', 'buttons', 'keyboard layout'], module: 'M6', def: 'The tool that sets up keys, buttons and tender options. Changes go to the lane with Deploy all changes.' },
+      { term: 'Scanner Definition Table', aka: ['barcode prefix', 'scanner table'], module: 'M6', def: 'Rules that strip or change barcode prefixes (like A0) before the lane looks the item up.' },
       { term: 'FileMaint', aka: ['file maintenance', 'Paradox tool'], tag: 'Paradox only', module: 'M7', def: 'Repairs and maintains the old Paradox data files.' },
       { term: 'FixSIL', aka: ['repair duplicates', 'SIL repair'], tag: 'Paradox only', module: 'M7', def: 'Finds and repairs duplicate records in SIL item files.' },
       { term: '.hdr header file', aka: ['header', 'import header', 'hdr'], tag: 'Legacy', module: 'M7', def: 'The small file that tells the import what a data file holds. Covered in the stretch modules.' },

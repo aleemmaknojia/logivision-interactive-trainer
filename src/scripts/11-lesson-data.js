@@ -641,8 +641,210 @@ const COURSE = [
       }
     ]
   },
-  { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
-  { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }
+  {
+    id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, the scanner table and security levels: settings that change how every lane works, and one ticket where a setting was the fault.', stretch: true, missions: ['m5', 'm6', 'm12'],
+    lessons: [
+      {
+        id: '6.1', title: 'Make cash exact (Compulsory tender)', minutes: 6, kind: 'sim', views: ['tools', 'lpos'], keys: M4_KEYS,
+        why: 'PosSetup decides how the keys work on every lane (PG §6). With Compulsory tender on Cash, the cashier must type the amount the customer handed over; [Cash] on its own is refused. A PosSetup change reaches the lanes only when you deploy it.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'possetup'; saveState(); },
+        steps: [
+          { text: 'In <strong>Pos-Setup</strong>, under <strong>Cash (101) Function Properties</strong>, tick <strong>Compulsory tender</strong>.', target: '#ps-compulsory', on: e => e.type === 'possetup' && e.key === 'compulsory' && e.on, show: ['#ps-compulsory'], hint: 'The tick box is the first thing in the Cash (101) frame.', tick: 'Saved in PosSetup. The lanes do not have it yet.' },
+          { text: 'Send it to the lanes: click <strong>Deploy All Changes</strong>.', target: '#ps-deploy', on: e => e.type === 'deploy_applied' && e.compulsory, show: ['#ps-deploy'], hint: 'The button is under the tick box. Deploy all changes sends PosSetup changes too (DG §5.4).', tick: 'Both lanes have the new setting.' },
+          { text: 'Test it on <strong>L-POS</strong>: ring <kbd>1</kbd> <kbd>PLU</kbd>, press <kbd>Sub Total</kbd>, then press <kbd>Cash</kbd> with no amount. The lane refuses it.', target: '#lesson-screen-lpos', on: e => e.type === 'compulsory_blocked', show: ['#lesson-screen-lpos', 'key:1', 'key:PLU', 'key:Sub Total', 'key:Cash'], hint: 'Switch to the L-POS tab. No amount before [Cash] is the point of the test.', tick: 'Refused: the cashier must enter the amount.' },
+          { text: 'Close the message. The customer hands over a $5 bill: press <kbd>$5</kbd>, which enters the amount and the tender together.', target: 'key:$5', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), show: ['key:$5'], hint: 'The bill keys ($5, $10, $20, $50) are next to [Cash]. Each one is cash with the amount already entered.' }
+        ],
+        solo: { goal: 'A store wants the old way back. Turn Compulsory tender off, send it to the lanes, and prove [Cash] with no amount works again.',
+          setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.cashCompulsoryTender = true; LANE_IDS.forEach(id => withLane(id, () => { state.posDb.cashCompulsoryTender = true; })); currentTool = 'possetup'; saveState(); },
+          steps: [ { text: 'Compulsory tender unticked in Pos-Setup', on: e => e.type === 'possetup' && e.key === 'compulsory' && !e.on },
+            { text: 'Sent to the lanes', on: e => e.type === 'deploy_applied' && !e.compulsory },
+            { text: 'A cash sale paid with [Cash] and no amount', on: e => e.type === 'sale_complete' && e.methods.includes('CASH') && Math.abs(e.change) < 0.005 } ] },
+        debrief: { did: ['Changed a PosSetup property, deployed it to both lanes, and tested it on the lane.'], matters: 'A PosSetup change affects every cashier on every lane. Test it on a lane straight after, and tell the store what changed.', mistake: 'Ticking the box and not deploying: the lanes keep working the old way, and the store thinks the change failed.', real: 'Apply Immediately updates only the lane you are on. Use Deploy all changes for the whole store.' }
+      },
+      {
+        id: '6.2', title: 'Scanner table: a barcode with a prefix', minutes: 6, kind: 'sim', views: ['lpos', 'tools'], keys: M2_KEYS,
+        why: 'Some scanners send extra characters. The soup can prints 064890576007, but the scanner sends A06489057600 and the lane says it is not on file. The Scanner Definition Table tells L-POS which part to throw away (1-Key, black) and which part is the PLU (2-PLU, red).',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); Object.assign(state.scannerRules[0], { keyLen: 0, pluStart: 0, pluLen: 0 }); currentTool = 'scanner'; saveState(); },
+        steps: [
+          { text: 'On <strong>L-POS</strong>, scan the soup: click <strong>Raw A06489057600</strong> under Quick Hand-Scan. The lane does not find it.', target: `[onclick="processBarcodeScan('A06489057600')"]`, on: e => e.type === 'plu_not_found' && /^A0/i.test(e.code), show: [`[onclick="processBarcodeScan('A06489057600')"]`], hint: 'Quick Hand-Scan is the row of buttons above the register.', tick: 'Not on file: the "A0" in front stops the lookup.' },
+          { text: 'Close the message and open the <strong>PosSetup &amp; Tools</strong> tab (Scanner Definition Table). Mark <strong>A0</strong> with <strong>1-Key</strong> (black, thrown away).', target: '#sc-key', on: e => e.type === 'scanner_rule' && e.mark === 'key', show: ['#lesson-screen-tools', '#sc-key'], hint: 'Switch to the PosSetup & Tools tab. The 1-Key button is under the barcode.' },
+          { text: 'Mark <strong>6489057600</strong> with <strong>2-PLU</strong> (red, the item number).', target: '#sc-plu', on: e => e.type === 'scanner_rule' && e.mark === 'plu', show: ['#sc-plu'], hint: 'The 2-PLU button is next to 1-Key.' },
+          { text: 'Click <strong>▶ Test Rule</strong>.', target: '#sc-test', on: e => e.type === 'scanner_test' && e.ok, show: ['#sc-test'], hint: 'Test Rule checks Line 1 against the raw barcode.', tick: 'Match: "A0" thrown away, 6489057600 looked up.' },
+          { text: 'Back on <strong>L-POS</strong>, scan the soup again.', target: `[onclick="processBarcodeScan('A06489057600')"]`, on: e => lineOf(e, l => l.plu === '6489057600'), show: ['#lesson-screen-lpos', `[onclick="processBarcodeScan('A06489057600')"]`], hint: 'Raw A06489057600 under Quick Hand-Scan.' }
+        ],
+        solo: { goal: 'The rule was lost when the scanner table was reset. Set it up again and ring the soup by scanning it.',
+          setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); Object.assign(state.scannerRules[0], { keyLen: 0, pluStart: 0, pluLen: 0 }); currentTool = 'scanner'; saveState(); },
+          steps: [ { text: 'A0 marked 1-Key', on: e => e.type === 'scanner_rule' && e.mark === 'key' },
+            { text: '6489057600 marked 2-PLU', on: e => e.type === 'scanner_rule' && e.mark === 'plu' },
+            { text: 'The scanned soup rings on L-POS', on: e => lineOf(e, l => l.plu === '6489057600') } ] },
+        debrief: { did: ['Saw a scanned barcode fail, marked the prefix and the PLU in the Scanner Definition Table, and scanned it again.'], matters: '"It rings when I type it but not when I scan it" is usually the scanner table, not the item.', mistake: 'Adding a second item with the A0 number: it rings, but sales and prices are now split across two items.', real: 'Scanner settings live in Scanner.pal (all lanes) or Scanner.001 (one lane). Check which one a lane uses before you change it.' }
+      },
+      {
+        id: '6.3', title: 'Security levels', minutes: 7, kind: 'sim', views: ['lboss'],
+        why: 'Every L-BOSS user has a level from 0 to 7, and every screen has the level needed to see it (Access) and to change it (Modify) (PG §6). Here anyone from level 2 can change items, so cashiers have been changing prices.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.securityRules.Items.modify = 2; lessonResetItems({ plus: ['10'] }); saveState(); },
+        steps: [
+          { text: 'Open <strong>File: Configuration</strong>.', target: '#lb-config', on: e => e.type === 'lboss_screen' && e.sub === 'config', show: ['#lb-config'], hint: 'The File buttons are along the top of L-BOSS.' },
+          { text: 'In the Security tab, set <strong>Items → Modify</strong> to <strong>5</strong> (Manager).', target: '#sec-Items-modify', on: e => e.type === 'sec_rule' && e.module === 'Items' && e.col === 'modify' && e.level === 5, show: ['fill:#sec-Items-modify=5'], hint: 'Items is the second row. Type 5 in its Modify box and press Tab.', tick: 'Only Managers (5) and up can change items now.' },
+          { text: 'Test it as a lower user: <strong>File: Login/Out</strong> → <strong>Level 3: Clerk</strong>.', target: '#lb-login', on: e => e.type === 'lboss_login' && e.level === 3, show: ['#lb-login', `[onclick="setLbossLogin(3,'Clerk')"]`], hint: 'Login/Out is in the File buttons.' },
+          { text: 'Go to <strong>Maintenance → PLU</strong> and open <strong>10 - KODAK FILM</strong>. The Clerk cannot change it.', target: '[data-lboss="maint"]', on: e => e.type === 'sec_blocked', show: ['[data-lboss="maint"]', `[onclick="loadPluEdit('10')"]`], hint: 'Maintenance is in the left menu; the PLU list is on the left of the PLU tab.', tick: 'Blocked: the rule works.' },
+          { text: 'Sign back in as <strong>Level 7: Programmer</strong> before you leave the PC.', target: '#lb-login', on: e => e.type === 'lboss_login' && e.level === 7, show: ['#lb-login', `[onclick="setLbossLogin(7,'Programmer')"]`], hint: 'File: Login/Out again.' }
+        ],
+        solo: { goal: 'The owner wants only Owners (6) and up to change items. Set it, prove a Manager (5) is blocked, and sign back in as Programmer.',
+          setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); saveState(); },
+          steps: [ { text: 'Items Modify set to 6', on: e => e.type === 'sec_rule' && e.module === 'Items' && e.col === 'modify' && e.level === 6 },
+            { text: 'Signed in as a Manager (5)', on: e => e.type === 'lboss_login' && e.level === 5 },
+            { text: 'The Manager is blocked from changing an item', on: e => e.type === 'sec_blocked' && state.lbossLevel === 5 },
+            { text: 'Signed back in as Programmer (7)', on: e => e.type === 'lboss_login' && e.level === 7 } ] },
+        debrief: { did: ['Raised the level needed to change items, tested it as a lower user, and signed back in.'], matters: 'A security change is only done when you have tested it with a user who should be blocked.', mistake: 'Testing while signed in as Programmer: level 7 passes every rule, so the test proves nothing.', real: 'Never leave the office PC signed in at a lower level the store did not ask for, and never at Programmer when you leave.' }
+      },
+      {
+        id: '6.4', title: 'Cashiers cannot take cash', minutes: 7, kind: 'ticket', fade: 2, views: ['lpos', 'tools', 'lboss'], keys: M4_KEYS,
+        ticket: { from: 'Store manager', priority: 'High', text: 'Since this morning every cash sale says "Compulsory Tender Active" when the cashier presses Cash. They have to type the amount every time and the lines are long. We did not change anything.' },
+        why: 'The goals are hidden. Make the fault happen, find the setting, fix it for the whole store and test it.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.cashCompulsoryTender = true; LANE_IDS.forEach(id => withLane(id, () => { state.posDb.cashCompulsoryTender = true; })); addMailslot('PosSetup: Cash (101) Compulsory tender = Yes, deployed by MGR2'); currentTool = 'keyrdr'; saveState(); },
+        solo: { goal: 'Cash with no amount works again on every lane.', steps: [
+          { text: 'See the fault on the lane', on: e => e.type === 'compulsory_blocked', hint: 'Ring an item on L-POS, [Sub Total], then [Cash] with no amount.' },
+          { text: 'Find and change the setting', on: e => e.type === 'possetup' && e.key === 'compulsory' && !e.on, hint: 'PosSetup &amp; Tools → <strong>Pos-Setup</strong> → Cash (101) → Compulsory tender.' },
+          { text: 'Send it to every lane', on: e => e.type === 'deploy_applied' && !e.compulsory, hint: '<strong>Deploy All Changes</strong>. Apply Immediately fixes only the lane you are on.' },
+          { text: 'Test it: [Cash] with no amount', on: e => e.type === 'sale_complete' && e.methods.includes('CASH') && Math.abs(e.change) < 0.005, hint: 'Ring an item, [Sub Total], then [Cash] with nothing typed.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'Compulsory tender had been turned on for Cash in PosSetup and deployed to the lanes.', ok: true, why: 'Right. The message names the setting, and the lanes were doing what PosSetup told them.' },
+          { t: 'The lane\'s cash drawer was not connected.', ok: false, why: 'The drawer would not stop the sale with that message; the lane refused a tender with no amount.' },
+          { t: 'The cashier did not have the right security level.', ok: false, why: 'Security levels are for L-BOSS users; this message comes from a PosSetup property.' } ] } ],
+        debrief: { did: ['Made the fault happen, found the PosSetup property, deployed the fix and tested it.'], matters: '"We did not change anything" often means someone else did. The L-BOSS Mailslot and View Log show what was deployed and when.', mistake: 'Using Apply Immediately on one lane: the other lane still refuses cash with no amount.', real: 'Before you turn a setting back, ask the manager whether someone wanted it on. Some stores use Compulsory tender on purpose.' }
+      }
+    ]
+  },
+  {
+    id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Report SQL, command files, the demo-limit reset (demo/training installs only) and FileMaint (Paradox installs only), with one ticket.', stretch: true, missions: ['m4'],
+    lessons: [
+      {
+        id: '7.1', title: 'Look up data with a report query', minutes: 5, kind: 'sim', views: ['lboss'],
+        why: 'The Report & SQL editor reads the L-BOSS tables directly: items (POS_TAB), cashiers (CLK_TAB) and item movement (RPT_ITM_S). Testing a query changes nothing. The golden rule: never edit a default report; right-click → New and change the copy.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(2, false); runPollingCycle(false); saveState(); },
+        steps: [
+          { text: 'Open <strong>Report &amp; SQL Editor</strong>.', target: '[data-lboss="report"]', on: e => e.type === 'lboss_screen' && e.sub === 'report', show: ['[data-lboss="report"]'], hint: 'It is in the left menu of L-BOSS.' },
+          { text: 'Run the query that lists items and prices: <code>SELECT F01, F02, F30 FROM POS_TAB</code> → <strong>Test Query</strong>.', target: '#sql-test', on: e => e.type === 'sql_test' && e.table === 'POS_TAB', show: ['fill:#sql-box=SELECT F01, F02, F30 FROM POS_TAB', '#sql-test'], hint: 'The query is already in the box. Click Test Query.', tick: 'F01 is the item number, F02 the description, F30 the price.' },
+          { text: 'Now see what sold today: query <code>RPT_ITM_S</code> (pick it in the list) and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'RPT_ITM_S', show: ['fill:#sql-box=SELECT F01, F02, F64, F65 FROM RPT_ITM_S', '#sql-test'], hint: 'Pick RPT_ITM_S in the drop-down above the box, then Test Query.', tick: 'F64 is the quantity sold, F65 the amount.' },
+          { text: 'Find the cashiers on file: query <code>CLK_TAB</code> and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'CLK_TAB', show: ['fill:#sql-box=SELECT F1185, F1127, F1126 FROM CLK_TAB', '#sql-test'], hint: 'CLK_TAB is the cashier (operator) table.' }
+        ],
+        solo: { goal: 'A manager asks which items sold today and who the cashiers are. Show both with queries.',
+          setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, false); runPollingCycle(false); saveState(); },
+          steps: [ { text: 'Item movement (RPT_ITM_S) shown', on: e => e.type === 'sql_test' && e.table === 'RPT_ITM_S' },
+            { text: 'Cashiers (CLK_TAB) shown', on: e => e.type === 'sql_test' && e.table === 'CLK_TAB' } ] },
+        debrief: { did: ['Ran test queries on items, item movement and cashiers in the Report & SQL editor.'], matters: 'A quick query answers "did it sell?" or "is that cashier on file?" without changing anything.', mistake: 'Editing a default report to answer one question: the next update replaces it, or the store loses the report it relied on.' }
+      },
+      {
+        id: '7.2', title: 'Reset the demo limit', minutes: 6, kind: 'sim', views: ['lboss', 'lpos'],
+        why: 'Demo and training installs only. A demo licence stops posting sales after $100. In Module 2 you escalated it; here is the reset: run Report_Blank.sql, then Deploy all changes, then let polling bring the waiting sales in (DG §6.1).',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
+        steps: [
+          { text: 'Open <strong>File: Execute Command File</strong>.', target: '#lb-exec', on: e => e.type === 'lboss_screen' && e.sub === 'exec', show: ['#lb-exec'], hint: 'The File buttons are along the top of L-BOSS.' },
+          { text: 'Execute <strong>Report_Blank.sql</strong>.', target: '#exec-Report_Blank', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', show: ['#exec-Report_Blank'], hint: 'It is the first file in the list.', tick: 'Report totals are back at $0.00.' },
+          { text: 'Close the message, open <strong>Tasks / Deploy</strong> and run <strong>Deploy all changes</strong>.', target: '[data-lboss="tasks"]', on: e => e.type === 'deploy_applied' && e.kind === 'all', show: ['[data-lboss="tasks"]', '#lb-deploy-all'], hint: 'Tasks / Deploy is in the left menu; the Deploy all changes row has an Execute button.' },
+          { text: 'Get the waiting sales in: <strong>File: View Polling Status → Communicate Now</strong>.', target: '#lb-polling-menu', done: () => !state.posOutbox.length && state.demoSalesTotal > 0, show: ['#lb-polling-menu', '#lb-comm-now'], hint: 'Communicate Now collects them at once.' }
+        ],
+        solo: { goal: 'Another demo store hit the limit. Reset it and get its sales posted.',
+          setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 102.15; markFlag('demoLimitHit'); seedLaneSales(3, false); saveState(); renderStoreBar(); },
+          steps: [ { text: 'Report_Blank.sql executed', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql' },
+            { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all' },
+            { text: 'The waiting sales posted', done: () => !state.posOutbox.length && state.demoSalesTotal > 0 } ] },
+        debrief: { did: ['Ran Report_Blank.sql, deployed, and saw the waiting sales post.'], matters: 'The reset blanks the report totals. Only do it on a demo or training install, never at a live store.', mistake: 'Running Report_Blank.sql at a store with a real licence: its report history is gone.', real: 'A live store that hits a "$100" message has a licence problem. Escalate; do not reset.' }
+      },
+      {
+        id: '7.3', title: 'FileMaint: close L-BOSS first', minutes: 5, kind: 'sim', views: ['tools', 'lboss'],
+        why: 'Paradox installs only. FileMaint backs up, re-indexes, packs and restores the L-BOSS tables. Re-Index, Pack and Restore need the tables free, so L-BOSS must be closed first, and you always back up before.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'possetup'; saveState(); },
+        steps: [
+          { text: 'In <strong>PosSetup &amp; Tools</strong>, open <strong>FileMaint.exe</strong>.', target: '[data-tool="filemaint"]', on: e => e.type === 'tool_tab' && e.tab === 'filemaint', show: ['[data-tool="filemaint"]'], hint: 'The tool buttons are along the top of PosSetup & Tools.' },
+          { text: 'Always first: click <strong>Backup</strong>.', target: '#fm-backup', on: e => e.type === 'filemaint' && e.op === 'Backup', show: ['#fm-backup'], hint: 'Backup is the first button.' },
+          { text: 'Close the message and try <strong>Re-Index</strong> while L-BOSS is running.', target: '#fm-reindex', on: e => e.type === 'filemaint' && e.op === 'Re-Index' && !e.ok, show: ['#fm-reindex'], hint: 'The status line says L-BOSS is still running.', tick: 'Table Busy: L-BOSS has the tables open.' },
+          { text: 'Close the message and click <strong>Close L-BOSS</strong>.', target: '#fm-lboss', on: e => e.type === 'lboss_open' && !e.open, show: ['#fm-lboss'], hint: 'The button next to Pack closes and launches L-BOSS.' },
+          { text: 'Run <strong>Re-Index</strong> again.', target: '#fm-reindex', on: e => e.type === 'filemaint' && e.op === 'Re-Index' && e.ok, show: ['#fm-reindex'], hint: 'It works now that the tables are free.' },
+          { text: 'Close the message and launch L-BOSS again, so polling starts.', target: '#fm-lboss', on: e => e.type === 'lboss_open' && e.open, show: ['#fm-lboss'], hint: 'Polling does not run while L-BOSS is closed (5b).' }
+        ],
+        solo: { goal: 'The supervisor asked for a Pack tonight. Do it safely and leave L-BOSS running.',
+          setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'filemaint'; saveState(); },
+          steps: [ { text: 'Backup', on: e => e.type === 'filemaint' && e.op === 'Backup' && e.ok },
+            { text: 'Pack completed', on: e => e.type === 'filemaint' && e.op === 'Pack' && e.ok },
+            { text: 'L-BOSS running again', on: e => e.type === 'lboss_open' && e.open } ] },
+        debrief: { did: ['Backed up, closed L-BOSS, re-indexed, and launched L-BOSS again.'], matters: 'Maintenance on open tables fails or damages them, and a closed L-BOSS collects no sales.', mistake: 'Forgetting to launch L-BOSS again: the next morning nothing has polled (ticket 5b.2).', real: 'Do maintenance after hours, and only on installs that use Paradox tables. SQL installs use their own tools.' }
+      },
+      {
+        id: '7.4', title: 'The demo store stopped at $100', minutes: 8, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
+        ticket: { from: 'Training centre', priority: 'Normal', text: 'Our classroom store (a demo install) shows the same report total all afternoon, and Urgent Message is flashing. The students keep ringing sales.' },
+        why: 'The goals and the Trainer store chips are hidden. This is a demo install, so the reset is allowed. Prove nothing is missing when you finish.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); withLane('001', () => seedLaneSales(2, false)); withLane('002', () => seedLaneSales(1, false)); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); saveState(); renderStoreBar(); },
+        solo: { goal: 'Every sale from both lanes posted, and Ck shows no difference.', steps: [
+          { text: 'Read the Urgent message', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'View Log → <strong>U</strong>.' },
+          { text: 'Reset the report totals', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', hint: 'File: Execute Command File → <strong>Report_Blank.sql</strong>.' },
+          { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Tasks / Deploy → <strong>Deploy all changes</strong>.' },
+          { text: 'Both lanes\' sales posted', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length) && state.demoSalesTotal > 0, hint: 'Polling → <strong>Communicate Now</strong>.' },
+          { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The demo licence stopped posting at $100; Report_Blank.sql and Deploy all changes reset it.', ok: true, why: 'Right. The lanes kept the sales in their Outboxes until posting could start again.' },
+          { t: 'Polling had been stopped.', ok: false, why: 'Polling was running; L-BOSS refused to post past the demo limit.' },
+          { t: 'The sales were lost and had to be rung again.', ok: false, why: 'They waited in the register Outboxes. Ringing them again would count them twice.' } ] } ],
+        debrief: { did: ['Read the Urgent message, reset the demo limit, deployed, and proved with Ck that every sale posted.'], matters: 'The same symptom at a live store is a licence fault: escalate it.', mistake: 'Having the students ring the "missing" sales again: they were never lost.' }
+      }
+    ]
+  },
+  {
+    id: 'MC', num: '★', label: 'Final', title: 'Capstone', blurb: 'One shift from start to finish with no hints and the Trainer store chips off: stage the office PC, change a price, ring sales while a lane is offline, recover, and close the lane. The support track adds a second lane to rescue. Pass it to get your certificate.',
+    lessons: [
+      {
+        id: 'CAP', title: 'A new store, from staging to close', minutes: 25, kind: 'check', fade: 3, keys: M4_KEYS, views: ['staging', 'lboss', 'lpos'],
+        ticket: { from: 'Supervisor', priority: 'Capstone', text: 'A new store opens today. Stage the office PC (BackOffice, user POS, the training password, shared to Everyone, a Logi lane). Film (PLU 10) goes to $6.79 on both lanes. Lane 1 lost its network cable this morning but kept ringing: ring a film sale paid in cash, then get the lane back on the network and its sales into L-BOSS. At close, print Lane 1\'s cashier report and post the drawer declaration; the cashier counted exactly what the report shows.' },
+        why: 'The capstone: a short quiz from every core module, then one practical with no hints and the trainer aids off. Pass both to finish the course.',
+        setup: () => capstoneSetup(),
+        solo: { goal: 'Open the store, change the film price, recover Lane 1 and close it for the night.', setup: () => capstoneSetup(), get steps() { return capstoneSteps(); } },
+        debrief: { did: ['Staged a back office, changed and deployed a price, rang a sale offline, recovered the lane and closed it for the night, with no hints.'], matters: 'That is a support technician\'s day in one job. Your supervisor gets the result and the rubric on your printed report.' }
+      }
+    ]
+  }
 ];
+// ---------- Capstone (plan §3.5): track-aware; the support track adds a second lane to rescue ----------
+function capstoneSupport() { return ((state.learner || {}).track || 'core') === 'core+support'; }
+function capstoneSetup() {
+  presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['10'] });
+  state.drawerTotals = { Cash: 150.00, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = null; state.declarations = []; currentEntryTab = 'inv';
+  if (typeof resetStagingLab === 'function') resetStagingLab();
+  state.capStartInv = state.invoiceNum || 0;   // sales from here on count; kept in state so a reload mid-capstone still works
+  state.networkDown = true;
+  // Support track: Lane 2's L-POS program was closed with two sales still in its Outbox.
+  if (capstoneSupport()) withLane('002', () => { seedLaneSales(2, false); state.lane.posRunning = false; });
+  saveState(); renderLposAll(); renderStoreBar();
+}
+function capstoneSteps() {
+  const film = id => ((laneData(id).posDb.plus.find(p => p.plu === '10') || {}).price);
+  const steps = [
+    { text: 'The new back office passes the Staging Lab check', on: e => e.type === 'staging_test' && e.ok },
+    { text: 'Film (PLU 10) is $6.79 on both lanes', done: () => LANE_IDS.every(id => Math.abs((film(id) || 0) - 6.79) < 0.001) },
+    { text: 'A film sale on Lane 1, paid in cash', on: e => e.type === 'sale_complete' && e.lane === '001' && e.plus.includes('10') && e.methods.includes('CASH') },
+    { text: 'Lane 1 back on the network, and its sales in L-BOSS', done: () => !laneData('001').networkDown && !laneData('001').posOutbox.length && state.ejLog.some(r => r.inv >= (state.capStartInv || 0) && (r.items || []).some(i => i.plu === '10')) },
+    { text: 'Lane 1 cashier report printed', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.ok && e.lane === '001' },
+    { text: 'Drawer declaration posted, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.overShort) < 0.005 }
+  ];
+  if (capstoneSupport()) steps.push(
+    { text: 'Support: Lane 2\'s waiting sales are in L-BOSS', done: () => laneData('002').lane.posRunning && !laneData('002').posOutbox.length },
+    { text: 'Support: Ck shows no difference on either terminal', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005 }
+  );
+  return steps;
+}
+// The rubric on the capstone debrief and the printed report (plan §3.5). Time is recorded, never graded.
+function capstoneRubric() {
+  const r = lessonResult('CAP'), quiz = typeof r.examBest === 'number' ? Math.round(r.examBest * 100) : null, tries = r.attempts || 1;
+  const rows = [
+    { label: 'Practical finished with no hints and the aids off', ok: !!r.done },
+    { label: `Quiz across the core modules: ${quiz === null ? '–' : quiz + ' %'} (pass mark 80 %)`, ok: quiz !== null && quiz >= 80 },
+    { label: tries === 1 ? 'Practical passed on the first try' : `Practical passed after ${tries} tries`, ok: tries === 1 },
+    { label: r.capTrack === 'core+support' ? 'Support track: Lane 2 rescued and Ck checked' : 'Core track', ok: true }
+  ];
+  const grade = !r.done ? '' : (tries === 1 && quiz !== null && quiz >= 90) ? 'Pass with distinction' : 'Pass';
+  return { rows, grade, minutes: r.capMinutes || null };
+}
 // Staging is a side quest: available any time after Module 0 (plan §3.5).
 const SIDE_QUESTS = [ { id: 'S8', title: 'Staging Lab', blurb: 'Set up a back office and a lane: names, shares, ping, checklist.', view: 'staging', missions: ['m8'] } ];
