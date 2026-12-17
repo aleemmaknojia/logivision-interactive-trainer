@@ -44,7 +44,7 @@ function evaluateMissions() {
     else if (!nextM) nextM = m;
   });
   const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-  const req = ALL_LESSONS.filter(l => !l.optional), lessonsDone = req.filter(l => lessonDone(l.id)).length;
+  const req = ALL_LESSONS.filter(coreLesson), lessonsDone = req.filter(l => lessonDone(l.id)).length;
   setText('nav-mission-badge', `${lessonsDone}/${req.length}`);
   setText('missions-view-badge', `${done} / ${MISSIONS.length} Done`);
   renderHomeContinue();

@@ -4,7 +4,7 @@
 const eventLog = [];
 const eventListeners = [];
 function emit(type, data) {
-  const e = Object.assign({ type, t: Date.now(), view: typeof currentView === 'string' ? currentView : '' }, data || {});
+  const e = Object.assign({ type, t: Date.now(), view: typeof currentView === 'string' ? currentView : '', lane: typeof state === 'object' && state.activeLane || '001' }, data || {});
   eventLog.push(e); if (eventLog.length > 300) eventLog.shift();
   eventListeners.forEach(fn => { try { fn(e); } catch (err) { console.error(err); } });
   return e;

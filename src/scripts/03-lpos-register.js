@@ -281,7 +281,7 @@ function pressPLU(fromScanner) {
       const toMaster = state.priceModifyUpdatesBackOffice && laneReachable();
       if (toMaster) {
         const master = state.lbossDb.plus.find(p => p.plu === item.plu);
-        if (master) { master.price = +newP.toFixed(2); sendToLane(makePackage('one', { plus: [clone(master)] })); }
+        if (master) { master.price = +newP.toFixed(2); sendToAllLanes(makePackage('one', { plus: [clone(master)] })); }
         addMailslot(`Price Modify -> PLU ${item.plu} (${fmtMoney(newP)}) updated in L-BOSS and deployed`);
       } else if (state.priceModifyUpdatesBackOffice) showToast('Server not available: price changed for this entry only.');
       emit('price_modify', { plu: item.plu, price: newP, master: toMaster });
@@ -494,14 +494,26 @@ function tenderPayment(method) {
   emit('tender', { method, amount: amt });
   const after = calcTotals(); if (after.balanceDue <= 0.005) finalizeSale(after, method); else renderLposAll();
 }
+// Polling visits every lane (plan P4.2): each one gets its Local Outbox files and gives up its Outbox sales.
 function runPollingCycle(isManual) {
-  if (state.networkDown) { if (isManual) posAlert('Polling Error', 'Cannot reach \\\\Pos01\\C\\Outbox\\ while network is DOWN.'); return; }
   if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Restart Polling first.'); return; }
   if (!isManual && Date.now() < autoPollHoldUntil) return;
+  const res = LANE_IDS.map(id => withLane(id, () => Object.assign({ id, host: laneHost() }, pollLane())));
+  const down = res.filter(r => r.down), delivered = res.reduce((t, r) => t + (r.delivered || 0), 0), count = res.reduce((t, r) => t + (r.count || 0), 0);
+  if (delivered) showToast(`Local Outbox: ${delivered} file(s) delivered (${res.filter(r => r.delivered).map(r => laneName(r.id)).join(', ')})`);
+  if (count > 0 || delivered || isManual) {
+    saveState(); refreshStoreViews();
+    if (count > 0) showToast(`L-BOSS Polled ${count} SIL sale(s) from ${res.filter(r => r.count).map(r => laneName(r.id)).join(' and ')}`);
+  }
+  if (isManual && down.length) posAlert('Polling Error', down.map(r => `Cannot reach \\\\${r.host}\\C\\Outbox\\ while the network to ${laneName(r.id)} is DOWN.`).join('<br>'));
+  else if (isManual && res.some(r => r.demoBlocked)) posAlert('Demo Limit', 'Run Report_Blank.sql first!');
+}
+// One lane, swapped in by withLane: no screen updates here.
+function pollLane() {
+  if (state.networkDown) return { down: true };
   collectDrawerTotals();
   const delivered = flushLocalOutbox();
-  if (delivered) { saveState(); refreshStoreViews(); showToast(`Local Outbox: ${delivered} file(s) delivered to Lane 001`); }
-  if (state.demoMode && state.demoSalesTotal >= 100) { if (isManual) posAlert('Demo Limit', 'Run Report_Blank.sql first!'); return; }
+  if (state.demoMode && state.demoSalesTotal >= 100) return { delivered, demoBlocked: true };
   let count = 0;
   while (state.posOutbox.length) {
     const rec = state.posOutbox.shift();
@@ -520,17 +532,13 @@ function runPollingCycle(isManual) {
         });
       }
     });
-    state.pollingLog.unshift(`${nowTime()} Polling 001 001 absorbed Inv#${rec.inv} (${fmtMoney(rec.total)})`);
-    addMailslot(`Mailslot received: 00100111ACT,POS01 (EJ Inv#${rec.inv} -> L-BOSS)`);
+    state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} absorbed Inv#${rec.inv} (${fmtMoney(rec.total)})`);
+    addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
     state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
     count++;
   }
   if (count > 0) emit('poll_collected', { count });
-  if (count > 0 || isManual) {
-    saveState();
-    if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
-    if (count > 0) showToast(`L-BOSS Polled ${count} SIL sale(s) from Lane 001`);
-  }
+  return { delivered, count };
 }
 
 function finalizeSale(tots, lastMethod) {
@@ -538,14 +546,14 @@ function finalizeSale(tots, lastMethod) {
   let changeNote = '';
   if (lastMethod === 'Food Stamp' && change > 0) { const paper = Math.floor(change), coins = +(change - paper).toFixed(2); changeNote = `FS CHANGE: Paper Stamps ${fmtMoney(paper)} + Cash Coins ${fmtMoney(coins)}`; }
   const linesText = pos.receipt.filter(r => !r.voided).map(r => `${r.desc.padEnd(28,' ').slice(0,28)} ${fmtMoney(r.total).padStart(8,' ')}`).join('\n');
-  const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: 001  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}`, `${taxProfile().t1.name}: ${fmtMoney(tots.tax1)}` + (taxProfile().t2.rate ? `  ${taxProfile().t2.name}: ${fmtMoney(tots.tax2)}` : ''), `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
+  const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: ${state.activeLane}  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}`, `${taxProfile().t1.name}: ${fmtMoney(tots.tax1)}` + (taxProfile().t2.rate ? `  ${taxProfile().t2.name}: ${fmtMoney(tots.tax2)}` : ''), `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
   pos.lastReceiptText = rcptStr; document.getElementById('pos-last-receipt').textContent = rcptStr;
   if (!pos.trainingMode) {
     const silRec = { offline: !!state.networkDown, inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
     const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
     state.posOutbox.push(silRec);
     state.laneJournal.unshift(clone(silRec)); if (state.laneJournal.length > 200) state.laneJournal.length = 200;
-    addMailslot(`Lane 001 wrote EJ000${inv}.sil -> Outbox`);
+    addMailslot(`${laneName()} wrote EJ000${inv}.sil -> Outbox`);
     if (demoBlocked) markFlag('demoLimitHit');
     if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
     else if (!state.networkDown && !state.pollingStopped && state.autoPoll) {
@@ -712,7 +720,7 @@ window.openLaneReports = function(via) {
   emit('lane_reports_menu', { via: via || 'menu' });
   openModal('Reports (Ctrl-F5)', `<div style="display:flex; flex-direction:column; gap:8px;">
     <button class="lv-btn" id="rep-cashier" onclick="laneReport('cashier', 'menu')" style="justify-content:flex-start;">Cashier report: current cashier, today <span class="tv-user" style="margin-left:auto;">Alt-F2</span></button>
-    <button class="lv-btn" id="rep-terminal" onclick="laneReport('terminal', 'menu')" style="justify-content:flex-start;">Terminal report: Lane 001, today</button>
+    <button class="lv-btn" id="rep-terminal" onclick="laneReport('terminal', 'menu')" style="justify-content:flex-start;">Terminal report: ${laneName()}, today</button>
     <button class="lv-btn" id="rep-floating" onclick="laneReport('floating', 'menu')" style="justify-content:flex-start;">Floating cashier report (all lanes)</button>
     <div style="text-align:right;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">Close</button></div></div>`);
 };
@@ -733,22 +741,22 @@ window.laneReport = function(kind, via) {
   if (!requireCashier()) return;
   if (kind === 'floating' && !laneReachable()) {
     emit('lane_report', { kind, via: via || 'menu', ok: false });
-    posAlert('Floating cashier report', 'Not available: Lane 001 cannot reach L-BOSS. The floating-cashier report collects every lane through the back office, so it needs the network. The cashier and terminal reports still work: they use this lane\'s own journal.');
+    posAlert('Floating cashier report', 'Not available: ' + laneName() + ' cannot reach L-BOSS. The floating-cashier report collects every lane through the back office, so it needs the network. The cashier and terminal reports still work: they use this lane\'s own journal.');
     return;
   }
   const c = pos.cashier, t = laneDayTotals(kind === 'cashier' ? c.name : null), d = state.drawerTotals, line = (a, b) => `${a.padEnd(24, ' ')}${b.padStart(12, ' ')}`;
   const title = kind === 'cashier' ? 'CASHIER REPORT (TODAY)' : kind === 'terminal' ? 'TERMINAL REPORT (TODAY)' : 'FLOATING CASHIER REPORT';
   const media = Object.keys(t.media).sort().map(m => line('  ' + m, fmtMoney(t.media[m])));
-  const txt = [`===== ${title} =====`, `Store: 001  Term: 001`, kind === 'terminal' ? 'All cashiers on this lane' : `Cashier: ${c.printName || c.name} (${c.id})`, new Date().toLocaleString(), '-'.repeat(36),
+  const txt = [`===== ${title} =====`, `Store: 001  Term: ${state.activeLane}`, kind === 'terminal' ? 'All cashiers on this lane' : `Cashier: ${c.printName || c.name} (${c.id})`, new Date().toLocaleString(), '-'.repeat(36),
     line('Transactions', String(t.count)), line('Sales incl. tax', fmtMoney(t.sales)), line('  of which tax', fmtMoney(t.tax)), '-'.repeat(36), 'MEDIA', ...(media.length ? media : ['  (no sales yet)']), '-'.repeat(36),
-    'DRAWER (Lane 001)', line('  Start float', fmtMoney(DRAWER_FLOAT)), line('  Pick-ups', fmtMoney(d.Pickups || 0)), line('  Loans', fmtMoney(d.Loans || 0)), line('  Cash expected in drawer', fmtMoney(d.Cash || 0)),
+    `DRAWER (${laneName()})`, line('  Start float', fmtMoney(DRAWER_FLOAT)), line('  Pick-ups', fmtMoney(d.Pickups || 0)), line('  Loans', fmtMoney(d.Loans || 0)), line('  Cash expected in drawer', fmtMoney(d.Cash || 0)),
     pos.trainingMode ? '\n** TRAINING MODE: training sales are not counted **' : ''].join('\n');
   emit('lane_report', { kind, via: via || 'menu', ok: true, cash: d.Cash || 0, count: t.count });
   posAlert(title.charAt(0) + title.slice(1).toLowerCase(), `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${escHtml(txt)}</pre>`);
 };
 // Polling brings the lane's drawer totals to L-BOSS with the sales, for the pick-up / media declaration in Entry.
 function collectDrawerTotals() {
-  if (!laneReachable()) return;
+  if (!laneReachable() || state.activeLane !== '001') return;   // Module 4 counts the Lane 001 drawer
   state.bossDrawer = { at: nowTime().slice(0, 8), date: new Date().toISOString().slice(0, 10), totals: clone(state.drawerTotals) };
   emit('drawer_collected', {});
 }

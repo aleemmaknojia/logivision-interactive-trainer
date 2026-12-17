@@ -182,7 +182,7 @@ const MODULE_CHECKS = {
   M5a: {
     id: 'C5a', title: 'Module 5a check', minutes: 12, fade: 2, views: ['lboss', 'lpos'],
     ticket: { from: 'Store owner, by phone', priority: 'Check', text: 'Rice should be $2.79 since this morning, but Lane 1 rings $2.99, and my sales report has nothing from Lane 1 either.' },
-    setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); seedLaneSales(2, true); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.79; state.networkDown = true; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+    setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); seedLaneSales(2, true); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.79; state.networkDown = true; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
     steps: [
       { text: 'Find what is waiting, and where (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S' },
       { text: 'Fix the link to Lane 1', done: () => !state.networkDown },

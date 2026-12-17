@@ -101,22 +101,27 @@ function trainerOpen() { return !document.getElementById('sim-modal').classList.
 window.openTrainerTools = function() {
   const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div style="font-size:12px; color:var(--muted);">Real cause: ${real}</div></div>${btn}</div>`;
   openModal('Trainer tools', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
-    ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
-    ${row('L-POS program on Lane 001', 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
+    ${LANE_IDS.map(id => { const d = laneData(id); return row(`Network: ${laneName(id)} to back office`, 'cable or switch unplugged, back-office PC off', d.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork('${id}')">${d.networkDown ? 'Restore network' : 'Take network down'}</button>`); }).join('')}
+    ${row(`L-POS program on ${laneName()} (the register you are at)`, 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
     ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
     ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
     ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
     ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
 };
-window.toggleNetwork = function() {
-  state.networkDown = !state.networkDown;
-  if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
-  addMailslot(state.networkDown ? 'Network LINK LOST to BackOffice' : 'Network LINK RESTORED to BackOffice');
-  emit('network', { up: !state.networkDown });
+window.toggleNetwork = function(id) {
+  id = id || state.activeLane;
+  const down = withLane(id, () => {
+    state.networkDown = !state.networkDown;
+    if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
+    addMailslot(state.networkDown ? `Network LINK LOST: ${laneName()} to BackOffice` : `Network LINK RESTORED: ${laneName()} to BackOffice`);
+    emit('network', { up: !state.networkDown });
+    return state.networkDown;
+  });
   saveState(); renderLposAll();
   if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
   renderStoreBar();
-  showToast(state.networkDown ? 'Trainer: network to Lane 001 is down' : (state.posOutbox.length || state.localOutbox.length ? 'Network restored. Files move at the next polling cycle (or Communicate Now).' : 'Network restored'));
+  const d = laneData(id);
+  showToast(down ? `Trainer: network to ${laneName(id)} is down` : (d.posOutbox.length || d.localOutbox.length ? 'Network restored. Files move at the next polling cycle (or Communicate Now).' : 'Network restored'));
   if (trainerOpen()) openTrainerTools();
 };
 
@@ -206,8 +211,9 @@ function refreshGlobalChrome() {
   if (trainerTxt) trainerTxt.textContent = faults.length ? '⚠ ' + faults.join(' · ') : 'Store normal';
   document.getElementById('lpos-serial').textContent = state.demoMode ? 'demo' : '405614';
   document.getElementById('lpos-inv').textContent = state.invoiceNum;
+  const reg = document.getElementById('lpos-reg'); if (reg) reg.textContent = `Reg: 001-${state.activeLane}`;
   document.getElementById('lpos-cashier').textContent = pos.cashier ? `${pos.cashier.name} (${pos.cashier.id})` : 'NOT SIGNED IN';
-  document.getElementById('pos-outbox-info').textContent = state.posOutbox.length ? `${state.posOutbox.length} uncollected SIL file(s) waiting in Register 001 Outbox!` : 'Outbox empty (0 pending SIL files).';
+  document.getElementById('pos-outbox-info').textContent = state.posOutbox.length ? `${state.posOutbox.length} uncollected SIL file(s) waiting in Register ${state.activeLane} Outbox!` : 'Outbox empty (0 pending SIL files).';
   document.getElementById('pos-drawer-summary').textContent = `Cash: ${fmtMoney(state.drawerTotals.Cash)}  •  Check: ${fmtMoney(state.drawerTotals.Check)}  •  Card: ${fmtMoney(state.drawerTotals['MC/Visa'])}  •  Pickups: ${fmtMoney(state.drawerTotals.Pickups)}  •  Loans: ${fmtMoney(state.drawerTotals.Loans)}`;
   const sc = storeCounts();
   document.getElementById('lboss-pending-cnt').textContent = sc.posted + sc.deployOnly;

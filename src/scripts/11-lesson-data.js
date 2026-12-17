@@ -390,7 +390,7 @@ const COURSE = [
         id: 'T5', title: 'Price change while the lane was down', minutes: 8, kind: 'ticket', views: ['lboss', 'lpos'],
         ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'We sent new rice prices yesterday while Lane 1 had a network problem. It still rings $2.79 instead of $2.49.' },
         why: 'The change left the office but never arrived. Find where it is waiting.',
-        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.49; state.networkDown = true; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.49; state.networkDown = true; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get the new rice price onto Lane 1.', steps: [
           { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look at the Local Outbox.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
@@ -463,7 +463,7 @@ const COURSE = [
         id: 'T6', title: 'Lane restarted, prices are old', minutes: 7, kind: 'ticket', views: ['lboss', 'lpos'],
         ticket: { from: 'Store manager, by phone', priority: 'High', text: 'Our Lane 1 PC was restarted after a power cut this morning. Since then the cream corn rings $1.29 but the office changed it to $0.99.' },
         why: 'The office sent the change and the lane is reachable, but the lane still has the old price. Find where the change is waiting.',
-        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['5'] }); const p = state.lbossDb.plus.find(x => x.plu === '5'); p.price = 0.99; state.lane.posRunning = false; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['5'] }); const p = state.lbossDb.plus.find(x => x.plu === '5'); p.price = 0.99; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
         solo: { goal: 'Get the $0.99 price for PLU 5 onto Lane 1.', steps: [
           { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look under 001 001 Terminal 1.' },
           { text: 'Get the lane to read its Inbox', on: e => e.type === 'pos_running' && e.on, hint: 'Files in the register Inbox are read when the L-POS program starts. Look at the L-POS screen.' },
@@ -518,7 +518,7 @@ const COURSE = [
         id: '5a.3', title: 'After the power cut', minutes: 9, kind: 'ticket', fade: 2, views: ['lboss', 'lpos'],
         ticket: { from: 'Store owner, by phone', priority: 'High', text: 'We had a power cut. Lane 1 is back on, but the biscuits still ring $2.19; we changed them to $1.99 an hour ago.' },
         why: 'Two things went wrong at once. Fix both, in any order.',
-        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
         solo: { goal: 'Get the $1.99 price for PLU 3 onto Lane 1.', steps: [
           { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and Lane 001 not reachable.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'The switch did not come back after the power cut. Here: ⚙ Trainer → Network → Restore.' },
@@ -551,7 +551,7 @@ const COURSE = [
         id: '5a.5', title: 'New cashier, no sign-on', minutes: 8, kind: 'ticket', fade: 3, views: ['lpos', 'lboss'],
         ticket: { from: 'Store manager, by phone', priority: 'High', text: 'We added Riley (cashier 9) this morning and sent it to the lane. Riley still gets "Unknown Operator" and starts in 10 minutes.' },
         why: 'No store status chips this time: only what a technician has on site (plus the ⚙ Trainer switches, which stand in for the cable and the PC).',
-        setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToLane(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToAllLanes(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
           { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'Here: ⚙ Trainer → Network → Restore.' },
@@ -566,7 +566,29 @@ const COURSE = [
       }
     ]
   },
-  { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },
+  {
+    id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Stores with more than one register: one lane up to date, another behind. View Log, Polling, Unprocessed files.', stretch: true, missions: [],
+    lessons: [
+      {
+        id: '5b.1', title: 'Lane 2 rings the old price', minutes: 9, kind: 'ticket', fade: 1, views: ['lpos', 'lboss'],
+        ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'Milk went on sale at $4.99 this morning. Lane 1 rings $4.99, but Lane 2 still rings $5.49. Lane 2\'s sales are not showing in the office report either.' },
+        why: 'Two registers, one price. The change was sent, so find out what is different about Lane 2. The picker above the register (Register: Lane 001 / Lane 002) walks you between the two.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['20'] }); withLane('002', () => { state.networkDown = true; seedLaneSales(2, true); }); const p = state.lbossDb.plus.find(x => x.plu === '20'); p.price = 4.99; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+        solo: { goal: 'Make Lane 2 ring $4.99 for PLU 20, and get its sales to the office.', steps: [
+          { text: 'Go to Lane 2 and check the price (Price Check PLU 20)', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on (<kbd>6</kbd>, <kbd>Cshr ID #</kbd>), then <kbd>20</kbd>, <kbd>Price Check</kbd>.' },
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and terminal 001 002 not reachable.' },
+          { text: 'Fix the link to Lane 2', done: () => !laneData('002').networkDown, hint: 'On site: the cable or switch port for that register. Here: ⚙ Trainer → <strong>Network: Lane 002</strong> → Restore.' },
+          { text: 'Get the change and the sales moving', done: () => { const d = laneData('002'), p = d.posDb.plus.find(x => x.plu === '20'); return !!p && Math.abs(p.price - 4.99) < 0.001 && !d.posOutbox.length; }, hint: 'L-BOSS → File: View Polling Status → <strong>Communicate Now</strong> delivers the Local Outbox and collects the Outbox.' },
+          { text: 'Prove it on Lane 2: Price Check PLU 20 shows $4.99', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002' && Math.abs((findPlu('20') || {}).price - 4.99) < 0.001, hint: 'Back at Lane 002: <kbd>20</kbd>, <kbd>Price Check</kbd>.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'Lane 2 had lost its link to the office, so its copy of the new price waited in the L-BOSS Local Outbox and its sales stayed in its Outbox.', ok: true, why: 'Right. L-BOSS sends to every lane; each lane gets its copy only when polling can reach it.' },
+          { t: 'The new price was never sent.', ok: false, why: 'It was sent: Lane 1 got it straight away. View Log showed the copy for Lane 2 waiting in the Local Outbox.' },
+          { t: 'Lane 2 needed a Price Modify.', ok: false, why: 'Price Modify changes one sale. The item price comes from L-BOSS.' } ] } ],
+        debrief: { did: ['Compared the two lanes, found the Lane 2 copy waiting in the Local Outbox, restored the link and proved the price on Lane 2.'], matters: 'One lane right and one wrong → the change was sent; look at what is different about the wrong lane. View Log → Status lists each terminal.', mistake: 'Sending the price again from L-BOSS: it only adds another copy to the Local Outbox until the lane is reachable.', real: 'Each register has its own Inbox and Outbox. View Log → Status lists them per terminal (001 001, 001 002).' }
+      }
+    ]
+  },
   { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
   { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }
 ];

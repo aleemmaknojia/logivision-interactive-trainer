@@ -1336,6 +1336,15 @@
     .store-tab .st-sub { font-size: 11px; font-weight: 600; color: var(--muted); }
     .store-tab.lesson-spot { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+    /* Lane picker (plan P4.2): which register the technician is standing at. Part of the app frame, not of L-POS. */
+    .lane-switch { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+    .lane-switch .ls-label { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 0 8px; }
+    .lane-switch .ls-btn { border: 0; border-left: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; cursor: pointer; }
+    .lane-switch .ls-btn:hover { background: var(--surface); }
+    .lane-switch .ls-btn.on { background: var(--accent); color: #fff; }
+    .lane-switch .ls-btn.on .sb-bad { color: #fff; }
+    .lane-switch .ls-btn.lesson-spot { outline: 3px solid var(--accent); outline-offset: -3px; }
+
     /* ================== STORE CATALOG WIZARD (TRAINER AID) ================== */
     .wz-card-frame { border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; max-width: 1040px; max-height: calc(100vh - 130px); }
     .wz-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
@@ -2048,7 +2057,8 @@
                   <button class="lv-btn lv-btn-primary lv-btn-sm" onclick="scanFromInput()">Scan Barcode</button>
                   <button class="lv-btn lv-btn-sm" id="btn-scan-beep" onclick="toggleScanBeep()" title="Toggle POS Scanner Beep Sound">Beep: ON</button>
                 </div>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                  <span id="lane-switch" class="lane-switch" role="group" aria-label="Which register you are at"></span>
                   <button class="lv-btn lv-btn-sm" onclick="openBarcodeCatalogModal()">Visual Barcode Shelf</button>
                   <button class="lv-btn lv-btn-sm" onclick="openPosShortcutsModal()">Shortcuts</button>
                   <button class="lv-btn lv-btn-sm" onclick="openModal('Demo Credentials', '<div style=\'display:flex;flex-direction:column;gap:6px;\'><div><strong>Cashier Sign-On:</strong> Enter <code>6</code> then press <strong>Cshr ID #</strong> (Owner, no password)</div><div><strong>Manager Override:</strong> Enter <code>5</code>, press <strong>Managr ID#</strong>, password <code>5</code></div><div><strong>Account #:</strong> <code>1</code> (Logivision) or <code>3344556</code> (Joe Black)</div><div><strong>Active PLUs:</strong> <code>1–5</code>, <code>10–12</code>, <code>15</code>, <code>20</code> (plus any PLUs created in L-BOSS!)</div></div>')">Credentials</button>
@@ -2079,7 +2089,7 @@
               <div class="lpos-screen">
                 <div class="lpos-topinfo">
                   <button class="lpos-menu-trigger" id="lpos-top-menu-btn" title="Click L-POS to open PosSetup directly from the lane!">L-POS <span id="lpos-serial">demo</span></button>
-                  <span>Reg: 001-001</span>
+                  <span id="lpos-reg">Reg: 001-001</span>
                   <span>Inv#: <span id="lpos-inv">70</span></span>
                   <span>Cashier: <span id="lpos-cashier">NOT SIGNED IN</span></span>
                   <span id="lpos-date"></span>
@@ -2439,7 +2449,18 @@
       ['F1127', 'Operator Name'], ['F1185', 'Operator Number']
     ];
 
+    // Lane 002 (plan P4.2). The lane on screen keeps its data in the usual state fields (posDb, lane, posOutbox...);
+    // the other lane's copy waits in parkedLanes until the learner walks to it (swapLane, 14-store.js).
+    function makeParkedLane(posDb) {
+      return { posDb: JSON.parse(JSON.stringify(posDb)), lane: { posRunning: true, inbox: [] }, posOutbox: [], laneJournal: [], networkDown: false, localOutbox: [],
+        drawerTotals: { Cash: 200.00, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 } };
+    }
     function createInitialState() {
+      const s = createInitialStateBase();
+      s.activeLane = '001'; s.parkedLanes = { '002': makeParkedLane(s.posDb) };
+      return s;
+    }
+    function createInitialStateBase() {
       return {
         schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, learning: { current: null, results: {} }, flags: {}, heldSales: [], holdSeq: 1,
         demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
@@ -2525,6 +2546,9 @@
       if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
       if (s.bossDrawer === undefined) s.bossDrawer = null;
       if (!Array.isArray(s.declarations)) s.declarations = [];
+      if (!s.activeLane) s.activeLane = '001';
+      if (!s.parkedLanes || typeof s.parkedLanes !== 'object') s.parkedLanes = {};
+      if (s.activeLane === '001' && !s.parkedLanes['002']) s.parkedLanes['002'] = makeParkedLane(s.posDb);
       return s;
     }
 
@@ -2717,22 +2741,27 @@
     window.openTrainerTools = function() {
       const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div style="font-size:12px; color:var(--muted);">Real cause: ${real}</div></div>${btn}</div>`;
       openModal('Trainer tools', `<div class="trainer-note" style="margin-bottom:10px;"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
-        ${row('Network to back office', 'cable or switch unplugged, back-office PC off', state.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork()">${state.networkDown ? 'Restore network' : 'Take network down'}</button>`)}
-        ${row('L-POS program on Lane 001', 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
+        ${LANE_IDS.map(id => { const d = laneData(id); return row(`Network: ${laneName(id)} to back office`, 'cable or switch unplugged, back-office PC off', d.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork('${id}')">${d.networkDown ? 'Restore network' : 'Take network down'}</button>`); }).join('')}
+        ${row(`L-POS program on ${laneName()} (the register you are at)`, 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
         ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
         ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
         ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
         ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
     };
-    window.toggleNetwork = function() {
-      state.networkDown = !state.networkDown;
-      if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
-      addMailslot(state.networkDown ? 'Network LINK LOST to BackOffice' : 'Network LINK RESTORED to BackOffice');
-      emit('network', { up: !state.networkDown });
+    window.toggleNetwork = function(id) {
+      id = id || state.activeLane;
+      const down = withLane(id, () => {
+        state.networkDown = !state.networkDown;
+        if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
+        addMailslot(state.networkDown ? `Network LINK LOST: ${laneName()} to BackOffice` : `Network LINK RESTORED: ${laneName()} to BackOffice`);
+        emit('network', { up: !state.networkDown });
+        return state.networkDown;
+      });
       saveState(); renderLposAll();
       if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
       renderStoreBar();
-      showToast(state.networkDown ? 'Trainer: network to Lane 001 is down' : (state.posOutbox.length || state.localOutbox.length ? 'Network restored. Files move at the next polling cycle (or Communicate Now).' : 'Network restored'));
+      const d = laneData(id);
+      showToast(down ? `Trainer: network to ${laneName(id)} is down` : (d.posOutbox.length || d.localOutbox.length ? 'Network restored. Files move at the next polling cycle (or Communicate Now).' : 'Network restored'));
       if (trainerOpen()) openTrainerTools();
     };
 
@@ -2822,8 +2851,9 @@
       if (trainerTxt) trainerTxt.textContent = faults.length ? '⚠ ' + faults.join(' · ') : 'Store normal';
       document.getElementById('lpos-serial').textContent = state.demoMode ? 'demo' : '405614';
       document.getElementById('lpos-inv').textContent = state.invoiceNum;
+      const reg = document.getElementById('lpos-reg'); if (reg) reg.textContent = `Reg: 001-${state.activeLane}`;
       document.getElementById('lpos-cashier').textContent = pos.cashier ? `${pos.cashier.name} (${pos.cashier.id})` : 'NOT SIGNED IN';
-      document.getElementById('pos-outbox-info').textContent = state.posOutbox.length ? `${state.posOutbox.length} uncollected SIL file(s) waiting in Register 001 Outbox!` : 'Outbox empty (0 pending SIL files).';
+      document.getElementById('pos-outbox-info').textContent = state.posOutbox.length ? `${state.posOutbox.length} uncollected SIL file(s) waiting in Register ${state.activeLane} Outbox!` : 'Outbox empty (0 pending SIL files).';
       document.getElementById('pos-drawer-summary').textContent = `Cash: ${fmtMoney(state.drawerTotals.Cash)}  •  Check: ${fmtMoney(state.drawerTotals.Check)}  •  Card: ${fmtMoney(state.drawerTotals['MC/Visa'])}  •  Pickups: ${fmtMoney(state.drawerTotals.Pickups)}  •  Loans: ${fmtMoney(state.drawerTotals.Loans)}`;
       const sc = storeCounts();
       document.getElementById('lboss-pending-cnt').textContent = sc.posted + sc.deployOnly;
@@ -3144,7 +3174,7 @@
           const toMaster = state.priceModifyUpdatesBackOffice && laneReachable();
           if (toMaster) {
             const master = state.lbossDb.plus.find(p => p.plu === item.plu);
-            if (master) { master.price = +newP.toFixed(2); sendToLane(makePackage('one', { plus: [clone(master)] })); }
+            if (master) { master.price = +newP.toFixed(2); sendToAllLanes(makePackage('one', { plus: [clone(master)] })); }
             addMailslot(`Price Modify -> PLU ${item.plu} (${fmtMoney(newP)}) updated in L-BOSS and deployed`);
           } else if (state.priceModifyUpdatesBackOffice) showToast('Server not available: price changed for this entry only.');
           emit('price_modify', { plu: item.plu, price: newP, master: toMaster });
@@ -3357,14 +3387,26 @@
       emit('tender', { method, amount: amt });
       const after = calcTotals(); if (after.balanceDue <= 0.005) finalizeSale(after, method); else renderLposAll();
     }
+    // Polling visits every lane (plan P4.2): each one gets its Local Outbox files and gives up its Outbox sales.
     function runPollingCycle(isManual) {
-      if (state.networkDown) { if (isManual) posAlert('Polling Error', 'Cannot reach \\\\Pos01\\C\\Outbox\\ while network is DOWN.'); return; }
       if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Restart Polling first.'); return; }
       if (!isManual && Date.now() < autoPollHoldUntil) return;
+      const res = LANE_IDS.map(id => withLane(id, () => Object.assign({ id, host: laneHost() }, pollLane())));
+      const down = res.filter(r => r.down), delivered = res.reduce((t, r) => t + (r.delivered || 0), 0), count = res.reduce((t, r) => t + (r.count || 0), 0);
+      if (delivered) showToast(`Local Outbox: ${delivered} file(s) delivered (${res.filter(r => r.delivered).map(r => laneName(r.id)).join(', ')})`);
+      if (count > 0 || delivered || isManual) {
+        saveState(); refreshStoreViews();
+        if (count > 0) showToast(`L-BOSS Polled ${count} SIL sale(s) from ${res.filter(r => r.count).map(r => laneName(r.id)).join(' and ')}`);
+      }
+      if (isManual && down.length) posAlert('Polling Error', down.map(r => `Cannot reach \\\\${r.host}\\C\\Outbox\\ while the network to ${laneName(r.id)} is DOWN.`).join('<br>'));
+      else if (isManual && res.some(r => r.demoBlocked)) posAlert('Demo Limit', 'Run Report_Blank.sql first!');
+    }
+    // One lane, swapped in by withLane: no screen updates here.
+    function pollLane() {
+      if (state.networkDown) return { down: true };
       collectDrawerTotals();
       const delivered = flushLocalOutbox();
-      if (delivered) { saveState(); refreshStoreViews(); showToast(`Local Outbox: ${delivered} file(s) delivered to Lane 001`); }
-      if (state.demoMode && state.demoSalesTotal >= 100) { if (isManual) posAlert('Demo Limit', 'Run Report_Blank.sql first!'); return; }
+      if (state.demoMode && state.demoSalesTotal >= 100) return { delivered, demoBlocked: true };
       let count = 0;
       while (state.posOutbox.length) {
         const rec = state.posOutbox.shift();
@@ -3383,17 +3425,13 @@
             });
           }
         });
-        state.pollingLog.unshift(`${nowTime()} Polling 001 001 absorbed Inv#${rec.inv} (${fmtMoney(rec.total)})`);
-        addMailslot(`Mailslot received: 00100111ACT,POS01 (EJ Inv#${rec.inv} -> L-BOSS)`);
+        state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} absorbed Inv#${rec.inv} (${fmtMoney(rec.total)})`);
+        addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
         state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
         count++;
       }
       if (count > 0) emit('poll_collected', { count });
-      if (count > 0 || isManual) {
-        saveState();
-        if (!document.getElementById('view-lboss').classList.contains('hidden')) renderLbossSub();
-        if (count > 0) showToast(`L-BOSS Polled ${count} SIL sale(s) from Lane 001`);
-      }
+      return { delivered, count };
     }
 
     function finalizeSale(tots, lastMethod) {
@@ -3401,14 +3439,14 @@
       let changeNote = '';
       if (lastMethod === 'Food Stamp' && change > 0) { const paper = Math.floor(change), coins = +(change - paper).toFixed(2); changeNote = `FS CHANGE: Paper Stamps ${fmtMoney(paper)} + Cash Coins ${fmtMoney(coins)}`; }
       const linesText = pos.receipt.filter(r => !r.voided).map(r => `${r.desc.padEnd(28,' ').slice(0,28)} ${fmtMoney(r.total).padStart(8,' ')}`).join('\n');
-      const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: 001  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}`, `${taxProfile().t1.name}: ${fmtMoney(tots.tax1)}` + (taxProfile().t2.rate ? `  ${taxProfile().t2.name}: ${fmtMoney(tots.tax2)}` : ''), `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
+      const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: ${state.activeLane}  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}`, `${taxProfile().t1.name}: ${fmtMoney(tots.tax1)}` + (taxProfile().t2.rate ? `  ${taxProfile().t2.name}: ${fmtMoney(tots.tax2)}` : ''), `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
       pos.lastReceiptText = rcptStr; document.getElementById('pos-last-receipt').textContent = rcptStr;
       if (!pos.trainingMode) {
         const silRec = { offline: !!state.networkDown, inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
         const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
         state.posOutbox.push(silRec);
         state.laneJournal.unshift(clone(silRec)); if (state.laneJournal.length > 200) state.laneJournal.length = 200;
-        addMailslot(`Lane 001 wrote EJ000${inv}.sil -> Outbox`);
+        addMailslot(`${laneName()} wrote EJ000${inv}.sil -> Outbox`);
         if (demoBlocked) markFlag('demoLimitHit');
         if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
         else if (!state.networkDown && !state.pollingStopped && state.autoPoll) {
@@ -3575,7 +3613,7 @@
       emit('lane_reports_menu', { via: via || 'menu' });
       openModal('Reports (Ctrl-F5)', `<div style="display:flex; flex-direction:column; gap:8px;">
         <button class="lv-btn" id="rep-cashier" onclick="laneReport('cashier', 'menu')" style="justify-content:flex-start;">Cashier report: current cashier, today <span class="tv-user" style="margin-left:auto;">Alt-F2</span></button>
-        <button class="lv-btn" id="rep-terminal" onclick="laneReport('terminal', 'menu')" style="justify-content:flex-start;">Terminal report: Lane 001, today</button>
+        <button class="lv-btn" id="rep-terminal" onclick="laneReport('terminal', 'menu')" style="justify-content:flex-start;">Terminal report: ${laneName()}, today</button>
         <button class="lv-btn" id="rep-floating" onclick="laneReport('floating', 'menu')" style="justify-content:flex-start;">Floating cashier report (all lanes)</button>
         <div style="text-align:right;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">Close</button></div></div>`);
     };
@@ -3596,22 +3634,22 @@
       if (!requireCashier()) return;
       if (kind === 'floating' && !laneReachable()) {
         emit('lane_report', { kind, via: via || 'menu', ok: false });
-        posAlert('Floating cashier report', 'Not available: Lane 001 cannot reach L-BOSS. The floating-cashier report collects every lane through the back office, so it needs the network. The cashier and terminal reports still work: they use this lane\'s own journal.');
+        posAlert('Floating cashier report', 'Not available: ' + laneName() + ' cannot reach L-BOSS. The floating-cashier report collects every lane through the back office, so it needs the network. The cashier and terminal reports still work: they use this lane\'s own journal.');
         return;
       }
       const c = pos.cashier, t = laneDayTotals(kind === 'cashier' ? c.name : null), d = state.drawerTotals, line = (a, b) => `${a.padEnd(24, ' ')}${b.padStart(12, ' ')}`;
       const title = kind === 'cashier' ? 'CASHIER REPORT (TODAY)' : kind === 'terminal' ? 'TERMINAL REPORT (TODAY)' : 'FLOATING CASHIER REPORT';
       const media = Object.keys(t.media).sort().map(m => line('  ' + m, fmtMoney(t.media[m])));
-      const txt = [`===== ${title} =====`, `Store: 001  Term: 001`, kind === 'terminal' ? 'All cashiers on this lane' : `Cashier: ${c.printName || c.name} (${c.id})`, new Date().toLocaleString(), '-'.repeat(36),
+      const txt = [`===== ${title} =====`, `Store: 001  Term: ${state.activeLane}`, kind === 'terminal' ? 'All cashiers on this lane' : `Cashier: ${c.printName || c.name} (${c.id})`, new Date().toLocaleString(), '-'.repeat(36),
         line('Transactions', String(t.count)), line('Sales incl. tax', fmtMoney(t.sales)), line('  of which tax', fmtMoney(t.tax)), '-'.repeat(36), 'MEDIA', ...(media.length ? media : ['  (no sales yet)']), '-'.repeat(36),
-        'DRAWER (Lane 001)', line('  Start float', fmtMoney(DRAWER_FLOAT)), line('  Pick-ups', fmtMoney(d.Pickups || 0)), line('  Loans', fmtMoney(d.Loans || 0)), line('  Cash expected in drawer', fmtMoney(d.Cash || 0)),
+        `DRAWER (${laneName()})`, line('  Start float', fmtMoney(DRAWER_FLOAT)), line('  Pick-ups', fmtMoney(d.Pickups || 0)), line('  Loans', fmtMoney(d.Loans || 0)), line('  Cash expected in drawer', fmtMoney(d.Cash || 0)),
         pos.trainingMode ? '\n** TRAINING MODE: training sales are not counted **' : ''].join('\n');
       emit('lane_report', { kind, via: via || 'menu', ok: true, cash: d.Cash || 0, count: t.count });
       posAlert(title.charAt(0) + title.slice(1).toLowerCase(), `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${escHtml(txt)}</pre>`);
     };
     // Polling brings the lane's drawer totals to L-BOSS with the sales, for the pick-up / media declaration in Entry.
     function collectDrawerTotals() {
-      if (!laneReachable()) return;
+      if (!laneReachable() || state.activeLane !== '001') return;   // Module 4 counts the Lane 001 drawer
       state.bossDrawer = { at: nowTime().slice(0, 8), date: new Date().toISOString().slice(0, 10), totals: clone(state.drawerTotals) };
       emit('drawer_collected', {});
     }
@@ -3790,10 +3828,11 @@
     function drawViewLogBody() {
       const b = document.getElementById('viewlog-body'); if (!b) return;
       if (currentViewLogTab === 'U') b.innerHTML = state.urgentMsgs.length ? state.urgentMsgs.map((m, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><span style="color:#b91c1c; font-weight:700;">${m}</span><button class="win-btn" onclick="state.urgentMsgs.splice(${i},1); emit('urgent_deleted'); saveState(); renderLbossSub()">X Delete</button></div>`).join('') : 'No Urgent Messages.';
-      else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '(Archive bit ON!)' : ''}</div><div style="padding-left:16px; ${state.localOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${state.localOutbox.length}) ${state.localOutbox.length ? '← waiting for an unreachable lane' : ''}</div><div style="padding-left:16px;">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div><div>[-] 001 001 Terminal 1 ${!laneReachable() ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${state.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${state.lane.inbox.length}) ${state.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${state.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${state.posOutbox.length}) ${state.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div></div>`;
+      else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '(Archive bit ON!)' : ''}</div>${(() => { const n = LANE_IDS.reduce((t, id) => t + laneData(id).localOutbox.length, 0), who = LANE_IDS.filter(id => laneData(id).localOutbox.length).map(id => laneName(id)).join(', ');
+      return `<div style="padding-left:16px; ${n ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${n}) ${n ? `← waiting for an unreachable lane (${who})` : ''}</div>`; })()}<div style="padding-left:16px;">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div>${LANE_IDS.map(id => { const d = laneData(id); return `<div>[-] 001 ${id} Terminal ${Number(id)} ${d.networkDown ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${d.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${d.lane.inbox.length}) ${d.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${d.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${d.posOutbox.length}) ${d.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div>`; }).join('')}</div>`;
       else if (currentViewLogTab === 'N') b.innerHTML = state.normalMsgs.map(m => `<div>• ${m}</div>`).join('');
       else if (currentViewLogTab === 'Ck') {
-        const bossTot = state.ejLog.reduce((s, r) => s + r.total, 0), regTot = bossTot + state.posOutbox.reduce((s, r) => s + r.total, 0), diff = +(regTot - bossTot).toFixed(2), unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
+        const bossTot = state.ejLog.reduce((s, r) => s + r.total, 0), regTot = bossTot + LANE_IDS.reduce((t, id) => t + laneData(id).posOutbox.reduce((s, r) => s + r.total, 0), 0), diff = +(regTot - bossTot).toFixed(2), unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
         b.innerHTML = `<strong>Ck — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th></tr><tr><td>001 001 Terminal 1</td><td>${fmtMoney(bossTot)}</td><td>${fmtMoney(regTot)}</td><td style="font-weight:700; color:${diff ? '#b91c1c' : '#15803d'};">${fmtMoney(diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td></tr></table>`;
       } else if (currentViewLogTab === 'Lo') {
         const titles = ['View 1: Sent to lanes (No status returned)', 'View 2: Received by POS (Failed)', 'View 3: ALL Files Transferred (30-day log)'];
@@ -3803,7 +3842,7 @@
     window.reprocessUnproc = function() { state.unprocessed = []; state.normalMsgs.unshift('Reprocessed files successfully.'); saveState(); renderLbossSub(); };
     function renderVip(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>View Internal Process (Mailslot Live Monitor)</strong><div style="display:flex; gap:6px; margin:6px 0;"><button class="win-btn" onclick="vipFreezeToggle()">${vipFrozen ? 'Unfreeze' : 'Freeze (no skip)'}</button><button class="win-btn" onclick="vipStopped=!vipStopped; renderLbossSub()">${vipStopped ? 'Restart (Files>Stop)' : 'Files > Stop (skips lines)'}</button><button class="win-btn" onclick="addMailslot('Send Key MailSlot'); addMailslot('Mailslot received: Key info'); saveState(); renderLbossSub()">Read Key</button></div><div class="win-inset" style="height:290px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px;">${vipStopped ? '<em>[Display Stopped]</em>' : state.mailslotLog.map(l => `<div>${l}</div>`).join('')}</div></div>`; }
     window.vipFreezeToggle = function() { vipFrozen = !vipFrozen; renderLbossSub(); };
-    function renderPolling(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong>Polling.exe (System Tray Utility)</strong><label style="font-size:12px; font-weight:600; cursor:pointer;"><input type="checkbox" ${state.autoPoll ? 'checked' : ''} onchange="state.autoPoll=this.checked; saveState(); renderLbossSub();"/> Auto-Poll Sales from Lane 001</label></div><div class="win-inset" style="height:150px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px; margin:8px 0;">${state.pollingLog.map(l => `<div>${l}</div>`).join('')}</div><table class="sim-table"><tr><th>Store</th><th>Term</th><th>Status</th><th>Outbox</th><th>Actions</th></tr><tr><td>001</td><td>001</td><td>${state.pollingStopped ? 'Stopped' : (state.networkDown ? 'Offline' : 'Running')}</td><td>${state.posOutbox.length} files</td><td><button class="win-btn" id="lb-comm-now" onclick="communicateNow()">Communicate Now</button> <button class="win-btn" onclick="state.pollingStopped=!state.pollingStopped; saveState(); renderLbossSub()">${state.pollingStopped ? 'Start All' : 'Quit Polling'}</button></td></tr></table></div>`; }
+    function renderPolling(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong>Polling.exe (System Tray Utility)</strong><label style="font-size:12px; font-weight:600; cursor:pointer;"><input type="checkbox" ${state.autoPoll ? 'checked' : ''} onchange="state.autoPoll=this.checked; saveState(); renderLbossSub();"/> Auto-Poll Sales from all lanes</label></div><div class="win-inset" style="height:150px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px; margin:8px 0;">${state.pollingLog.map(l => `<div>${l}</div>`).join('')}</div><table class="sim-table"><tr><th>Store</th><th>Term</th><th>Status</th><th>Outbox</th><th>Actions</th></tr>${LANE_IDS.map((id, i) => { const d = laneData(id); return `<tr><td>001</td><td>${id}</td><td>${state.pollingStopped ? 'Stopped' : (d.networkDown ? 'Offline' : 'Running')}</td><td>${d.posOutbox.length} files</td>${i ? '' : `<td rowspan="${LANE_IDS.length}"><button class="win-btn" id="lb-comm-now" onclick="communicateNow()">Communicate Now</button> <button class="win-btn" onclick="state.pollingStopped=!state.pollingStopped; saveState(); renderLbossSub()">${state.pollingStopped ? 'Start All' : 'Quit Polling'}</button></td>`}</tr>`; }).join('')}</table></div>`; }
     window.communicateNow = function() { runPollingCycle(true); };
     function renderEJ(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Electronic Journal (EJ) — ${state.ejLog.length} Recorded Sale(s)</strong><div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">${state.ejLog.map(r => `<pre class="win-inset" style="margin:0; padding:8px; font-size:11.5px; font-family:Consolas,monospace;">${r.receiptText}</pre>`).join('') || '<div class="win-inset" style="padding:10px;">No sales recorded in EJ yet.</div>'}</div></div>`; }
     function renderReportSql(ws) {
@@ -3838,7 +3877,7 @@
     }
     window.entryTab = function(t) { currentEntryTab = t; emit('entry_tab', { tab: t }); renderLbossSub(); };
     function renderDeclaration(ws) {
-      const b = state.bossDrawer, tot = b ? b.totals : null, stale = !laneReachable();
+      const b = state.bossDrawer, tot = b ? b.totals : null, stale = !!laneData('001').networkDown;
       const rows = DECL_MEDIA.map(m => `<tr><td>${m}</td><td style="text-align:right;">${tot ? fmtMoney(tot[m] || 0) : '—'}</td><td><input id="decl-${m.replace('/', '')}" class="win-input" style="width:90px; text-align:right;" placeholder="${m === 'Cash' ? 'count' : 'same'}" ${tot ? '' : 'disabled'}/></td></tr>`).join('');
       const hist = state.declarations.map(d => `<tr><td>${escHtml(d.time)}</td><td>${escHtml(d.cashier)}</td><td style="text-align:right;">${fmtMoney(d.expected)}</td><td style="text-align:right;">${fmtMoney(d.declared)}</td><td style="text-align:right; font-weight:700; color:${Math.abs(d.overShort) < 0.005 ? '#15803d' : '#b91c1c'};">${overShortText(d.overShort)}</td></tr>`).join('');
       ws.innerHTML = entryTabs() + `<div class="win-frame" style="padding:10px;"><strong>Entry — Pick-up / Media Declaration (Lane 001)</strong>
@@ -4197,7 +4236,7 @@
         else if (!nextM) nextM = m;
       });
       const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-      const req = ALL_LESSONS.filter(l => !l.optional), lessonsDone = req.filter(l => lessonDone(l.id)).length;
+      const req = ALL_LESSONS.filter(coreLesson), lessonsDone = req.filter(l => lessonDone(l.id)).length;
       setText('nav-mission-badge', `${lessonsDone}/${req.length}`);
       setText('missions-view-badge', `${done} / ${MISSIONS.length} Done`);
       renderHomeContinue();
@@ -4321,7 +4360,7 @@
     const eventLog = [];
     const eventListeners = [];
     function emit(type, data) {
-      const e = Object.assign({ type, t: Date.now(), view: typeof currentView === 'string' ? currentView : '' }, data || {});
+      const e = Object.assign({ type, t: Date.now(), view: typeof currentView === 'string' ? currentView : '', lane: typeof state === 'object' && state.activeLane || '001' }, data || {});
       eventLog.push(e); if (eventLog.length > 300) eventLog.shift();
       eventListeners.forEach(fn => { try { fn(e); } catch (err) { console.error(err); } });
       return e;
@@ -4792,7 +4831,7 @@
             id: 'T5', title: 'Price change while the lane was down', minutes: 8, kind: 'ticket', views: ['lboss', 'lpos'],
             ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'We sent new rice prices yesterday while Lane 1 had a network problem. It still rings $2.79 instead of $2.49.' },
             why: 'The change left the office but never arrived. Find where it is waiting.',
-            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.49; state.networkDown = true; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.49; state.networkDown = true; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get the new rice price onto Lane 1.', steps: [
               { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look at the Local Outbox.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On a real site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
@@ -4865,7 +4904,7 @@
             id: 'T6', title: 'Lane restarted, prices are old', minutes: 7, kind: 'ticket', views: ['lboss', 'lpos'],
             ticket: { from: 'Store manager, by phone', priority: 'High', text: 'Our Lane 1 PC was restarted after a power cut this morning. Since then the cream corn rings $1.29 but the office changed it to $0.99.' },
             why: 'The office sent the change and the lane is reachable, but the lane still has the old price. Find where the change is waiting.',
-            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['5'] }); const p = state.lbossDb.plus.find(x => x.plu === '5'); p.price = 0.99; state.lane.posRunning = false; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['5'] }); const p = state.lbossDb.plus.find(x => x.plu === '5'); p.price = 0.99; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
             solo: { goal: 'Get the $0.99 price for PLU 5 onto Lane 1.', steps: [
               { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong> (Status). Look under 001 001 Terminal 1.' },
               { text: 'Get the lane to read its Inbox', on: e => e.type === 'pos_running' && e.on, hint: 'Files in the register Inbox are read when the L-POS program starts. Look at the L-POS screen.' },
@@ -4920,7 +4959,7 @@
             id: '5a.3', title: 'After the power cut', minutes: 9, kind: 'ticket', fade: 2, views: ['lboss', 'lpos'],
             ticket: { from: 'Store owner, by phone', priority: 'High', text: 'We had a power cut. Lane 1 is back on, but the biscuits still ring $2.19; we changed them to $1.99 an hour ago.' },
             why: 'Two things went wrong at once. Fix both, in any order.',
-            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
             solo: { goal: 'Get the $1.99 price for PLU 3 onto Lane 1.', steps: [
               { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and Lane 001 not reachable.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'The switch did not come back after the power cut. Here: ⚙ Trainer → Network → Restore.' },
@@ -4953,7 +4992,7 @@
             id: '5a.5', title: 'New cashier, no sign-on', minutes: 8, kind: 'ticket', fade: 3, views: ['lpos', 'lboss'],
             ticket: { from: 'Store manager, by phone', priority: 'High', text: 'We added Riley (cashier 9) this morning and sent it to the lane. Riley still gets "Unknown Operator" and starts in 10 minutes.' },
             why: 'No store status chips this time: only what a technician has on site (plus the ⚙ Trainer switches, which stand in for the cable and the PC).',
-            setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToLane(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToAllLanes(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
               { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
               { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'Here: ⚙ Trainer → Network → Restore.' },
@@ -4968,7 +5007,29 @@
           }
         ]
       },
-      { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },
+      {
+        id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Stores with more than one register: one lane up to date, another behind. View Log, Polling, Unprocessed files.', stretch: true, missions: [],
+        lessons: [
+          {
+            id: '5b.1', title: 'Lane 2 rings the old price', minutes: 9, kind: 'ticket', fade: 1, views: ['lpos', 'lboss'],
+            ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'Milk went on sale at $4.99 this morning. Lane 1 rings $4.99, but Lane 2 still rings $5.49. Lane 2\'s sales are not showing in the office report either.' },
+            why: 'Two registers, one price. The change was sent, so find out what is different about Lane 2. The picker above the register (Register: Lane 001 / Lane 002) walks you between the two.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['20'] }); withLane('002', () => { state.networkDown = true; seedLaneSales(2, true); }); const p = state.lbossDb.plus.find(x => x.plu === '20'); p.price = 4.99; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+            solo: { goal: 'Make Lane 2 ring $4.99 for PLU 20, and get its sales to the office.', steps: [
+              { text: 'Go to Lane 2 and check the price (Price Check PLU 20)', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002', hint: 'Above the register: <strong>Register → Lane 002</strong>. Sign on (<kbd>6</kbd>, <kbd>Cshr ID #</kbd>), then <kbd>20</kbd>, <kbd>Price Check</kbd>.' },
+              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and terminal 001 002 not reachable.' },
+              { text: 'Fix the link to Lane 2', done: () => !laneData('002').networkDown, hint: 'On site: the cable or switch port for that register. Here: ⚙ Trainer → <strong>Network: Lane 002</strong> → Restore.' },
+              { text: 'Get the change and the sales moving', done: () => { const d = laneData('002'), p = d.posDb.plus.find(x => x.plu === '20'); return !!p && Math.abs(p.price - 4.99) < 0.001 && !d.posOutbox.length; }, hint: 'L-BOSS → File: View Polling Status → <strong>Communicate Now</strong> delivers the Local Outbox and collects the Outbox.' },
+              { text: 'Prove it on Lane 2: Price Check PLU 20 shows $4.99', on: e => e.type === 'price_check' && e.plu === '20' && e.lane === '002' && Math.abs((findPlu('20') || {}).price - 4.99) < 0.001, hint: 'Back at Lane 002: <kbd>20</kbd>, <kbd>Price Check</kbd>.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'Lane 2 had lost its link to the office, so its copy of the new price waited in the L-BOSS Local Outbox and its sales stayed in its Outbox.', ok: true, why: 'Right. L-BOSS sends to every lane; each lane gets its copy only when polling can reach it.' },
+              { t: 'The new price was never sent.', ok: false, why: 'It was sent: Lane 1 got it straight away. View Log showed the copy for Lane 2 waiting in the Local Outbox.' },
+              { t: 'Lane 2 needed a Price Modify.', ok: false, why: 'Price Modify changes one sale. The item price comes from L-BOSS.' } ] } ],
+            debrief: { did: ['Compared the two lanes, found the Lane 2 copy waiting in the Local Outbox, restored the link and proved the price on Lane 2.'], matters: 'One lane right and one wrong → the change was sent; look at what is different about the wrong lane. View Log → Status lists each terminal.', mistake: 'Sending the price again from L-BOSS: it only adds another copy to the Local Outbox until the lane is reachable.', real: 'Each register has its own Inbox and Outbox. View Log → Status lists them per terminal (001 001, 001 002).' }
+          }
+        ]
+      },
       { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
       { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }
     ];
@@ -5158,7 +5219,7 @@
       M5a: {
         id: 'C5a', title: 'Module 5a check', minutes: 12, fade: 2, views: ['lboss', 'lpos'],
         ticket: { from: 'Store owner, by phone', priority: 'Check', text: 'Rice should be $2.79 since this morning, but Lane 1 rings $2.99, and my sales report has nothing from Lane 1 either.' },
-        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); seedLaneSales(2, true); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.79; state.networkDown = true; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); seedLaneSales(2, true); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.79; state.networkDown = true; sendToAllLanes(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         steps: [
           { text: 'Find what is waiting, and where (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S' },
           { text: 'Fix the link to Lane 1', done: () => !state.networkDown },
@@ -5192,7 +5253,9 @@
       if (r.started) return { sym: '◐', cls: 'progress', label: 'In progress' };
       return { sym: '○', cls: 'new', label: 'Not started' };
     }
-    function nextLesson() { return ALL_LESSONS.find(l => !l.optional && !lessonDone(l.id)) || null; }
+    // Core lessons count towards the course; stretch modules (5b, 6, 7) come after them and are not required.
+    function coreLesson(l) { return !l.optional && !(l.module && l.module.stretch); }
+    function nextLesson() { return ALL_LESSONS.find(l => coreLesson(l) && !lessonDone(l.id)) || ALL_LESSONS.find(l => !l.optional && !lessonDone(l.id)) || null; }
     // Every change stamps the lesson (at); the first start also sets startedAt. The trainer's Class page uses them ("on it 14 min").
     function setResult(id, patch) {
       const now = new Date().toISOString(), old = lessonResult(id), extra = { at: now };
@@ -5204,6 +5267,7 @@
     function presetStore(opts) {
       opts = opts || {};
       closeModal();
+      resetOtherLanes();         // every lesson starts at Lane 001, with Lane 002 a clean copy of it
       catalogSuspended = true;   // lessons always use the demo items (catalog design §2.10)
       Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,
         pendingQty: null, pendingFor: null, shifts: { tax1: false, tax2: false, fs: false }, taxExempt: false, customer: null, drawerMode: null, mode: null, modeData: {} });
@@ -5673,7 +5737,7 @@
       const who = state.learner && state.learner.name ? `, ${escHtml(state.learner.name)}` : '';
       const cur = state.learning.current && lessonById(state.learning.current.id);
       const nx = cur || nextLesson();
-      const req = ALL_LESSONS.filter(l => !l.optional), doneN = req.filter(l => lessonDone(l.id)).length;
+      const req = ALL_LESSONS.filter(coreLesson), doneN = req.filter(l => lessonDone(l.id)).length;
       const missionsDone = MISSIONS.filter(m => state.missionsDone[m.id]).length;
       const setText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
       setText('home-mission-progress', `${doneN} / ${req.length} lessons · ${missionsDone} / ${MISSIONS.length} challenges`);
@@ -5707,6 +5771,45 @@
     //   lane up, L-POS running     → applied at once
     const clone = o => JSON.parse(JSON.stringify(o));
     function laneReachable() { return !state.networkDown; }
+
+    // ---------- Lanes 001 and 002 (plan P4.2) ----------
+    // The lane on screen keeps its data in the usual fields; the other lane's copy is parked. withLane() swaps a lane in,
+    // runs the existing single-lane code for it, and swaps back, so sending and polling work the same for every lane.
+    const LANE_IDS = ['001', '002'];
+    const LANE_KEYS = ['posDb', 'lane', 'posOutbox', 'laneJournal', 'networkDown', 'localOutbox', 'drawerTotals'];
+    function laneName(id) { return 'Lane ' + (id || state.activeLane); }
+    function laneHost(id) { return 'Pos' + (id || state.activeLane).slice(1); }   // '001' -> Pos01
+    function laneData(id) { return id === state.activeLane ? state : state.parkedLanes[id]; }   // read-only look at any lane
+    function swapLane(id) {
+      if (id === state.activeLane || !state.parkedLanes[id]) return;
+      const park = {}; LANE_KEYS.forEach(k => { park[k] = state[k]; });
+      const next = state.parkedLanes[id];
+      state.parkedLanes[state.activeLane] = park; delete state.parkedLanes[id];
+      LANE_KEYS.forEach(k => { state[k] = next[k]; }); state.activeLane = id;
+    }
+    function withLane(id, fn) { const prev = state.activeLane; swapLane(id); try { return fn(); } finally { swapLane(prev); } }
+    // Lessons start at Lane 001 with Lane 002 a clean copy of it (online, running, nothing waiting).
+    function resetOtherLanes() {
+      swapLane('001');
+      Object.keys(state.parkedLanes).forEach(id => { state.parkedLanes[id] = makeParkedLane(state.posDb); });
+    }
+    // The technician walks to the other register: a different PC, so nobody is signed on there yet.
+    window.walkToLane = function(id) {
+      if (id === state.activeLane || !LANE_IDS.includes(id)) return;
+      if (pos.receipt.some(r => !r.voided)) { posAlert('Sale open', `Finish or void the sale on ${laneName()} before you go to ${laneName(id)}.`); return; }
+      Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, receipt: [], selectedLineId: null, pendingQty: null, pendingFor: null,
+        shifts: { tax1: false, tax2: false, fs: false }, taxExempt: false, customer: null, drawerMode: null, mode: null, modeData: {} });
+      swapLane(id);
+      emit('lane_switch', { lane: id });
+      saveState(); renderPosButtons(); renderLposAll(); updateItemDetailCard(null); refreshStoreViews();
+      showToast(state.networkDown ? `You are at ${laneName()}. It cannot reach the back office.` : `You are at ${laneName()}. Sign on to ring sales here.`);
+    };
+    function renderLaneSwitch() {
+      const el = document.getElementById('lane-switch'); if (!el) return;
+      el.innerHTML = `<span class="ls-label">Register</span>` + LANE_IDS.map(id => { const on = id === state.activeLane, d = laneData(id);
+        const warn = d && (d.networkDown || !d.lane.posRunning);
+        return `<button class="ls-btn${on ? ' on' : ''}" aria-pressed="${on}" id="lane-btn-${id}" onclick="walkToLane('${id}')" title="${on ? 'You are at this register' : 'Walk to this register'}">${laneName(id)}${warn && !document.body.classList.contains('aids-hidden') ? ' <span class="sb-bad">●</span>' : ''}</button>`; }).join('');
+    }
     function postedCount() { return state.pendingDeployItems.length + state.pendingOps.length + state.pendingClients.length; }
     function storeCounts() {
       return {
@@ -5732,10 +5835,16 @@
       return bits.join(' + ') || 'changes';
     }
 
+    // L-BOSS sends to every lane; each one queues or applies on its own. Returns { '001': 'applied', '002': 'local_outbox', ... }.
+    function sendToAllLanes(pkg) {
+      const out = {};
+      LANE_IDS.forEach(id => { out[id] = withLane(id, () => sendToLane(Object.assign(clone(pkg), { id: pkg.id + '-' + id }))); });
+      return out;
+    }
     function sendToLane(pkg) {
       if (!laneReachable()) {
         state.localOutbox.push(pkg);
-        addMailslot(`${pkg.file}: Lane 001 not reachable -> kept in Local Outbox`);
+        addMailslot(`${pkg.file}: ${laneName()} not reachable -> kept in Local Outbox`);
         state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime() });
         emit('deploy_queued', { where: 'local_outbox', label: packageLabel(pkg), kind: pkg.kind });
         return 'local_outbox';
@@ -5746,7 +5855,7 @@
       state.loLog.unshift({ file: pkg.file, status: 'OK', dir: 'BOSS -> POS', time: nowTime() });
       if (!state.lane.posRunning) {
         state.lane.inbox.push(pkg);
-        addMailslot(`${pkg.file} copied to \\\\Pos01\\C\\Inbox\\ (L-POS not running)`);
+        addMailslot(`${pkg.file} copied to \\\\${laneHost()}\\C\\Inbox\\ (L-POS not running)`);
         emit('deploy_queued', { where: 'register_inbox', label: packageLabel(pkg), kind: pkg.kind });
         return 'register_inbox';
       }
@@ -5763,7 +5872,7 @@
         merge(db.plus, pkg.plus, 'plu'); merge(db.ops, pkg.ops, 'id'); merge(db.clients, pkg.clients, 'id');
       }
       (pkg.flags || []).forEach(f => { if (f === 'batchBestPriceApplied') state.batchBestPriceApplied = true; else markFlag(f); });
-      addMailslot(`Lane 001 applied ${pkg.file} (${packageLabel(pkg)})`);
+      addMailslot(`${laneName()} applied ${pkg.file} (${packageLabel(pkg)})`);
       emit('deploy_applied', { label: packageLabel(pkg), kind: pkg.kind, plus: pkg.kind === 'all' ? pkg.allPlus.map(p => p.plu) : pkg.plus.map(p => p.plu), ops: pkg.kind === 'all' ? pkg.allOps.map(o => o.id) : pkg.ops.map(o => o.id) });
     }
     // Polling reaches the lane again: the Local Outbox goes first (runPollingCycle calls this).
@@ -5782,7 +5891,7 @@
     }
     window.setPosRunning = function(on) {
       state.lane.posRunning = !!on;
-      addMailslot(on ? 'L-POS started on Lane 001' : 'L-POS program closed on Lane 001');
+      addMailslot(on ? `L-POS started on ${laneName()}` : `L-POS program closed on ${laneName()}`);
       emit('pos_running', { on: !!on });
       let n = 0; if (on) n = absorbRegisterInbox();
       saveState(); renderLposAll(); refreshStoreViews();
@@ -5807,7 +5916,7 @@
         clients: state.pendingClients.map(id => state.lbossDb.clients.find(c => c.id === id)).filter(Boolean).map(clone)
       });
       state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = [];
-      const where = sendToLane(pkg); saveState(); refreshStoreViews();
+      const where = sendToAllLanes(pkg); saveState(); refreshStoreViews();
       posAlert('Send to register', deployMessage(where, packageLabel(pkg)));
     };
     // Events/Tasks → Deploy all changes (Deploy_POS_chg): everything, including batches and PosSetup changes (DG §4.1.1, §5.4).
@@ -5818,13 +5927,17 @@
       const pkg = makePackage('all', { allPlus: clone(state.lbossDb.plus), allOps: clone(state.lbossDb.ops), allClients: clone(state.lbossDb.clients), cashCompulsory: state.cashCompulsoryTender, flags });
       state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
       addMailslot('@EXEC(SQL=Deploy_POS_chg) started');
-      const where = sendToLane(pkg); saveState(); refreshStoreViews();
+      const where = sendToAllLanes(pkg); saveState(); refreshStoreViews();
       posAlert('Deploy all changes', deployMessage(where, 'All changes'));
     };
     function deployMessage(where, label) {
-      if (where === 'applied') return `${escHtml(label)} sent to Lane 001 and applied.`;
-      if (where === 'register_inbox') return `${escHtml(label)} copied to the Lane 001 <strong>Inbox</strong>. The L-POS program is not running there, so the files wait until it starts.`;
-      return `Lane 001 cannot be reached. ${escHtml(label)} will wait in the L-BOSS <strong>Local Outbox</strong> and go out when polling reaches the lane again.<br><span style="font-size:12px;">Real: View Log → Status shows files in the Local Outbox.</span>`;
+      const one = (w, id) => w === 'applied' ? `${escHtml(label)} sent to ${laneName(id)} and applied.`
+        : w === 'register_inbox' ? `${escHtml(label)} copied to the ${laneName(id)} <strong>Inbox</strong>. The L-POS program is not running there, so the files wait until it starts.`
+        : `${laneName(id)} cannot be reached. ${escHtml(label)} will wait in the L-BOSS <strong>Local Outbox</strong> and go out when polling reaches the lane again.`;
+      if (typeof where === 'string') return one(where, state.activeLane);
+      const ids = Object.keys(where), all = ids.every(id => where[id] === 'applied');
+      if (all) return `${escHtml(label)} sent to ${ids.map(laneName).join(' and ')} and applied.`;
+      return ids.map(id => `<div style="margin-bottom:4px;">${one(where[id], id)}</div>`).join('') + (ids.some(id => where[id] === 'local_outbox') ? '<span style="font-size:12px;">Real: View Log → Status shows files in the Local Outbox.</span>' : '');
     }
 
     // ---------- Store bar (TRAINER AID, plan §5.3) ----------
@@ -5832,7 +5945,7 @@
     function renderStoreBar() {
       const bar = document.getElementById('store-bar'); if (!bar) return;
       const show = STORE_BAR_VIEWS.includes(currentView) && state.storeBarOn !== false;
-      bar.classList.toggle('hidden', !show); renderStoreTabs(); if (!show) return;
+      bar.classList.toggle('hidden', !show); renderStoreTabs(); renderLaneSwitch(); if (!show) return;
       const c = storeCounts(), up = laneReachable(), run = state.lane.posRunning;
       const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok">✓ Online</span>`;
       const toLane = c.localOutbox + c.laneInbox;
@@ -5840,9 +5953,12 @@
       const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
       bar.innerHTML = `<span class="trainer-tag sb-keep">Trainer</span>
         ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), '', L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
-        <span class="sb-node" title="Lane 001 (register)">▣ Lane 001 ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
+        <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
         ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
         ${chip(`⇢ ${c.salesWaiting} sale${c.salesWaiting === 1 ? '' : 's'} waiting`, c.salesWaiting ? 'warn' : '', 'Sales still in the register Outbox, not yet collected by polling. Real: View Log → Status → Terminal 001 Outbox.', "openStoreStatus()")}
+        ${LANE_IDS.filter(id => id !== state.activeLane).map(id => { const d = laneData(id), st = d.networkDown ? '<span class="sb-bad">⛔ Not reachable</span>' : !d.lane.posRunning ? '<span class="sb-warn">⚠ L-POS not running</span>' : '<span class="sb-ok">✓</span>';
+          const w = d.localOutbox.length + d.lane.inbox.length + d.posOutbox.length;
+          return `<button class="sb-chip" title="The other register. Click to walk to it." onclick="walkToLane('${id}')">▣ ${laneName(id)} ${st}${w ? ` · ${w} waiting` : ''}</button>`; }).join('')}
         <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
         ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send-to-register icon / Pending Deploy, and Events/Tasks → Deploy all changes.', "openStorePending()")}
         <span class="sb-spacer"></span>
@@ -5853,7 +5969,7 @@
     // ---------- Program tabs (plan §5.4, switcher layout) ----------
     // One program at a time at full size, with tabs to switch, in lessons and tickets that use both L-POS and L-BOSS.
     // The tabs are the lesson's screens (ids lesson-screen-*, which lesson steps point at).
-    const STORE_TAB_LABEL = { lpos: ['▣', 'L-POS register', 'Lane 001'], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
+    const STORE_TAB_LABEL = { lpos: ['▣', 'L-POS register', ''], lboss: ['▤', 'L-BOSS back office', 'Server 901'], tools: ['⚙', 'PosSetup & Tools', ''] };
     function renderStoreTabs() {
       const el = document.getElementById('store-tabs'); if (!el) return;
       // Only in a lesson or ticket that uses both L-POS and L-BOSS; elsewhere the sidebar does the switching.
@@ -5861,7 +5977,8 @@
       const show = STORE_BAR_VIEWS.includes(currentView) && views.includes('lpos') && views.includes('lboss');
       el.classList.toggle('hidden', !show); if (!show) return;
       el.innerHTML = views.map(v => { const [ic, name, sub] = STORE_TAB_LABEL[v], on = v === currentView;
-        return `<button class="store-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')"><span class="st-ic" aria-hidden="true">${ic}</span>${name}${sub ? `<span class="st-sub">${sub}</span>` : ''}</button>`; }).join('');
+        const sb = v === 'lpos' ? laneName() : sub;
+        return `<button class="store-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" id="lesson-screen-${v}" onclick="lessonScreen('${v}')"><span class="st-ic" aria-hidden="true">${ic}</span>${name}${sb ? `<span class="st-sub">${sb}</span>` : ''}</button>`; }).join('');
     }
 
     window.openStoreStatus = function() { switchView('lboss'); lbossSub('viewlog'); setViewLogTab('S'); };
@@ -5871,15 +5988,15 @@
     const TIMELINE_TYPES = {
       plu_posted: (e) => ['L-BOSS', `You posted ${e.what} (saved, not sent yet)`, 'Posting saves the change in the back office only. The lane keeps its old copy until you send it.', ['lboss', 'maint']],
       deploy_queued: (e) => e.where === 'local_outbox'
-        ? ['LINK', `Lane 001 not reachable: ${e.label} waiting in the L-BOSS Local Outbox`, 'L-BOSS keeps files for a lane it cannot reach and sends them when polling reaches it again.', ['lboss', 'viewlog', 'S']]
-        : ['LANE', `${e.label} copied to the Lane 001 Inbox; L-POS not running, so not applied yet`, 'The register PC got the files, but only the running L-POS program reads its Inbox.', ['lboss', 'viewlog', 'S']],
-      deploy_applied: (e) => ['LANE', `Lane 001 applied ${e.label}`, 'The lane now uses the new data for the next item rung.', ['lpos']],
-      local_outbox_delivered: (e) => ['LINK', `Lane 001 reachable again: ${e.count} file(s) delivered from the Local Outbox`, 'Polling reached the lane, so the waiting files went out.', ['lboss', 'polling']],
+        ? ['LINK', `${laneName(e.lane)} not reachable: ${e.label} waiting in the L-BOSS Local Outbox`, 'L-BOSS keeps files for a lane it cannot reach and sends them when polling reaches it again.', ['lboss', 'viewlog', 'S']]
+        : ['LANE', `${e.label} copied to the ${laneName(e.lane)} Inbox; L-POS not running, so not applied yet`, 'The register PC got the files, but only the running L-POS program reads its Inbox.', ['lboss', 'viewlog', 'S']],
+      deploy_applied: (e) => ['LANE', `${laneName(e.lane)} applied ${e.label}`, 'The lane now uses the new data for the next item rung.', ['lpos']],
+      local_outbox_delivered: (e) => ['LINK', `${laneName(e.lane)} reachable again: ${e.count} file(s) delivered from the Local Outbox`, 'Polling reached the lane, so the waiting files went out.', ['lboss', 'polling']],
       register_inbox_absorbed: (e) => ['LANE', `L-POS started and read ${e.count} file(s) from its Inbox`, 'Starting L-POS makes it absorb everything waiting in its Inbox.', ['lpos']],
       sale_complete: (e) => e.training ? null : ['LANE', `Sale #${e.inv} ${fmtMoney(e.total)} → lane journal + register Outbox`, 'Every sale is written on the lane first, then collected by polling.', ['lpos']],
       poll_collected: (e) => ['L-BOSS', `Polling collected ${e.count} sale(s) → Journal and reports updated`, 'The back office only sees a sale after polling copies it from the register Outbox.', ['lboss', 'ej']],
-      network: (e) => ['LINK', e.up ? 'Network to Lane 001 restored' : 'Network to Lane 001 lost', e.up ? 'Waiting files move at the next polling cycle (or Communicate Now).' : 'The lane keeps selling from its own database. Sales and changes wait on each side.', ['lboss', 'viewlog', 'S']],
-      pos_running: (e) => ['LANE', e.on ? 'L-POS program started on Lane 001' : 'L-POS program closed on Lane 001', e.on ? 'It reads its Inbox when it starts.' : 'Files sent now wait in the register Inbox.', ['lpos']],
+      network: (e) => ['LINK', e.up ? `Network to ${laneName(e.lane)} restored` : `Network to ${laneName(e.lane)} lost`, e.up ? 'Waiting files move at the next polling cycle (or Communicate Now).' : 'The lane keeps selling from its own database. Sales and changes wait on each side.', ['lboss', 'viewlog', 'S']],
+      pos_running: (e) => ['LANE', e.on ? `L-POS program started on ${laneName(e.lane)}` : `L-POS program closed on ${laneName(e.lane)}`, e.on ? 'It reads its Inbox when it starts.' : 'Files sent now wait in the register Inbox.', ['lpos']],
       price_modify: (e) => ['LANE', e.master ? `[Price modify] PLU ${e.plu} → ${fmtMoney(e.price)}, also sent to the back office` : `[Price modify] PLU ${e.plu} → ${fmtMoney(e.price)} for this entry only`, e.master ? 'This button is set to update the back office; L-BOSS then deploys the price to all lanes.' : 'A local override: the back office price does not change.', ['lpos']]
     };
     function timelineRows() {
@@ -5899,10 +6016,11 @@
     };
 
     // Periodic polling while the store is idle (plan §5.1: "needs to be visible"). Sales are also polled ~0.35 s after each sale.
-    setInterval(() => { if (state.autoPoll && !state.pollingStopped && laneReachable() && (state.posOutbox.length || state.localOutbox.length)) runPollingCycle(false); }, 15000);
+    setInterval(() => { if (state.autoPoll && !state.pollingStopped && LANE_IDS.some(id => { const d = laneData(id); return d && !d.networkDown && (d.posOutbox.length || d.localOutbox.length); })) runPollingCycle(false); }, 15000);
 
     // ---------- Ticket scenarios: put the store into a known broken state ----------
     function resetStoreQueues() {
+      resetOtherLanes();
       state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true;
       state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
       state.urgentMsgs = []; state.demoMode = false; state.demoSalesTotal = 0;
@@ -5912,7 +6030,7 @@
     function lessonResetItems(opts) {
       opts = opts || {};
       const base = createInitialState().lbossDb;
-      const both = [state.lbossDb, state.posDb];
+      const both = [state.lbossDb, state.posDb, ...Object.values(state.parkedLanes).map(l => l.posDb)];
       (opts.plus || []).forEach(id => {
         const orig = base.plus.find(p => p.plu === id); if (!orig) return;
         both.forEach(db => { const i = db.plus.findIndex(p => p.plu === id); if (i >= 0) db.plus[i] = clone(orig); else db.plus.push(clone(orig)); });
@@ -5928,7 +6046,7 @@
       for (let k = 0; k < n; k++) {
         const [plu, qty] = picks[k % picks.length], it = findPlu(plu); if (!it) continue;
         const inv = state.invoiceNum++, total = +(it.price * qty).toFixed(2);
-        const text = `===== LOGIVISION L-POS RECEIPT =====\nStore: 001  Term: 001  Inv#: ${inv}\n${it.desc.padEnd(28, ' ').slice(0, 28)} ${fmtMoney(total).padStart(8, ' ')}\nTOTAL ${fmtMoney(total)}`;
+        const text = `===== LOGIVISION L-POS RECEIPT =====\nStore: 001  Term: ${state.activeLane}  Inv#: ${inv}\n${it.desc.padEnd(28, ' ').slice(0, 28)} ${fmtMoney(total).padStart(8, ' ')}\nTOTAL ${fmtMoney(total)}`;
         const rec = { offline: !!offline, inv, date: new Date().toISOString().slice(0, 10), cashier: 'Owner', total, tax: 0, items: [{ type: 'item', plu, desc: it.desc, qty, total }], receiptText: text, reversed: false };
         state.posOutbox.push(rec); state.laneJournal.unshift(clone(rec));
       }
@@ -6698,7 +6816,7 @@
     // Everything an instructor needs, nothing from the store (no catalog, no sales).
     function buildResults() {
       const l = state.learner || {};
-      const modules = COURSE.filter(m => (m.lessons || []).length).map(m => {
+      const modules = COURSE.filter(m => (m.lessons || []).length && !m.stretch).map(m => {   // stretch modules are not part of the course result
         const lessons = m.lessons.filter(x => !x.optional).map(x => {
           const r = lessonResult(x.id);
           return { id: x.id, title: x.title, kind: x.kind === 'ticket' || x.kind === 'check' ? x.kind : 'lesson', status: lessonStatus(x.id),

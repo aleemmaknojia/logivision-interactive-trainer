@@ -12,7 +12,9 @@ function lessonMark(id) {
   if (r.started) return { sym: '◐', cls: 'progress', label: 'In progress' };
   return { sym: '○', cls: 'new', label: 'Not started' };
 }
-function nextLesson() { return ALL_LESSONS.find(l => !l.optional && !lessonDone(l.id)) || null; }
+// Core lessons count towards the course; stretch modules (5b, 6, 7) come after them and are not required.
+function coreLesson(l) { return !l.optional && !(l.module && l.module.stretch); }
+function nextLesson() { return ALL_LESSONS.find(l => coreLesson(l) && !lessonDone(l.id)) || ALL_LESSONS.find(l => !l.optional && !lessonDone(l.id)) || null; }
 // Every change stamps the lesson (at); the first start also sets startedAt. The trainer's Class page uses them ("on it 14 min").
 function setResult(id, patch) {
   const now = new Date().toISOString(), old = lessonResult(id), extra = { at: now };
@@ -24,6 +26,7 @@ function setResult(id, patch) {
 function presetStore(opts) {
   opts = opts || {};
   closeModal();
+  resetOtherLanes();         // every lesson starts at Lane 001, with Lane 002 a clean copy of it
   catalogSuspended = true;   // lessons always use the demo items (catalog design §2.10)
   Object.assign(pos, { screen: 'main', buffer: '', cashier: null, lockedBy: null, managerOverride: null, trainingMode: false, receipt: [], selectedLineId: null,
     pendingQty: null, pendingFor: null, shifts: { tax1: false, tax2: false, fs: false }, taxExempt: false, customer: null, drawerMode: null, mode: null, modeData: {} });
@@ -493,7 +496,7 @@ function renderHomeContinue() {
   const who = state.learner && state.learner.name ? `, ${escHtml(state.learner.name)}` : '';
   const cur = state.learning.current && lessonById(state.learning.current.id);
   const nx = cur || nextLesson();
-  const req = ALL_LESSONS.filter(l => !l.optional), doneN = req.filter(l => lessonDone(l.id)).length;
+  const req = ALL_LESSONS.filter(coreLesson), doneN = req.filter(l => lessonDone(l.id)).length;
   const missionsDone = MISSIONS.filter(m => state.missionsDone[m.id]).length;
   const setText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   setText('home-mission-progress', `${doneN} / ${req.length} lessons · ${missionsDone} / ${MISSIONS.length} challenges`);

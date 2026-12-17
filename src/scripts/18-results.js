@@ -16,7 +16,7 @@ function lessonStatus(id) {
 // Everything an instructor needs, nothing from the store (no catalog, no sales).
 function buildResults() {
   const l = state.learner || {};
-  const modules = COURSE.filter(m => (m.lessons || []).length).map(m => {
+  const modules = COURSE.filter(m => (m.lessons || []).length && !m.stretch).map(m => {   // stretch modules are not part of the course result
     const lessons = m.lessons.filter(x => !x.optional).map(x => {
       const r = lessonResult(x.id);
       return { id: x.id, title: x.title, kind: x.kind === 'ticket' || x.kind === 'check' ? x.kind : 'lesson', status: lessonStatus(x.id),

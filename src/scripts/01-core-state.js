@@ -50,7 +50,18 @@ const DEFAULT_SERVDIC = [
   ['F1127', 'Operator Name'], ['F1185', 'Operator Number']
 ];
 
+// Lane 002 (plan P4.2). The lane on screen keeps its data in the usual state fields (posDb, lane, posOutbox...);
+// the other lane's copy waits in parkedLanes until the learner walks to it (swapLane, 14-store.js).
+function makeParkedLane(posDb) {
+  return { posDb: JSON.parse(JSON.stringify(posDb)), lane: { posRunning: true, inbox: [] }, posOutbox: [], laneJournal: [], networkDown: false, localOutbox: [],
+    drawerTotals: { Cash: 200.00, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 } };
+}
 function createInitialState() {
+  const s = createInitialStateBase();
+  s.activeLane = '001'; s.parkedLanes = { '002': makeParkedLane(s.posDb) };
+  return s;
+}
+function createInitialStateBase() {
   return {
     schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, learning: { current: null, results: {} }, flags: {}, heldSales: [], holdSeq: 1,
     demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
@@ -136,6 +147,9 @@ function migrateState(s) {
   if (typeof s.holdSeq !== 'number') s.holdSeq = 1;
   if (s.bossDrawer === undefined) s.bossDrawer = null;
   if (!Array.isArray(s.declarations)) s.declarations = [];
+  if (!s.activeLane) s.activeLane = '001';
+  if (!s.parkedLanes || typeof s.parkedLanes !== 'object') s.parkedLanes = {};
+  if (s.activeLane === '001' && !s.parkedLanes['002']) s.parkedLanes['002'] = makeParkedLane(s.posDb);
   return s;
 }
 

@@ -8,7 +8,8 @@
         <button class="lv-btn lv-btn-primary lv-btn-sm" onclick="scanFromInput()">Scan Barcode</button>
         <button class="lv-btn lv-btn-sm" id="btn-scan-beep" onclick="toggleScanBeep()" title="Toggle POS Scanner Beep Sound">Beep: ON</button>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+      <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        <span id="lane-switch" class="lane-switch" role="group" aria-label="Which register you are at"></span>
         <button class="lv-btn lv-btn-sm" onclick="openBarcodeCatalogModal()">Visual Barcode Shelf</button>
         <button class="lv-btn lv-btn-sm" onclick="openPosShortcutsModal()">Shortcuts</button>
         <button class="lv-btn lv-btn-sm" onclick="openModal('Demo Credentials', '<div style=\'display:flex;flex-direction:column;gap:6px;\'><div><strong>Cashier Sign-On:</strong> Enter <code>6</code> then press <strong>Cshr ID #</strong> (Owner, no password)</div><div><strong>Manager Override:</strong> Enter <code>5</code>, press <strong>Managr ID#</strong>, password <code>5</code></div><div><strong>Account #:</strong> <code>1</code> (Logivision) or <code>3344556</code> (Joe Black)</div><div><strong>Active PLUs:</strong> <code>1–5</code>, <code>10–12</code>, <code>15</code>, <code>20</code> (plus any PLUs created in L-BOSS!)</div></div>')">Credentials</button>
@@ -39,7 +40,7 @@
     <div class="lpos-screen">
       <div class="lpos-topinfo">
         <button class="lpos-menu-trigger" id="lpos-top-menu-btn" title="Click L-POS to open PosSetup directly from the lane!">L-POS <span id="lpos-serial">demo</span></button>
-        <span>Reg: 001-001</span>
+        <span id="lpos-reg">Reg: 001-001</span>
         <span>Inv#: <span id="lpos-inv">70</span></span>
         <span>Cashier: <span id="lpos-cashier">NOT SIGNED IN</span></span>
         <span id="lpos-date"></span>
