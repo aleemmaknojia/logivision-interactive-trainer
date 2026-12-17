@@ -49,7 +49,7 @@ const LPOS_TENDER = [
   { l: 'P/O', c: 'c-red', act: () => ringCredit('Paid Out (P/O)') }, { l: 'Cancel Sale', c: 'c-red', act: cancelEntireSale },
   { l: 'Training', c: 'c-red', act: toggleTrainingMode }, { l: 'Media Swap', c: 'c-red', act: startMediaSwap },
   { l: 'WIC', c: 'c-green', act: () => tenderPayment('WIC') }, { l: 'Food Stamp', c: 'c-green', act: () => tenderPayment('Food Stamp') },
-  { l: 'Tax Exmpt', c: 'c-blue', act: () => { pos.taxExempt = true; renderLposAll(); } }, { l: 'Prev Trans', c: 'c-green', act: () => browseEJ(1) },
+  { l: 'Tax Exmpt', c: 'c-blue', act: exemptTaxSoFar }, { l: 'Prev Trans', c: 'c-green', act: () => browseEJ(1) },
   { l: 'Next Trans', c: 'c-green', act: () => browseEJ(-1) }, { l: 'Trans Revers', c: 'c-green', act: startTransReversal },
   { l: 'Debit', c: 'c-green span-2', act: () => tenderPayment('Debit') }, { l: 'Check Cash', c: 'c-green', act: doCheckCash },
   { l: 'Gift Certif', c: 'c-green', act: () => tenderPayment('Gift Cert') }, { l: 'R/A', c: 'c-green', act: receiveOnAccount }, { l: 'Error Correc', c: 'c-red', act: errorCorrect },
@@ -184,6 +184,13 @@ window.processBarcodeScan = function(rawBarcode) {
   if (!requireCashier()) { playScanBeep(false); return; }
   let raw = String(rawBarcode || '').trim();
   if (!raw) return;
+  // DG §3.7: the hold receipt prints a bar code that can be scanned back to recall the sale.
+  if (/^HOLD-\d+$/i.test(raw)) {
+    const i = pos.heldSales.findIndex(h => h.holdId === raw.toUpperCase());
+    if (i === -1) { playScanBeep(false); posAlert('Hold & Recall', `${raw.toUpperCase()} is not on hold.`); return; }
+    if (pos.receipt.some(r => !r.voided)) { playScanBeep(false); posAlert('Hold & Recall', 'Finish or hold the open sale before recalling another.'); return; }
+    triggerScannerLaser(true); playScanBeep(true); recallHoldIdx(i); return;
+  }
 
   // 1) Check UPC-2 embedded-price labels (e.g. Meat 20549000399 -> PLU 54900 @ $3.99)
   const upc2Rule = state.scannerRules.find(r => r.type === 'UPC2');
@@ -377,6 +384,13 @@ function moveSelectedLine(delta) { if (!pos.receipt.length) return; let idx = po
 function pressSubtotal() { if (!requireCashier() || !pos.receipt.some(r => !r.voided)) return; pos.screen = 'tender'; renderPosButtons(); renderLposAll(); }
 // L-POS Training mode (Ctrl-T, PG §16.1): sales ring and print but are not written to the sales files.
 function toggleTrainingMode() { if (!requireCashier()) return; pos.trainingMode = !pos.trainingMode; emit('training_mode', { on: pos.trainingMode }); showToast(pos.trainingMode ? 'Training mode ON: sales are not recorded' : 'Training mode OFF'); renderLposAll(); }
+// DG §2.2: [Tax Exmpt] suppresses the tax collected so far; items entered after it are taxed normally.
+function exemptTaxSoFar() {
+  if (!requireCashier()) return;
+  const lines = pos.receipt.filter(r => !r.voided && r.type !== 'tender');
+  if (!lines.length) { posAlert('Tax Exmpt', 'Ring the items first. Tax Exmpt removes the tax from the items already entered.'); return; }
+  lines.forEach(r => { r.exempt = true; }); pos.taxExempt = true; emit('tax_exempt', { lines: lines.length }); renderLposAll();
+}
 function pressHoldRecall() {
   if (!requireCashier()) return;
   if (pos.receipt.some(r => !r.voided)) {
@@ -419,6 +433,8 @@ function startTransReversal() {
   const targetInv = parseInt(pos.buffer.trim(), 10); pos.buffer = '';
   const rec = !isNaN(targetInv) ? state.laneJournal.find(r => r.inv === targetInv && !r.reversed) : state.laneJournal.find(r => !r.reversed);
   if (!rec) { posAlert('Trans Revers', 'Transaction not found.'); return; }
+  // DG §3.4: a reversal cancels a transaction from the last 30 days.
+  if (rec.date && (Date.now() - new Date(rec.date + 'T00:00:00').getTime()) > 30 * 86400000) { posAlert('Trans Revers', `Invoice #${rec.inv} (${rec.date}) is older than 30 days and cannot be reversed.`); return; }
   openModal('Confirm Transaction Reversal (Can_tab)', `<div style="margin-bottom:12px;">Reverse Invoice #<strong>${rec.inv}</strong> (${fmtMoney(rec.total)})?</div><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmTransReversal(${rec.inv})">Confirm Reversal</button></div>`);
 }
 window.confirmTransReversal = function(inv) {
@@ -431,7 +447,10 @@ window.confirmTransReversal = function(inv) {
 // [Prev/Next trans] read the lane's own journal (DG §2.2). Browsing while offline is an assumption (review S4).
 function browseEJ(step) {
   const j = state.laneJournal; if (!j.length) { posAlert('Journal Empty', 'Complete a sale first.'); return; }
-  pos.ejCursor = Math.max(0, Math.min(j.length - 1, pos.ejCursor + step));
+  // DG §2.2: type a transaction number, then [Prev trans], to go straight to that transaction.
+  const want = parseInt(pos.buffer.trim(), 10); pos.buffer = '';
+  if (!isNaN(want)) { const at = j.findIndex(r => r.inv === want); if (at === -1) { posAlert('Prev Trans', `Transaction #${want} is not in this lane's journal.`); renderLposAll(); return; } pos.ejCursor = at; }
+  else pos.ejCursor = Math.max(0, Math.min(j.length - 1, pos.ejCursor + step));
   emit('journal_browse', { inv: j[pos.ejCursor].inv });
   posAlert(`Lane journal (${pos.ejCursor + 1}/${j.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${j[pos.ejCursor].receiptText}</pre>${state.networkDown ? '<div class="trainer-note" style="margin-top:8px;"><span class="trainer-tag">Trainer</span><span>Assumed behaviour: browsing the lane journal while the network is down is not confirmed in the manuals.</span></div>' : ''}`);
 }
@@ -573,7 +592,7 @@ function calcTotals() {
   const tp = taxProfile(); // Tax 2 is charged on the price before Tax 1 (not compounded), as in Manitoba.
   pos.receipt.filter(r => !r.voided).forEach(r => {
     if (r.type === 'tender') paid += r.total;
-    else { if (r.type === 'item' || r.type === 'dept') itemCount += (r.qty >= 1 ? Math.round(r.qty) : 1); sub += r.total; if (r.fs) fsSub += r.total; if (r.wic) wicSub += r.total; if (!pos.taxExempt) { if (r.tax1) tax1 += r.total * tp.t1.rate; if (r.tax2) tax2 += r.total * tp.t2.rate; } }
+    else { if (r.type === 'item' || r.type === 'dept') itemCount += (r.qty >= 1 ? Math.round(r.qty) : 1); sub += r.total; if (r.fs) fsSub += r.total; if (r.wic) wicSub += r.total; if (!r.exempt) { if (r.tax1) tax1 += r.total * tp.t1.rate; if (r.tax2) tax2 += r.total * tp.t2.rate; } }
   });
   sub = +sub.toFixed(2); tax1 = +Math.max(0, tax1).toFixed(2); tax2 = +Math.max(0, tax2).toFixed(2);
   const total = +(sub + tax1 + tax2).toFixed(2);
@@ -659,6 +678,23 @@ function startPasswordChange() { if (!requireCashier()) return; uiPrompt('Passwo
 document.getElementById('lpos-top-menu-btn').addEventListener('click', openPosMenuModal);
 function openPosMenuModal() { openModal('L-POS Top Bar Menu', `<div style="margin-bottom:12px; font-size:13px;">Launching <strong>PosSetup</strong> from the live L-POS top bar applies changes on the <strong>very next transaction</strong>!</div><div style="display:flex; flex-direction:column; gap:8px;"><button class="lv-btn lv-btn-primary" onclick="closeModal(); switchView('tools'); toolTab('possetup');">Open PosSetup -> Buttons &amp; Forms</button><button class="lv-btn" onclick="closeModal(); switchView('lboss');">Switch to L-BOSS Back Office</button></div>`); }
 
+// PC keyboard shortcuts from PG §16.1, each mapped to the touch-screen key that does the same job.
+// Left out on purpose: Alt-F4 (Windows closes the browser), Ctrl-PgUp/PgDn (the browser switches tabs),
+// and functions the trainer has no key for (F9 Function menu, Ctrl-F6 Subtl Discount, Sh-F6, Ctrl-F4, Alt-F5, Sh-F5).
+const LPOS_SHORTCUTS = {
+  'Shift-F1': '$ Foreign', 'Alt-F1': 'No Sale', 'Shift-F2': 'Managr ID#', 'F3': 'Check', 'Alt-F3': 'Sbtl Foreign',
+  'Shift-F3': 'Tax 1 Shift', 'Ctrl-F3': 'Rcpt On-Off', 'F4': 'House Charge', 'Shift-F4': 'Price Modify', 'F5': 'MC Visa',
+  'F6': 'Item Dsc%', 'F7': 'MC Visa', 'Shift-F8': 'Refund', 'Alt-F8': 'Error Correc', 'Shift-F9': 'Item List',
+  'Ctrl-F9': 'Find Accnt', 'Shift-F10': 'S-Dpt List', 'Alt-F11': 'Lottery P/O', 'Shift-F11': 'Trans Revers', 'Ctrl-F11': 'P/O',
+  'F12': 'Store Cpn', 'Alt-F12': 'Vendor Cpn', 'Alt-1': 'Grocery', 'Alt-B': 'Bottle Return', 'Alt-F': 'Flip Chart',
+  'Alt-I': 'Print Invoice', 'Alt-R': 'R/A', 'Alt-S': 'Scale', 'Ctrl-F': 'Food Stamp'
+};
+// Runs a register key by its label, as a click would, and logs it as a keyboard press. False if the key is not on this lane.
+function pressKeyByLabel(label) {
+  const def = visibleKeys([...LPOS_TOP_MAIN, ...LPOS_BOT_MAIN, ...LPOS_TENDER]).find(b => b.l === label);
+  if (!def || keyBlockedByFocus(label)) return !!def;
+  emit('key', { label, via: 'keyboard' }); def.act(); return true;
+}
 // Global keyboard + USB HID Barcode Scanner Wedge capture on L-POS
 let wedgeBuf = '', wedgeLastTs = 0;
 document.addEventListener('keydown', (e) => {
@@ -669,6 +705,7 @@ document.addEventListener('keydown', (e) => {
   const now = Date.now();
   if (now - wedgeLastTs > 90) wedgeBuf = '';
   if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    if (e.key === '`') { e.preventDefault(); wedgeBuf = ''; emit('key', { label: 'Sub Total', via: 'keyboard' }); pressSubtotal(); return; }
     if (now - wedgeLastTs <= 50 || /^[A-Za-z]$/.test(e.key)) {
       wedgeBuf += e.key;
       wedgeLastTs = now;
@@ -676,6 +713,8 @@ document.addEventListener('keydown', (e) => {
     if (/^[0-9.]$/.test(e.key)) { emit('key', { label: e.key, via: 'keyboard' }); pressDigit(e.key); }
     return;
   }
+  const combo = (e.ctrlKey ? 'Ctrl-' : '') + (e.altKey ? 'Alt-' : '') + (e.shiftKey ? 'Shift-' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+  if (LPOS_SHORTCUTS[combo] && pressKeyByLabel(LPOS_SHORTCUTS[combo])) { e.preventDefault(); wedgeBuf = ''; return; }
   if (e.key === 'Enter') {
     e.preventDefault();
     if (wedgeBuf.length >= 6 || /[A-Za-z]/.test(wedgeBuf)) {
@@ -689,7 +728,6 @@ document.addEventListener('keydown', (e) => {
     }
   }
   else if (e.key === 'Escape') { wedgeBuf = ''; emit('key', { label: 'Clear', via: 'keyboard' }); pressClear(); }
-  else if (e.key === '`') { e.preventDefault(); emit('key', { label: 'Sub Total', via: 'keyboard' }); pressSubtotal(); }
   else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cshr ID #', via: 'keyboard' }); pressCashierId(); }
   else if (e.key === 'F1') { e.preventDefault(); emit('key', { label: 'Cash', via: 'keyboard' }); tenderPayment('Cash'); }
   else if (e.key === 'F2' && e.altKey) { e.preventDefault(); laneReport('cashier', 'keyboard'); }
