@@ -100,7 +100,7 @@ let autoPollHoldUntil = 0;
 function trainerOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Trainer tools'; }
 window.openTrainerTools = function() {
   const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div class="u-muted-sm">Real cause: ${real}</div></div>${btn}</div>`;
-  openModal('Trainer tools', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
+  openModal('Trainer tools', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.${typeof signedRole === 'function' && signedRole() === 'trainer' ? ' <strong>They change only your own preview store, never the students\'.</strong> Open L-POS or L-BOSS from Preview course to see the effect.' : ''}</span></div>
     ${LANE_IDS.map(id => { const d = laneData(id); return row(`Network: ${laneName(id)} to back office`, 'cable or switch unplugged, back-office PC off', d.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork('${id}')">${d.networkDown ? 'Restore network' : 'Take network down'}</button>`); }).join('')}
     ${row(`L-POS program on ${laneName()} (the register you are at)`, 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
     ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Normal (hardware key)', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
@@ -266,6 +266,7 @@ function refreshGlobalChrome() {
   document.getElementById('warn-urgent').classList.toggle('hidden', state.urgentMsgs.length === 0);
   document.getElementById('warn-unproc').classList.toggle('hidden', state.unprocessed.length === 0);
   renderStoreBar();
+  if (typeof renderStoreShelfChip === 'function') renderStoreShelfChip();   // follows the catalog switch and lessons (UX3)
   if (typeof lessonCheckState === 'function') lessonCheckState(); // store-state goals (tickets) tick from L-BOSS too
 }
 function tickClock() { const d = new Date(); document.getElementById('lpos-date').textContent = 'Date: ' + d.toLocaleDateString(); document.getElementById('lpos-time').textContent = 'Time: ' + d.toLocaleTimeString(); }

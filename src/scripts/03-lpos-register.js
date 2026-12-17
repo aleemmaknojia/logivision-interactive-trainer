@@ -168,13 +168,13 @@ function findPlu(code) {
   const clean = raw.replace(/^0+/, '') || raw;
   const noCheck = raw.length >= 11 ? raw.slice(0, -1) : '';
   const noCheckClean = noCheck ? (noCheck.replace(/^0+/, '') || noCheck) : '';
-  const items = state.posDb.plus.filter(p => p.cat !== 1 || catalogActive());   // changed catalog items are hidden while the demo store is used
+  const items = state.posDb.plus.filter(p => p.cat !== 1 || laneCatalogActive());   // changed catalog items are hidden while the demo store is used
   // Exact PLU / UPC / alias matches always win. Only then try the code without its check digit: otherwise
   // 000000000010 (film) became 00000000001 -> PLU 1 and rang Oreo.
   const exact = items.find(p => p.plu === raw || p.plu === clean || p.upc === raw || p.upc === clean
     || (Array.isArray(p.aliases) && p.aliases.some(a => a === raw || a === clean || (a.replace(/^0+/, '') === clean))));
   if (exact) return exact;
-  const cat = typeof catalogFind === 'function' ? catalogFind(raw) : null;
+  const cat = typeof catalogFind === 'function' && laneCatalogActive() ? catalogFind(raw) : null;   // IM8: only once deployed to this lane
   if (cat) return cat;
   return (noCheck && items.find(p => p.plu === noCheck || p.plu === noCheckClean || p.upc === noCheck)) || undefined;
 }
@@ -747,8 +747,8 @@ window.selectReceiptLine = function(id) { pos.selectedLineId = id; const line = 
 
 function openItemList() {
   if (!requireCashier()) return;
-  const base = state.posDb.plus.filter(p => p.cat !== 1 || catalogActive()), have = new Set(base.map(p => p.plu));
-  const extra = catalogActive() ? catalogSearch('', Infinity).filter(p => !have.has(p.plu)) : [];
+  const base = state.posDb.plus.filter(p => p.cat !== 1 || laneCatalogActive()), have = new Set(base.map(p => p.plu));
+  const extra = laneCatalogActive() ? catalogSearch('', Infinity).filter(p => !have.has(p.plu)) : [];
   openAlphaSearch('Item List', base.concat(extra).map(p => ({ id: p.plu, label: `${p.desc} — ${fmtMoney(p.price)}`, val: p.plu })), (val) => { closeModal(); simScan(val); });
 }
 function openFindAccount() { if (!requireCashier()) return; openAlphaSearch('Find Account', state.posDb.clients.map(c => ({ id: c.id, label: `#${c.id} — ${c.name} (Bal: ${fmtMoney(c.balance)})`, val: c.id })), (val) => { attachAccount(val); }); }
@@ -768,9 +768,26 @@ function openAlphaSearch(title, items, onPick) {
   openModal(title, ''); draw();
 }
 function openFlipChart() { if (!requireCashier()) return; openModal('Flip Chart (Non-Barcoded Produce & Staples)', `<div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;"><button class="pos-btn c-green" onclick="closeModal(); simScan('12')">Bananas $0.69/lb</button><button class="pos-btn c-yellow" onclick="closeModal(); simScan('3')">Soda Biscuits $2.19</button><button class="pos-btn c-orange" onclick="closeModal(); simScan('20')">2% Milk 4L $5.49</button><button class="pos-btn c-green" onclick="closeModal(); simScan('5')">Cream Corn $1.29</button><button class="pos-btn c-yellow" onclick="closeModal(); simScan('1')">Oreo Cookies $2.99</button><button class="pos-btn c-brown" onclick="closeModal(); simScan('11')">Water 24pk $4.99</button></div>`); }
-function openSubDeptList() { if (!requireCashier()) return; const depts = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco', 'Lotto Ticket']; openModal('Sub-Department List', `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${depts.map((d, i) => `<button class="lv-btn" style="justify-content:flex-start;" onclick="pickSubDept('${d}')">${i + 1} — ${d}</button>`).join('')}</div>`); }
+// [S-Dpt List] (IM6): the demo store's sub-departments, or, with a store catalog in use, that store's own table
+// (number, name and Tax 1 / Tax 2 from the catalog wizard), as the real list comes from L-BOSS.
+const DEMO_SUBDEPTS = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco', 'Lotto Ticket'];
 const DEPT_TAX = { 'Grocery Taxable': [true, true], 'Confectionary': [true, false], 'Cigarette Tobacco': [true, true] };
-window.pickSubDept = function(d) { closeModal(); const ring = (amt) => { if (amt && !isNaN(parseFloat(amt))) { pos.buffer = String(amt); const t = DEPT_TAX[d] || [false, false]; ringSubDept(d, t[0], !t[0], t[1]); } }; if (parseFloat(pos.buffer) > 0) ring(pos.buffer); else uiPrompt(`Sub-Dept: ${d}`, 'Dollar amount', '2.50', ring); };
+let subDeptChoices = [];
+function currentSubDepts() {
+  if (typeof laneCatalogActive === 'function' && laneCatalogActive() && CAT.subDepts && CAT.subDepts.size)
+    return [...CAT.subDepts.values()].sort((a, b) => (+a.no) - (+b.no)).map(s => ({ no: s.no, name: String(s.name || s.dept || 'Sub-dept ' + s.no), t1: !!s.tax1, t2: !!s.tax2 }));
+  return DEMO_SUBDEPTS.map((d, i) => ({ no: i + 1, name: d, t1: (DEPT_TAX[d] || [false, false])[0], t2: (DEPT_TAX[d] || [false, false])[1] }));
+}
+function openSubDeptList() {
+  if (!requireCashier()) return;
+  subDeptChoices = currentSubDepts();
+  openModal('Sub-Department List', `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${subDeptChoices.map((d, i) => `<button class="lv-btn" style="justify-content:flex-start;" onclick="pickSubDept(${i})">${escHtml(String(d.no))} — ${escHtml(d.name)}</button>`).join('')}</div>`);
+}
+window.pickSubDept = function(i) {
+  const d = subDeptChoices[i]; closeModal(); if (!d) return;
+  const ring = (amt) => { if (amt && !isNaN(parseFloat(amt))) { pos.buffer = String(amt); ringSubDept(d.name, d.t1, !d.t1, d.t2); } };
+  if (parseFloat(pos.buffer) > 0) ring(pos.buffer); else uiPrompt(`Sub-Dept: ${d.name}`, 'Dollar amount', '2.50', ring);
+};
 // DG §2.2 / §3.9 [Print Invoice] (Alt-I): a formatted, full-page invoice of the last transaction, printed on the
 // Windows default printer. The trainer shows the page on screen; the layout is the trainer's own (the format is customisable).
 function printInvoice() {

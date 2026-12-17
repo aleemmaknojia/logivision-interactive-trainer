@@ -110,6 +110,7 @@ function applyPackage(pkg) {
   if (pkg.kind === 'all') {
     db.plus = clone(pkg.allPlus); db.ops = clone(pkg.allOps); db.clients = clone(pkg.allClients);
     if ('cashCompulsory' in pkg) db.cashCompulsoryTender = pkg.cashCompulsory;
+    if (pkg.catalogHash) db.catalogHash = pkg.catalogHash;   // IM8: the lane now has this store catalog
   } else {
     const merge = (arr, recs, key) => recs.forEach(r => { const i = arr.findIndex(x => x[key] === r[key]); if (i >= 0) arr[i] = clone(r); else arr.push(clone(r)); });
     merge(db.plus, pkg.plus, 'plu'); merge(db.ops, pkg.ops, 'id'); merge(db.clients, pkg.clients, 'id');
@@ -167,7 +168,7 @@ window.deployAllChanges = function() {
   const flags = [];
   if (state.flags.reportBlankAfterLimit && state.demoSalesTotal === 0) flags.push('demoResetDeployed');
   if (state.pendingBatchPlus.length) flags.push('batchBestPriceApplied');
-  const pkg = makePackage('all', { allPlus: clone(state.lbossDb.plus), allOps: clone(state.lbossDb.ops), allClients: clone(state.lbossDb.clients), cashCompulsory: state.cashCompulsoryTender, flags });
+  const pkg = makePackage('all', { allPlus: clone(state.lbossDb.plus), allOps: clone(state.lbossDb.ops), allClients: clone(state.lbossDb.clients), cashCompulsory: state.cashCompulsoryTender, flags, catalogHash: typeof catalogHash === 'function' ? catalogHash() : null });
   state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
   addMailslot('@EXEC(SQL=Deploy_POS_chg) started');
   const where = sendToAllLanes(pkg); saveState(); refreshStoreViews();
@@ -188,6 +189,7 @@ function deployMessage(where, label) {
 const STORE_BAR_VIEWS = ['lpos', 'lboss', 'tools'];
 function renderStoreBar() {
   const bar = document.getElementById('store-bar'); if (!bar) return;
+  if (typeof renderStoreShelfChip === 'function') renderStoreShelfChip();   // the store-items shelf follows the lane (IM8)
   const show = STORE_BAR_VIEWS.includes(currentView) && state.storeBarOn !== false;
   bar.classList.toggle('hidden', !show); renderStoreTabs(); renderLaneSwitch(); if (!show) return;
   const c = storeCounts(), up = laneReachable(), run = state.lane.posRunning;
@@ -196,7 +198,7 @@ function renderStoreBar() {
   const posted = c.posted + c.deployOnly;
   const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
   bar.innerHTML = `<span class="trainer-tag sb-keep">Trainer</span>
-    ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), '', L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
+    ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), catalogWaitingDeploy() ? 'sb-warn' : '', catalogWaitingDeploy() ? 'The store items are in L-BOSS but not on this lane yet. Send them with Events/Tasks → Deploy all changes.' : L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
     <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
     ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
     ${chip(`⇢ ${c.salesWaiting} sale${c.salesWaiting === 1 ? '' : 's'} waiting`, c.salesWaiting ? 'warn' : '', 'Sales still in the register Outbox, not yet collected by polling. Real: View Log → Status → Terminal 001 Outbox.', "openStoreStatus()")}

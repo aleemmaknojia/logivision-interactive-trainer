@@ -30,6 +30,11 @@ function presetLabel(k) {
 // ---------- Runtime index ----------
 function catalogLoaded() { return !!CAT; }
 function catalogActive() { return !!CAT && state.catalogOn !== false && !catalogSuspended; }
+// IM8 deployedHash: L-BOSS has the catalog as soon as it is loaded; a lane sells its items only after
+// Deploy all changes has brought this version of the catalog there (posDb.catalogHash, one per lane).
+function catalogHash() { return CAT ? String(CAT.meta.hash || (CAT.rows.length + '-' + CAT.meta.loadedAt)) : null; }
+function laneCatalogActive() { return catalogActive() && !!state.posDb && state.posDb.catalogHash === catalogHash(); }
+function catalogWaitingDeploy() { return catalogActive() && !laneCatalogActive(); }
 function upcCheckDigit(d11) { let s = 0; for (let i = 0; i < 11; i++) s += (+d11[i]) * (i % 2 === 0 ? 3 : 1); return String((10 - s % 10) % 10); }
 function buildCatalogIndex(data) {
   const byPlu = new Map(), byAlias = new Map();
@@ -101,10 +106,16 @@ async function deleteCatalog() {
   await idbDo('readwrite', st => st.delete('active')).catch(() => {});
 }
 async function loadStoredCatalog() {
-  try { const d = await fetchCatalog(); if (d && d.v === 1 && Array.isArray(d.rows)) { buildCatalogIndex(d); rehydrateDeltas(); refreshCatalogUi(); } } catch (e) {}
+  try { const d = await fetchCatalog(); if (d && d.v === 1 && Array.isArray(d.rows)) { buildCatalogIndex(d); rehydrateDeltas(); migrateCatalogDeploy(); refreshCatalogUi(); } } catch (e) {}
+}
+function migrateCatalogDeploy() {
+  if (!state.catalogRef || state.catalogRef.deployRule) return;
+  const h = catalogHash(); LANE_IDS.forEach(id => { const d = laneData(id); if (d && d.posDb) d.posDb.catalogHash = h; });
+  state.catalogRef.deployRule = true; saveState();
 }
 function refreshCatalogUi() {
   if (typeof renderStoreBar === 'function') renderStoreBar();
+  renderStoreShelfChip();
   if (currentView === 'lboss') renderLbossSub();
 }
 
@@ -251,7 +262,7 @@ window.wzLoad = async function() {
     if (W.mode === 'replace') { state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1); }
     const where = await storeCatalog(data);
     buildCatalogIndex(data); state.catalogOn = true;
-    state.catalogRef = { name: data.meta.name, itemCount: rows.length, loadedAt: data.meta.loadedAt, hash };
+    state.catalogRef = { name: data.meta.name, itemCount: rows.length, loadedAt: data.meta.loadedAt, hash, deployRule: true };
     W.saved = where; W.step = 5; W.busy = false;
     emit('catalog_loaded', { items: rows.length });
     saveState(); refreshCatalogUi(); renderCatalogWizard();
@@ -349,13 +360,14 @@ function renderCatalogWizard() {
       <label class="field-label">Name on screen <input id="wz-name" class="lv-input" value="${escHtml(W.name)}" maxlength="40"/></label><p class="wz-tip">Avoid the customer's name.</p>
       ${cmp}
       <div class="wz-label">What happens</div>
-      <ul class="wz-list"><li>${n.toLocaleString()} items are added to L-BOSS and are already on Lane 001.</li><li>The ${state.posDb.plus.filter(p => p.cat !== 1).length} demo items stay. Lessons always use the demo items.</li><li>Free practice uses the store catalog. You can switch back in Settings.</li></ul>
+      <ul class="wz-list"><li>${n.toLocaleString()} items are added to L-BOSS. The lanes get them with <strong>Deploy all changes</strong>, as on a real site.</li><li>The ${state.posDb.plus.filter(p => p.cat !== 1).length} demo items stay. Lessons always use the demo items.</li><li>Free practice uses the store catalog. You can switch back in Settings.</li></ul>
       <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>Real equivalent: on a real site the item file is already in L-BOSS. Dealers move catalogs with an export or a FileMaint backup (PG p.111, p.115).</span></div>${err}`;
     next = `<button class="lv-btn lv-btn-primary" ${W.busy ? 'disabled' : ''} onclick="wzLoad()">${W.busy ? 'Saving to this PC…' : CAT && W.mode === 'update' ? 'Update catalog' : 'Load catalog'}</button>`;
   } else {
     body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
+      <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>The items are in L-BOSS now. The registers sell them after <strong>Events/Tasks â†’ Deploy all changes</strong>. Until then a store item scanned at a lane is not found there, the same as a real item that was never sent.</span></div>
       ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
-      <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lpos')">Open L-POS and scan an item</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
+      <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lboss'); lbossSub('tasks')">Open L-BOSS Tasks / Deploy</button><button class="lv-btn" onclick="W=null; switchView('lpos')">Open L-POS</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
   }
   box.innerHTML = `<div class="wz-card-frame">
     <div class="wz-head"><button class="lv-btn lv-btn-sm" onclick="closeCatalogWizard()">◄ Back</button><span class="trainer-tag">Trainer</span><strong>Load a store catalog</strong></div>
@@ -478,7 +490,8 @@ window.removeCatalog = async function() {
 function catalogChipText(short) {
   if (catalogSuspended && L) return 'Catalog: Demo (lesson)';
   if (!CAT || state.catalogOn === false) return 'Catalog: Demo store';
-  return short ? `Catalog: Store (${CAT.rows.length.toLocaleString()})` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items`;
+  const wait = catalogWaitingDeploy();   // IM8: in L-BOSS, not yet on the lane you are at
+  return short ? `Catalog: Store (${CAT.rows.length.toLocaleString()})${wait ? ' ⚠ not on this lane yet' : ''}` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items${wait ? ' (in L-BOSS; not on this lane until Deploy all changes)' : ''}`;
 }
 
 // ---------- L-BOSS PLU list: Find + 200-row pages (IM9) ----------
@@ -502,6 +515,72 @@ function pluListHtml() {
 }
 window.pluFindGo = function() { pluFind.q = document.getElementById('plu-find-q').value; pluFind.page = 0; renderLbossSub(); setTimeout(() => { const el = document.getElementById('plu-find-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); };
 window.pluPage = function(d) { pluFind.page += d; renderLbossSub(); };
+
+// Item picker for Entry and Price Batches (IM9): with a big store catalog a drop-down cannot list every item,
+// so these screens get Find…, which searches the demo items and the catalog (first 50 matches).
+// Only shown while a catalog is in use; with the demo store the screens are unchanged.
+let pickerTarget = null;
+window.openItemPicker = function(inputId) {
+  pickerTarget = inputId;
+  openModal('Find item', `<div class="plu-find"><input id="pick-q" class="win-input" placeholder="PLU, UPC or description" onkeydown="if(event.key==='Enter') renderItemPicker()" oninput="renderItemPicker()"/></div>
+    <div id="pick-list" class="win-inset" style="max-height:330px; overflow:auto;"></div>`);
+  renderItemPicker(); setTimeout(() => { const q = document.getElementById('pick-q'); if (q) q.focus(); }, 30);
+};
+window.renderItemPicker = function() {
+  const box = document.getElementById('pick-list'); if (!box) return;
+  const q = (document.getElementById('pick-q') || {}).value || '', ql = q.trim().toLowerCase();
+  const demo = state.lbossDb.plus.filter(p => (p.cat !== 1 || catalogActive()) && (!ql || p.plu.startsWith(ql) || String(p.upc || '').startsWith(ql) || String(p.desc).toLowerCase().includes(ql)));
+  const have = new Set(demo.map(p => p.plu));
+  const list = demo.slice(0, 50).concat(catalogSearch(ql, 60).filter(p => !have.has(p.plu))).slice(0, 50);
+  box.innerHTML = list.length ? list.map(p => `<div style="padding:6px 8px; border-bottom:1px solid #cbd5e1; cursor:pointer; font-size:12px;" onclick="pickItem('${escHtml(p.plu)}')"><strong>${escHtml(p.plu)}</strong> - ${escHtml(p.desc)} <span style="float:right; font-weight:700; color:#0a246a;">${fmtMoney(p.price)}</span></div>`).join('')
+    : `<div style="padding:8px; font-size:12px;">No items match '${escHtml(q)}'. Try fewer letters, or search by PLU.</div>`;
+};
+window.pickItem = function(plu) {
+  adoptCatalogItem(String(plu));   // a catalog item becomes an L-BOSS record (a delta), so Entry and Batches can use it
+  closeModal();
+  const f = document.getElementById(pickerTarget); if (f) { f.value = plu; f.focus(); }
+};
+
+// Shelf of store items (UX3): with a catalog in use, a "Shelf: store items" chip at the end of the quick-scan chips
+// opens 8 random store items (Shuffle for more), or the ones matching a search and sub-department. Click or scan = ring up.
+const storeShelf = { q: '', sdp: '', seed: [] };
+function renderStoreShelfChip() {
+  const box = document.querySelector('#view-lpos .scan-chips'); if (!box) return;
+  let chip = document.getElementById('chip-store-shelf');
+  const on = typeof laneCatalogActive === 'function' && laneCatalogActive();
+  if (!on) { if (chip) chip.remove(); return; }
+  if (!chip) { chip = document.createElement('button'); chip.id = 'chip-store-shelf'; chip.className = 'scan-chip trainer-aid'; chip.onclick = () => openStoreShelf(); box.appendChild(chip); }
+  chip.innerHTML = '<span class="trainer-tag">Trainer</span> Shelf: store items ▸';
+}
+function storeShelfItems() {
+  const q = storeShelf.q.trim().toLowerCase(), sdp = storeShelf.sdp;
+  const inSdp = p => !sdp || String(p.sdp) === sdp;
+  if (q) return catalogSearch(q, 400).filter(inSdp).slice(0, 12);
+  if (!storeShelf.seed.length) {
+    const idx = []; for (let i = 0; i < CAT.rows.length; i++) if (!sdp || String(CAT.rows[i][3]) === sdp) idx.push(i);
+    for (let n = 0; n < 8 && idx.length; n++) storeShelf.seed.push(idx.splice(Math.floor(Math.random() * idx.length), 1)[0]);
+  }
+  return storeShelf.seed.map(i => catalogItemAt(i));
+}
+window.openStoreShelf = function() {
+  if (!laneCatalogActive()) return;
+  const sdps = [...CAT.subDepts.values()].sort((a, b) => (+a.no) - (+b.no));
+  openModal(`Shelf: ${CAT.meta.name}`, `<div id="barcode-shelf" class="lv-toolbar" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+      <span class="trainer-tag">Trainer</span>
+      <input id="ss-q" class="lv-input" style="flex:1; min-width:180px;" placeholder="Search: PLU or description" value="${escHtml(storeShelf.q)}" oninput="storeShelf.q = this.value; renderStoreShelf()"/>
+      <select id="ss-sdp" class="lv-select" style="width:auto;" onchange="storeShelf.sdp = this.value; storeShelf.seed = []; renderStoreShelf()"><option value="">All sub-departments</option>${sdps.map(s => `<option value="${escHtml(String(s.no))}" ${String(s.no) === storeShelf.sdp ? 'selected' : ''}>${escHtml(String(s.no))} — ${escHtml(s.name || s.dept || '')}</option>`).join('')}</select>
+      <button class="lv-btn lv-btn-sm" onclick="storeShelf.seed = []; renderStoreShelf()">Shuffle</button>
+    </div><div id="ss-grid" class="barcode-grid"></div>`);
+  renderStoreShelf();
+};
+window.renderStoreShelf = function() {
+  const grid = document.getElementById('ss-grid'); if (!grid) return;
+  const items = storeShelfItems();
+  grid.innerHTML = items.length ? items.map(p => { const bc = p.upc || p.plu;
+    return `<div class="barcode-card"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><strong style="font-size:12px;">${escHtml(p.desc)}</strong><span class="badge badge-blue">${fmtMoney(p.price)}</span></div>
+      ${renderBarcodeSvg(bc)}<div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted);"><span>PLU ${escHtml(p.plu)}</span><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="closeModal(); processBarcodeScan('${escHtml(bc)}')">Scan</button></div></div>`; }).join('')
+    : `<p class="u-muted">No store items match. Try fewer letters, or another sub-department.</p>`;
+};
 
 // Editing a catalog item copies it into L-BOSS first (a delta).
 (function () { const orig = window.loadPluEdit; window.loadPluEdit = function(id) { adoptCatalogItem(String(id)); return orig(id); }; })();
