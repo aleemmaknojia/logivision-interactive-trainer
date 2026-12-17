@@ -45,3 +45,20 @@
   .lpos-grid { padding: 3px; gap: 3px; }
   .pos-btn { min-height: 29px; padding: 3px 3px; font-size: 11px; line-height: 1.1; }
 }
+
+/* Staging Lab wizard (P3.8) */
+.stg-stepper { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 14px; flex-wrap: wrap; counter-reset: stg; }
+.stg-stepper li { counter-increment: stg; flex: 1; min-width: 110px; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 6px 8px 6px 4px; border-top: 3px solid var(--border); }
+.stg-stepper li::before { content: counter(stg) " · "; }
+.stg-stepper li.current { color: var(--text); border-top-color: var(--accent); }
+.stg-stepper li.done { color: var(--ok); border-top-color: var(--ok); }
+.stg-stepper li.done::before { content: "✓ "; }
+.stg-wizard { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; max-width: 640px; }
+.stg-step { display: flex; flex-direction: column; gap: 10px; }
+.stg-step-title { font-weight: 700; font-size: 14px; }
+.stg-why { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+.stg-step-msg:empty { display: none; }
+.stg-step-msg { font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.stg-bad { color: var(--err); font-weight: 700; }
+.stg-nav { display: flex; justify-content: space-between; margin-top: 14px; }
+#stg-lab-result { margin-top: 4px !important; }

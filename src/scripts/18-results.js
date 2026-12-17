@@ -19,10 +19,11 @@ function buildResults() {
   const modules = COURSE.filter(m => (m.lessons || []).length).map(m => {
     const lessons = m.lessons.filter(x => !x.optional).map(x => {
       const r = lessonResult(x.id);
-      return { id: x.id, title: x.title, kind: x.kind === 'ticket' ? 'ticket' : 'lesson', status: lessonStatus(x.id),
+      return { id: x.id, title: x.title, kind: x.kind === 'ticket' || x.kind === 'check' ? x.kind : 'lesson', status: lessonStatus(x.id),
         doneAt: r.doneAt || '', attempts: r.attempts || 0, hints: r.hints || 0, quizMisses: r.quizMisses || 0, startedAt: r.startedAt || '', updatedAt: r.at || '' };
     });
-    return { id: m.id, num: m.num, title: m.title, lessons };
+    const s = typeof moduleSummary === 'function' ? moduleSummary(m) : null;
+    return Object.assign({ id: m.id, num: m.num, title: m.title, lessons }, s ? { withHelp: s.withHelp, check: s.check, complete: s.complete, seenOnTheJob: s.seen } : {});
   });
   const all = modules.flatMap(m => m.lessons);
   const body = {
@@ -31,7 +32,8 @@ function buildResults() {
     totals: { lessons: all.length, done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length,
       tickets: all.filter(x => x.kind === 'ticket').length, ticketsDone: all.filter(x => x.kind === 'ticket' && x.status !== 'new' && x.status !== 'progress').length,
       challenges: (typeof MISSIONS !== 'undefined' ? MISSIONS.length : 0), challengesDone: Object.keys(state.missionsDone || {}).filter(k => state.missionsDone[k]).length },
-    modules
+    modules,
+    daily5: (() => { const d = lessonResult('_daily'); return { count: d.count || 0, last: d.last || '', streak: d.streak || 0 }; })()
   };
   // The lesson open right now (for the trainer's "Stuck now"); not part of the results file.
   const cur = state.learning.current, cr = cur ? lessonResult(cur.id) : null;
@@ -40,7 +42,7 @@ function buildResults() {
   return body;
 }
 function countFrom(r) { const all = r.modules.flatMap(m => m.lessons); return { done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length, lessons: all.length }; }
-function moduleDone(m) { return m.lessons.length && m.lessons.every(x => x.status === 'star' || x.status === 'help'); }
+function moduleDone(m) { return 'complete' in m ? !!m.complete : m.lessons.length && m.lessons.every(x => x.status === 'star' || x.status === 'help'); }
 function safeFilePart(s) { return String(s || 'trainee').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'trainee'; }
 
 // ---------- Trainee: save results file ----------
@@ -58,9 +60,10 @@ window.printCertificate = function() {
   const r = buildResults(), done = r.modules.filter(moduleDone), complete = done.length === r.modules.length;
   const name = r.learner.name || 'Trainee';
   const rows = r.modules.map(m => {
-    const d = m.lessons.filter(x => x.status === 'star' || x.status === 'help').length, st = m.lessons.filter(x => x.status === 'star').length;
-    const last = m.lessons.map(x => x.doneAt).filter(Boolean).sort().pop() || '';
-    return `<tr><td>Module ${escHtml(m.num)}: ${escHtml(m.title)}</td><td>${d} / ${m.lessons.length}</td><td>${st}</td><td>${moduleDone(m) ? '✓ Complete' : d ? 'In progress' : 'Not started'}</td><td>${escHtml(last)}</td></tr>`;
+    const ls = m.lessons.filter(x => x.kind !== 'check'), d = ls.filter(x => x.status === 'star' || x.status === 'help').length;
+    const ck = m.check ? `${m.check.quizBest === null ? '-' : m.check.quizBest + '%'} / ${m.check.practical ? '✓' : '-'}` : '-';
+    const seen = m.seenOnTheJob ? `${escHtml(m.seenOnTheJob.date || '')} ${escHtml(m.seenOnTheJob.site || '')}: ${escHtml(m.seenOnTheJob.what || '')}` : '';
+    return `<tr><td>${escHtml(String(m.num))}. ${escHtml(m.title)}</td><td>${d} / ${ls.length}</td><td>${m.withHelp || 0}</td><td>${ck}</td><td>${moduleDone(m) ? '✓ Complete' : d ? 'In progress' : 'Not started'}</td><td class="seen">${seen}</td><td class="ini"></td></tr>`;
   }).join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${complete ? 'Certificate' : 'Progress report'}: ${escHtml(name)}</title>
 <style>
@@ -76,6 +79,8 @@ window.printCertificate = function() {
   .sign { display: flex; gap: 40px; margin-top: 46px; font-size: 12px; color: #5a6578; }
   .sign div { flex: 1; border-top: 1px solid #1a2233; padding-top: 4px; }
   .note { font-size: 11px; color: #7a8496; margin-top: 18px; }
+  td.seen { font-size: 11px; max-width: 180px; } td.ini { width: 54px; border-bottom: 1px solid #1a2233; }
+  .frame { page-break-inside: avoid; }
   @media print { body { padding: 0; } }
 </style></head><body>
 <div class="frame">
@@ -84,7 +89,7 @@ window.printCertificate = function() {
   <div>${complete ? 'This certifies that' : 'Progress for'}</div>
   <div class="name">${escHtml(name)}</div>
   <div>${complete ? 'has completed every lesson and ticket in the course.' : `has completed ${r.totals.done} of ${r.totals.lessons} lessons and tickets.`}</div>
-  <table><thead><tr><th>Module</th><th>Done</th><th>★ Without help</th><th>Status</th><th>Last finished</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Check: quiz / practical</th><th>Status</th><th>Seen on the job (optional)</th><th>Initials</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="tot"><span>Tickets solved: <strong>${r.totals.ticketsDone} / ${r.totals.tickets}</strong></span><span>Practice challenges: <strong>${r.totals.challengesDone} / ${r.totals.challenges}</strong></span><span>Started: <strong>${escHtml(r.learner.startedAt || '-')}</strong></span></div>
   <div class="sign"><div>Instructor signature</div><div>Date</div></div>
   <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the instructor should open the trainee's results file in Instructor: class results.</p>

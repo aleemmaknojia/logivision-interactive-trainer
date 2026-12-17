@@ -3,18 +3,22 @@
   <div class="card">
     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
       <div>
-        <h2 class="card-title" style="font-size:16px;">Complete LogiVision &amp; Staging Reference</h2>
-        <p class="card-desc">Search across all 3 source manuals with instant highlighting.</p>
+        <h2 class="card-title" style="font-size:16px;">Guide &amp; Reference</h2>
+        <p class="card-desc">Glossary, how-to cards and the manual notes. Search with the words you would use: "void" finds Error Correc.</p>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
         <input id="guide-search" class="lv-input" placeholder="Search keyword (e.g. A06489057600, Archive bit, @EXEC, Deploy)..." style="width:100%;" oninput="filterGuide()"/>
         <button class="lv-btn lv-btn-sm" onclick="document.getElementById('guide-search').value=''; filterGuide();">Clear</button>
       </div>
     </div>
+    <div id="ref-tabs" class="ref-tabs" role="tablist" aria-label="Reference">
+      <button role="tab" data-ref="glossary" onclick="setRefTab('glossary')">Glossary</button><button role="tab" data-ref="howto" onclick="setRefTab('howto')">How-to cards</button><button role="tab" data-ref="manual" onclick="setRefTab('manual')">Manual</button>
+    </div>
     <div id="guide-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;"></div>
     <div id="guide-match-count" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
   </div>
-  <div class="guide-layout">
+  <div id="ref-panel" class="card"></div>
+  <div class="guide-layout hidden" id="guide-manual">
     <nav class="guide-toc" id="guide-toc"></nav>
     <div id="guide-sections"></div>
   </div>

@@ -178,6 +178,9 @@ function mergeResults(a, b) {
   const out = Object.assign({}, a);
   Object.keys(b || {}).forEach(k => {
     const x = out[k], y = b[k];
+    if (k === '_seen') { out[k] = Object.assign({}, x, y); return; }
+    if (k === '_daily') { out[k] = (!x || String(y.last || '') >= String(x.last || '')) ? Object.assign({}, x, y) : x; return; }
+    if (k === '_q') { const q = Object.assign({}, x); Object.keys(y || {}).forEach(id => { if (!q[id] || (y[id].seen || 0) > (q[id].seen || 0)) q[id] = y[id]; }); out[k] = q; return; }
     if (!x || RANK(y) > RANK(x)) out[k] = Object.assign({}, x || {}, y);
     else if (x && y) out[k] = Object.assign({}, x, { hints: Math.max(x.hints || 0, y.hints || 0), attempts: Math.max(x.attempts || 0, y.attempts || 0) });
   });
@@ -248,6 +251,7 @@ async function enterApp() {
   clsSync = { status: 'idle', lastSent: '', timer: null };
   _saveStateLocal();
   gateHide(); applyRoleUi(); refreshClassChip();
+  if (typeof applyFreePractice === 'function') { applyFreePractice(); renderStoreBar(); }
   if (typeof renderCourseMap === 'function') renderCourseMap();
   if (typeof refreshGlobalChrome === 'function') refreshGlobalChrome();
   if (CLS.role === 'student') {

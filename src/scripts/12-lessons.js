@@ -44,7 +44,7 @@ function startLesson(id, phase) {
   setResult(id, { started: true, openedAt: new Date().toISOString() });
   state.learning.current = { id, phase: phase || 'guided' };
   if (lesson.kind === 'tour') { saveState(); startGuidedTour(0); return; }
-  L = { lesson, phase: lesson.kind === 'read' ? 'read' : lesson.kind === 'ticket' ? 'brief' : (phase === 'solo' ? 'solo' : 'guided'), done: [], idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
+  L = { lesson, phase: lesson.kind === 'read' ? 'read' : (lesson.kind === 'ticket' || lesson.kind === 'check') ? 'brief' : (phase === 'solo' ? 'solo' : 'guided'), done: [], idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
   document.body.classList.add('lesson-active');
   focusKeys = lesson.keys ? new Set(lesson.keys) : null;
   if (L.phase === 'brief') { switchView((lesson.views || ['lpos'])[0]); renderRail(); }
@@ -58,12 +58,14 @@ function beginTicket() {
   const lesson = L.lesson;
   L.phase = 'setup'; focusCaptions = false;            // goals are not watched while the broken store is being built
   (lesson.solo.setup || lesson.setup || (() => {}))();
-  L.phase = 'solo'; L.steps = lesson.solo.steps; L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = '';
+  L.phase = 'solo'; L.steps = lesson.solo.steps; L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = ''; L.revealed = [];
+  document.body.classList.toggle('aids-hidden', (lesson.fade || 0) >= 3 || lesson.kind === 'check');
   state.learning.current = { id: lesson.id, phase: 'solo' };
   switchView((lesson.views || ['lpos'])[0]);
   renderPosButtons(); afterStepChange(); saveState();
 }
-const isTicket = () => !!(L && L.lesson.kind === 'ticket');
+const isTicket = () => !!(L && (L.lesson.kind === 'ticket' || L.lesson.kind === 'check'));
+const isCheck = () => !!(L && L.lesson.kind === 'check');
 function ticketNext() { return L.steps.findIndex((s, i) => !L.done.includes(i)); }
 function ticketTick(i) {
   L.done.push(i); L.idx = L.done.length; L.hintLevel = 0;
@@ -105,9 +107,9 @@ window.restartLessonPhase = () => { if (!L) return; if (isTicket()) beginTicket(
 function exitLessonMode(silent) {
   clearLessonSpotlight(); clearTimeout(idleTimer);
   L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
-  document.body.classList.remove('lesson-active');
+  document.body.classList.remove('lesson-active', 'aids-hidden');
   setReadOnlyBanner(false);
-  renderPosButtons();
+  if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
   if (!silent) { switchView('learn'); }
 }
 window.leaveLesson = () => { exitLessonMode(false); saveState(); };
@@ -201,6 +203,7 @@ function armIdle() {
   const idx = L.idx;
   idleTimer = setTimeout(() => {
     if (!L || L.idx !== idx || L.hintLevel > 0) return;
+    if (isCheck()) return;
     if (isTicket()) { L.feedback = 'Stuck? Press Hint. A real tech would start with View Log.'; renderRail(); return; }
     const st = currentStep(); if (!st) return;
     L.feedback = `Need a hand? ${L.phase === 'guided' ? (st.hint || 'Look for the key with the yellow outline.') : 'Press Hint to see the next part of the goal.'}`;
@@ -210,10 +213,10 @@ function armIdle() {
 
 // ---------- Hint ladder: 0 nudge (idle), 1 hint (button or 3 wrong), 2 Show me ----------
 function showHint(auto) {
-  if (!L) return;
+  if (!L || isCheck()) return;
   if (isTicket()) {
-    const st = L.steps[ticketNext()]; if (!st) return;
-    L.hintLevel++; L.help = true;
+    const ni = ticketNext(), st = L.steps[ni]; if (!st) return;
+    L.hintLevel++; L.help = true; if (L.revealed && !L.revealed.includes(ni)) L.revealed.push(ni);
     setResult(L.lesson.id, { hints: (lessonResult(L.lesson.id).hints || 0) + 1 });
     L.feedback = `💡 ${L.hintLevel === 1 ? 'Next: <strong>' + st.text + '</strong>' : (st.hint || st.text)}`;
     renderRail(); return;
@@ -315,15 +318,18 @@ const LBOSS_EDIT_ACTIONS = ['openNewPluForm','saveNewPluRecord','postPluChange',
 function guardLbossActions() { LBOSS_EDIT_ACTIONS.forEach(name => {
   const orig = window[name]; if (typeof orig !== 'function') return;
   window[name] = function() {
-    if (L && L.lesson.lbossReadOnly && currentView === 'lboss') {
-      posAlert('Trainer: look, don\'t change', 'In this lesson L-BOSS is read-only. Changing items and settings is covered in <strong>Module 3</strong>.');
+    const free = !L && typeof lbossReadOnlyNow === 'function' && lbossReadOnlyNow();
+    if (((L && L.lesson.lbossReadOnly) || free) && currentView === 'lboss') {
+      posAlert('Trainer: look, don\'t change', free
+        ? 'In the Guided register L-BOSS is read-only until you reach <strong>Module 3</strong>. <div style="margin-top:12px;"><button class="lv-btn lv-btn-primary lv-btn-sm" onclick="closeModal(); setRegisterMode(\'full\')">Switch to Full</button></div>'
+        : 'In this lesson L-BOSS is read-only. Changing items and settings is covered in <strong>Module 3</strong>.');
       emit('readonly_blocked', { action: name }); return;
     }
     emit('lboss_action', { action: name });
     return orig.apply(this, arguments);
   };
 }); }
-function setReadOnlyBanner(on) {
+function setReadOnlyBanner(on, mode) {
   let b = document.getElementById('lboss-readonly-banner');
   if (!b) {
     const view = document.getElementById('view-lboss'); if (!view) return;
@@ -331,6 +337,9 @@ function setReadOnlyBanner(on) {
     b.innerHTML = '<span class="trainer-tag">Trainer</span><span>Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.</span>';
     view.insertBefore(b, view.children[1] || null);
   }
+  b.lastElementChild.innerHTML = mode === 'free'
+    ? 'Look, don\'t change: in the Guided register L-BOSS is read-only until Module 3. Switch the register to <strong>Full</strong> in the Trainer bar to change things now.'
+    : 'Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.';
   b.classList.toggle('hidden', !on);
 }
 
@@ -347,20 +356,36 @@ function renderRail() {
   const fb = L.feedback ? `<div class="rail-feedback" role="status" aria-live="polite">${L.feedback}</div>` : `<div class="rail-feedback empty" role="status" aria-live="polite"></div>`;
 
   const t = lesson.ticket;
-  const ticketCard = t ? `<div class="ticket-card"><div class="ticket-head"><span class="ticket-no">Ticket ${escHtml(lesson.id)}</span><span class="badge">${escHtml(t.priority || 'Normal')}</span></div>
+  const ticketCard = t ? `<div class="ticket-card"><div class="ticket-head"><span class="ticket-no">${lesson.kind === 'check' ? 'Practical' : 'Ticket'} ${escHtml(lesson.id)}</span><span class="badge">${escHtml(t.priority || 'Normal')}</span></div>
       <div class="ticket-from">From: ${escHtml(t.from)}</div><div class="ticket-text">“${escHtml(t.text)}”</div></div>` : '';
-  if (L.phase === 'brief') {
+  const hiddenGoals = (lesson.fade || 0) >= 2;
+  if (L.phase === 'brief' && isCheck()) {
+    const r = lessonResult(lesson.id), n = CHECK_QUESTIONS, need = Math.ceil(n * CHECK_PASS);
+    const sc = typeof r.examScore === 'number' ? `${Math.round(r.examScore * n)} of ${n}` : '';
+    body = `<div class="rail-phase solo">Module check</div>
+      <p class="rail-why">Two parts. Pass both to finish the module.</p>
+      <ol class="rail-steps">
+        <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
+        <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store bar off${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
+      </ol>
+      ${r.examPassed ? `${ticketCard}` : ''}
+      <div class="rail-actions">${r.examPassed
+        ? `<button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Start the practical</button><button class="lv-btn lv-btn-sm" onclick="startCheckQuiz()">Retake the quiz</button>`
+        : `<button class="lv-btn lv-btn-primary" id="check-quiz" onclick="startCheckQuiz()">${sc ? 'Try the quiz again' : 'Start the quiz'}</button>`}</div>
+      ${sc && !r.examPassed ? `<p class="rail-why" style="font-size:12px;">Each try draws different questions. Review the module's lessons first if you like.</p>` : ''}`;
+  } else if (L.phase === 'brief') {
     body = `<div class="rail-phase solo">New ticket</div>${ticketCard}
       <p class="rail-why">${escHtml(lesson.why)}</p>
-      <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${s.text}</span></li>`).join('')}</ul>
-      <p class="rail-why" style="font-size:12px;">No highlights: find your own way, in any order. Hints are there if you need them.</p>
+      <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${hiddenGoals ? '<em>Hidden goal</em>' : s.text}</span></li>`).join('')}</ul>
+      <p class="rail-why" style="font-size:12px;">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store bar is off too: use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
       <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Take the ticket</button></div>`;
   } else if (L.phase === 'solo' && t) {
-    body = `<div class="rail-phase solo">Working the ticket</div>${ticketCard}
+    body = `<div class="rail-phase solo">${isCheck() ? 'Module check · practical' : 'Working the ticket'}</div>${ticketCard}
       ${screens}<div class="rail-label">${L.done.length} of ${L.steps.length} done</div>
-      <ul class="rail-steps ticket">${L.steps.map((s, i) => { const d = L.done.includes(i); return `<li class="${d ? 'done' : ''}"><span class="rail-tick" aria-label="${d ? 'done' : 'not done'}">${d ? '✓' : '☐'}</span><span>${s.text}${!d && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`; }).join('')}</ul>
+      <ul class="rail-steps ticket">${L.steps.map((s, i) => { const d = L.done.includes(i); const hid = hiddenGoals && !d && !(L.revealed || []).includes(i); return `<li class="${d ? 'done' : ''}"><span class="rail-tick" aria-label="${d ? 'done' : 'not done'}">${d ? '✓' : '☐'}</span><span>${hid ? '<em>Hidden goal</em>' : s.text}${!d && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`; }).join('')}</ul>
       ${fb}
-      <div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="lessonHint()">Hint</button><button class="lv-btn lv-btn-sm" onclick="restartLessonPhase()" title="Start the ticket again from the same broken store">Restart</button></div>`;
+      ${isCheck() ? '<p class="rail-why" style="font-size:12px;">No hints in a check. Stuck? Restart, or leave and review the lessons.</p>' : ''}
+      <div class="rail-actions">${isCheck() ? '' : '<button class="lv-btn lv-btn-sm" onclick="lessonHint()">Hint</button>'}<button class="lv-btn lv-btn-sm" onclick="restartLessonPhase()" title="Start again from the same store">Restart</button></div>`;
   } else if (L.phase === 'guided' || L.phase === 'solo') {
     const guided = L.phase === 'guided';
     const list = guided
@@ -397,7 +422,7 @@ function renderRail() {
   } else if (L.phase === 'debrief') {
     const r = lessonResult(lesson.id), nx = nextLesson();
     const d = lesson.debrief || {};
-    body = `<div class="rail-phase done">${t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
+    body = `<div class="rail-phase done">${isCheck() ? '★ Module check passed' : t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
       <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
       ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
       ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
@@ -437,10 +462,11 @@ function renderCourseMap() {
     return `<div class="module-card">
       <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
       <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
+      ${typeof warmupButton === 'function' ? warmupButton(m) : ''}
       <ul class="lesson-list">${m.lessons.map(l => {
         const mk = lessonMark(l.id), resume = cur && cur.id === l.id;
         return `<li><span class="lesson-pill ${mk.cls}" title="${mk.label}" aria-label="${mk.label}">${mk.sym}</span>
-          <span class="lesson-name">${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
+          <span class="lesson-name">${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : l.kind === 'check' ? '<span class="badge badge-blue">check</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
           <span class="lesson-min">${l.minutes} min</span>
           <button class="lv-btn lv-btn-sm ${resume ? 'lv-btn-primary' : ''}" onclick="startLesson('${l.id}'${resume ? `, '${cur.phase}'` : ''})">${resume ? 'Continue' : lessonDone(l.id) ? 'Review' : 'Start'}</button></li>`;
       }).join('')}</ul></div>`;

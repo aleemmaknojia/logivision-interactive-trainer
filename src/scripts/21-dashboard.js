@@ -18,6 +18,7 @@ function searchIndex() {
   // Trainers: a lesson opens its answer key in Preview course; challenges belong to the student course.
   ALL_LESSONS.forEach(l => out.push({ kind: 'Lesson', label: `${l.id} ${l.title}`, sub: `Module ${l.module.num}: ${l.module.title}`, go: () => staff ? previewLesson(l.id) : startLesson(l.id) }));
   if (!staff) MISSIONS.forEach(m => out.push({ kind: 'Challenge', label: m.title.replace(/^\d+\.\s*/, ''), sub: 'Practice challenge', go: () => jumpToMissionTarget(m.go[0], m.go[1]) }));
+  if (typeof GLOSSARY !== 'undefined') GLOSSARY.forEach(g => out.push({ kind: 'Word', label: g.term, sub: g.def.split('. ')[0], extra: g.aka.join(' '), go: () => openGlossaryTerm(g.term) }));
   Object.keys(VIEW_META).forEach(v => {
     if (allowedView(v) !== v || (staff && PREVIEW_VIEWS.includes(v)) || (staff && v === 'results')) return;
     out.push({ kind: 'Page', label: v === 'home' ? 'Home' : VIEW_META[v][0], sub: VIEW_META[v][1], go: () => switchView(v) });
@@ -29,7 +30,7 @@ function renderSearch(q) {
   q = q.trim().toLowerCase();
   if (!q) { box.classList.add('hidden'); input.setAttribute('aria-expanded', 'false'); searchUi.items = []; return; }
   const words = q.split(/\s+/);
-  searchUi.items = searchIndex().filter(it => { const t = (it.label + ' ' + it.sub).toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 8);
+  searchUi.items = searchIndex().filter(it => { const t = (it.label + ' ' + it.sub + ' ' + (it.extra || '')).toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 8);
   searchUi.idx = searchUi.items.length ? 0 : -1;
   box.innerHTML = searchUi.items.length ? searchUi.items.map((it, i) => `<button type="button" class="search-item${i === searchUi.idx ? ' active' : ''}" role="option" aria-selected="${i === searchUi.idx}" data-i="${i}">
       <span class="search-kind">${it.kind}</span><span class="search-label">${escHtml(it.label)}</span><span class="search-sub">${escHtml(it.sub)}</span></button>`).join('')
@@ -102,7 +103,15 @@ function heroSlides() {
   const nm = MISSIONS.find(m => !state.missionsDone[m.id]);
   const challenge = nm ? { kicker: 'Practice challenge', title: nm.title.replace(/^\d+\.\s*/, ''), text: nm.desc, actions: `<button class="hero-btn" onclick="jumpToMissionTarget('${nm.go[0]}', ${nm.go[1] ? `'${nm.go[1]}'` : 'null'})">Try it</button><button class="hero-link" onclick="switchView('learn')">All challenges</button>` }
     : { kicker: 'Practice challenges', title: 'All challenges done', text: 'Every practice challenge is complete. Try them again any time from the Course page.', actions: `<button class="hero-btn" onclick="switchView('learn')">Open the course</button>` };
-  return [d, flow, challenge];
+  const out = [d];
+  if (typeof dailyAvailable === 'function' && dailyAvailable()) {
+    const ds = dailyState(), done = dailyDoneToday();
+    out.push({ kicker: 'Daily 5', title: done ? 'Done for today ✓' : 'Five minutes to keep it fresh',
+      text: done ? `Today: ${escHtml(ds.lastScore || '')} right${ds.streak > 1 ? ` · ${ds.streak} days in a row` : ''}. Come back tomorrow: what you miss comes back.` : 'Two quiz questions, one "what would you check first?", one glossary card and one register task, from what you have already learnt.',
+      actions: `<button class="hero-btn" onclick="startDaily5()">${done ? 'Do another' : 'Start Daily 5'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` });
+  }
+  out.push(flow, challenge);
+  return out;
 }
 function renderHomeHero(data) {
   if (data) heroData = data;
@@ -114,7 +123,7 @@ function renderHomeHero(data) {
       <h2 class="hero-title">${s.title}</h2>
       <p class="hero-text">${s.text}</p>
       <div class="hero-actions">${s.actions}</div>
-      <div class="hero-dots" role="group" aria-label="Cards">${slides.map((x, i) => `<button type="button" class="hero-dot${i === heroIdx ? ' active' : ''}" aria-label="${['Next lesson', 'How the store fits together', 'Practice challenge'][i]}" aria-pressed="${i === heroIdx}" onclick="setHero(${i})"></button>`).join('')}</div>
+      <div class="hero-dots" role="group" aria-label="Cards">${slides.map((x, i) => `<button type="button" class="hero-dot${i === heroIdx ? ' active' : ''}" aria-label="${escHtml(String(x.kicker || 'Next lesson').replace(/<[^>]+>/g, ''))}" aria-pressed="${i === heroIdx}" onclick="setHero(${i})"></button>`).join('')}</div>
     </div>`;
 }
 window.setHero = function(i) { heroIdx = i; renderHomeHero(); const d = document.querySelectorAll('.hero-dot')[i]; if (d) d.focus(); };

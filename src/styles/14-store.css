@@ -29,3 +29,15 @@
 .lpos-notrunning { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.92); border-radius: inherit; }
 .lpos-notrunning.hidden { display: none; }
 .lpos-notrunning-box { max-width: 440px; text-align: center; color: #e2e8f0; font-size: 13.5px; line-height: 1.45; padding: 16px; }
+
+/* Module 5a, last tickets: no Trainer store bar, as on a real site (View Log only) */
+body.aids-hidden .store-bar { display: none; }
+
+/* Soft unlock levels (plan §4.3): screens a later module covers are dimmed in the Guided register */
+.soft-locked { opacity: .45; }
+.tools-soft-locked #tool-workspace { opacity: .55; }
+.sb-mode { display: inline-flex; }
+.sb-mode .sb-chip:first-child { border-radius: 999px 0 0 999px; }
+.sb-mode .sb-chip:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
+.sb-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.sb-chip:disabled { opacity: .55; cursor: not-allowed; }

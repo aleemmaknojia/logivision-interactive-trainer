@@ -144,6 +144,7 @@ function renderStoreBar() {
     <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
     ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send-to-register icon / Pending Deploy, and Events/Tasks → Deploy all changes.', "openStorePending()")}
     <span class="sb-spacer"></span>
+    ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
     <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
     <button class="sb-chip" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
 }

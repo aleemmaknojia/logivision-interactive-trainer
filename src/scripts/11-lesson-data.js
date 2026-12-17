@@ -477,7 +477,95 @@ const COURSE = [
       }
     ]
   },
-  { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },
+  {
+    id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Five new tickets that mix what you met in T1–T6. The help fades: goals are hidden from the second ticket on, and the last one has no Trainer store bar.', missions: ['m7'],
+    lessons: [
+      {
+        id: '5a.1', title: 'The drawer count does not match', minutes: 8, kind: 'ticket', fade: 1, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'At close our cashier counted $350.40 in the drawer, but L-BOSS says it should hold $212.40. Is $138 missing?' },
+        why: 'Before anyone is blamed for a shortage, check that L-BOSS is comparing against today\'s real figures.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; state.drawerTotals = { Cash: 350.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = { at: '09:15:02', date: new Date().toISOString().slice(0, 10), totals: { Cash: 212.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 } }; state.declarations = []; currentEntryTab = 'decl'; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get a true drawer declaration for today.', steps: [
+          { text: 'Find out why L-BOSS has old figures (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: is Lane 001 reachable? The Entry screen also says when the drawer totals were collected.' },
+          { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
+          { text: 'Collect today\'s drawer totals', on: e => e.type === 'drawer_collected', hint: 'File: View Polling Status → <strong>Communicate Now</strong>.' },
+          { text: 'Post the declaration: $350.40 cash, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 350.40) < 0.005 && Math.abs(e.overShort) < 0.005, hint: 'Entry → Pick-up / Media Declaration → Cash counted 350.40 → Post Declaration.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'Lane 1 was offline, so L-BOSS still had the drawer totals from 9:15 this morning.', ok: true, why: 'Right. L-BOSS only knows what polling has collected. Once the link was back, the figures matched the count.' },
+          { t: 'The cashier took $138.', ok: false, why: 'The count matched the lane exactly. Never conclude theft before checking the figures are current.' },
+          { t: 'The float was entered twice.', ok: false, why: 'The float is the same $200 in both figures. The difference was the sales since 9:15.' } ] } ],
+        debrief: { did: ['Spotted stale drawer totals, restored the link, collected the latest figures and posted a balanced declaration.'], matters: 'A "shortage" against old figures is not a shortage.', mistake: 'Posting the declaration as short without checking when L-BOSS last heard from the lane.' }
+      },
+      {
+        id: '5a.2', title: 'Water still rings the old price', minutes: 6, kind: 'ticket', fade: 2, views: ['lpos', 'lboss'],
+        ticket: { from: 'Assistant manager, by phone', priority: 'Normal', text: 'We put the 24-pack water on at $4.49 this morning. The shelf tag is up, but the lane rings $4.99.' },
+        why: 'The goals are hidden this time. Start where the customer sees the problem, then follow the price back to the office.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['11'] }); const p = state.lbossDb.plus.find(x => x.plu === '11'); p.price = 4.49; state.pendingDeployItems = ['11']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Make the lane ring $4.49 for PLU 11.', steps: [
+          { text: 'Check the lane price (Price Check PLU 11)', on: e => e.type === 'price_check' && e.plu === '11', hint: 'On L-POS: type <kbd>11</kbd>, press <kbd>Price Check</kbd>.' },
+          { text: 'Check the office price (open PLU 11 in L-BOSS)', on: e => e.type === 'plu_opened' && e.plu === '11', hint: 'L-BOSS → Maintenance → PLU → 11.' },
+          { text: 'Send the change to the lane', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('11'), hint: 'The green <strong>Satellite</strong> button, or Tasks / Deploy → Deploy all changes.' },
+          { text: 'Prove it: Price Check shows $4.49', on: e => e.type === 'price_check' && e.plu === '11' && Math.abs((findPlu('11') || {}).price - 4.49) < 0.001 }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The new price was posted in L-BOSS but not sent to the lane.', ok: true, why: 'Right, the same cause as T3: post saves it in the office, send takes it to the lane.' },
+          { t: 'The lane was offline.', ok: false, why: 'The lane was reachable: the price arrived as soon as it was sent.' },
+          { t: 'The item needed a Price Modify on the lane.', ok: false, why: 'Price Modify changes one sale. The item price lives in L-BOSS.' } ] } ],
+        debrief: { did: ['Compared lane and office, sent the waiting change and proved it.'], matters: 'Lane and office disagree → look for posted-but-not-sent first.', mistake: 'Adding the item again in L-BOSS: it was there, waiting.' }
+      },
+      {
+        id: '5a.3', title: 'After the power cut', minutes: 9, kind: 'ticket', fade: 2, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store owner, by phone', priority: 'High', text: 'We had a power cut. Lane 1 is back on, but the biscuits still ring $2.19; we changed them to $1.99 an hour ago.' },
+        why: 'Two things went wrong at once. Fix both, in any order.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+        solo: { goal: 'Get the $1.99 price for PLU 3 onto Lane 1.', steps: [
+          { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and Lane 001 not reachable.' },
+          { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'The switch did not come back after the power cut. Here: ⚙ Trainer → Network → Restore.' },
+          { text: 'Start L-POS on the lane', done: () => state.lane.posRunning, hint: 'The lane PC restarted, but nobody started the L-POS program. Look at the L-POS screen.' },
+          { text: 'Prove it: Price Check PLU 3 shows $1.99', on: e => e.type === 'price_check' && e.plu === '3' && Math.abs((findPlu('3') || {}).price - 1.99) < 0.001, hint: 'If it still shows $2.19, the change is still on its way: <strong>Communicate Now</strong> in L-BOSS Polling delivers the Local Outbox.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The network was down, so the change waited in the L-BOSS Local Outbox, and L-POS was not started after the restart.', ok: true, why: 'Right: T5 and T6 together. The change needed the link to leave the office, and the running L-POS to be read.' },
+          { t: 'Only the network was down.', ok: false, why: 'With the link back, the change reached the register Inbox, but a closed L-POS does not read it.' },
+          { t: 'The price was never posted.', ok: false, why: 'It was posted and sent; it was waiting on the way.' } ] } ],
+        debrief: { did: ['Restored the link, started L-POS and checked the price.'], matters: 'After a power cut check both: the network gear and the programs on each PC.', mistake: 'Fixing the first problem and closing the ticket without proving the price on the lane.' }
+      },
+      {
+        id: '5a.4', title: 'The reports stopped moving', minutes: 6, kind: 'ticket', fade: 2, views: ['lboss', 'tools', 'lpos'],
+        ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Since lunch the sales report hasn\'t changed, but the lane keeps ringing. The network looks fine.' },
+        why: 'Find the cause, then decide whether it is yours to fix.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Find why sales stopped reaching the reports, and act.', steps: [
+          { text: 'Read the urgent message (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> tab.' },
+          { text: 'Check the licence (KeyRdr)', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong>.' },
+          { text: 'Escalate to your supervisor', confirm: 'Escalate to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for your supervisor.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The install is running as a demo and passed its $100 sales limit.', ok: true, why: 'Right, as in T2. Sales stop reaching the reports until the licence is sorted out.' },
+          { t: 'Sales were stuck in the register Outbox because of the network.', ok: false, why: 'The lane was reachable. The urgent message named the demo limit.' },
+          { t: 'Run Report_Blank.sql to clear it.', ok: false, why: 'That reset is for demo and training installs only (Module 7). On a store, escalate.' } ] } ],
+        debrief: { did: ['Read the urgent message, checked the licence and escalated.'], matters: 'Same symptom as an offline lane ("reports not moving"), different cause: read View Log before guessing.', mistake: 'Restarting things at random before reading the urgent message.' }
+      },
+      {
+        id: '5a.5', title: 'New cashier, no sign-on', minutes: 8, kind: 'ticket', fade: 3, views: ['lpos', 'lboss'],
+        ticket: { from: 'Store manager, by phone', priority: 'High', text: 'We added Riley (cashier 9) this morning and sent it to the lane. Riley still gets "Unknown Operator" and starts in 10 minutes.' },
+        why: 'No Trainer store bar this time: only what a technician has on site.',
+        setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToLane(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
+          { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
+          { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'Here: ⚙ Trainer → Network → Restore.' },
+          { text: 'Get cashier 9 to the lane', done: () => state.posDb.ops.some(o => o.id === '9'), hint: 'Polling delivers the Local Outbox; <strong>Communicate Now</strong> does it at once.' },
+          { text: 'Sign cashier 9 on', on: e => e.type === 'signin' && e.id === '9', hint: 'On L-POS: <kbd>9</kbd>, then <kbd>Cshr ID #</kbd>.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'Cashier 9 was sent while Lane 1 was unreachable, so it waited in the L-BOSS Local Outbox.', ok: true, why: 'Right: the T4 symptom with the T5 cause. Sent is not the same as arrived.' },
+          { t: 'Cashier 9 was never sent.', ok: false, why: 'It was sent; View Log showed it waiting in the Local Outbox.' },
+          { t: 'Riley needs a higher security level.', ok: false, why: '"Unknown Operator" means the lane has no record of the cashier at all.' } ] } ],
+        debrief: { did: ['Found the cashier in the Local Outbox using View Log only, restored the link and signed on.'], matters: 'On site there is no store bar: View Log → Status tells you where things are waiting.', mistake: 'Adding the cashier a second time instead of finding the first one.', real: 'This is the Module 5a goal: diagnose with View Log, the way you will on a real call.' }
+      }
+    ]
+  },
   { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },
   { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
   { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }

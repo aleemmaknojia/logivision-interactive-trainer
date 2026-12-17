@@ -9,6 +9,7 @@ const VIEW_META = {
   staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
   guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
   learn: ['Course', 'Modules, lessons and practice challenges'],
+  progress: ['Your progress', 'Module checks, your report for the supervisor, and notes from the job'],
   tclass: ['Class', 'Who needs a look right now'],
   tlessons: ['Lessons', 'Where the class struggles: plan what to re-teach'],
   taccounts: ['Accounts', 'Add students and trainers, login slips, passwords'],
@@ -31,6 +32,7 @@ function allowedView(v) {
     return v === 'admin' ? 'tclass' : v;
   }
   if (role === 'student' && (STAFF_VIEWS.includes(v) || v === 'catalog')) return 'home';
+  if ((role === 'trainer') && v === 'progress') return 'tclass';
   return v;
 }
 function isPreviewing() { return signedRole() === 'trainer' && PREVIEW_VIEWS.includes(currentView); }
@@ -57,6 +59,7 @@ function switchView(v) {
   if (v === 'staging') renderStagingChecklist();
   if (v === 'guide') renderGuide();
   if (v === 'learn') { evaluateMissions(); renderCourseMap(); }
+  if (v === 'progress' && typeof renderProgressPage === 'function') renderProgressPage();
   if (typeof renderTrainerView === 'function') renderTrainerView(v);
   if (typeof emit === 'function') emit('view', { name: v });
   if (typeof renderStoreBar === 'function') renderStoreBar();

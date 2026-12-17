@@ -966,6 +966,23 @@
     .guide-section ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); }
     .guide-section strong { color: var(--text); }
 
+    /* Reference tabs: glossary, how-to cards, manual (P3.7) */
+    .ref-tabs { display: flex; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--border); }
+    .ref-tabs button { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-2); padding: 6px 12px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    .ref-tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+    .ref-gloss { margin: 0; display: grid; gap: 10px; }
+    .ref-item dt { font-weight: 700; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .ref-item dd { margin: 2px 0 0; line-height: 1.5; color: var(--text-2); }
+    .ref-aka { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ref-mod { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: auto; }
+    .ref-tag { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--border-strong); color: var(--text-2); }
+    .ref-tag.tag-demo { border-color: var(--warn); color: var(--warn); }
+    .ref-tag.tag-us, .ref-tag.tag-paradox, .ref-tag.tag-legacy { border-style: dashed; }
+    .ref-howto { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .ref-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); }
+    .ref-card-head { display: flex; gap: 8px; align-items: baseline; }
+    .ref-card ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.5; color: var(--text-2); font-size: 13px; }
+
     /* ================== SLIDE-OVER MISSIONS DRAWER & MODALS ================== */
     .drawer-backdrop {
       position: fixed;
@@ -1124,6 +1141,23 @@
       .pos-btn { min-height: 29px; padding: 3px 3px; font-size: 11px; line-height: 1.1; }
     }
 
+    /* Staging Lab wizard (P3.8) */
+    .stg-stepper { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 14px; flex-wrap: wrap; counter-reset: stg; }
+    .stg-stepper li { counter-increment: stg; flex: 1; min-width: 110px; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 6px 8px 6px 4px; border-top: 3px solid var(--border); }
+    .stg-stepper li::before { content: counter(stg) " · "; }
+    .stg-stepper li.current { color: var(--text); border-top-color: var(--accent); }
+    .stg-stepper li.done { color: var(--ok); border-top-color: var(--ok); }
+    .stg-stepper li.done::before { content: "✓ "; }
+    .stg-wizard { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; max-width: 640px; }
+    .stg-step { display: flex; flex-direction: column; gap: 10px; }
+    .stg-step-title { font-weight: 700; font-size: 14px; }
+    .stg-why { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+    .stg-step-msg:empty { display: none; }
+    .stg-step-msg { font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+    .stg-bad { color: var(--err); font-weight: 700; }
+    .stg-nav { display: flex; justify-content: space-between; margin-top: 14px; }
+    #stg-lab-result { margin-top: 4px !important; }
+
     /* ================== PHASE 1: LESSON PLAYER, FOCUS MODE, COURSE MAP ================== */
     /* While a lesson runs, the rail takes the sidebar's place (plan §3.1). */
     .lesson-rail { display: none; }
@@ -1237,6 +1271,17 @@
     .ticket-text { font-size: 13.5px; margin-top: 4px; font-style: italic; }
     .rail-steps.ticket li .rail-tick { font-weight: 700; }
 
+    /* Question player: module-check quizzes, warm-ups, Daily 5 (P3.4, P3.5) */
+    .qs { display: flex; flex-direction: column; gap: 10px; min-width: min(520px, 80vw); }
+    .qs-head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .qs-src { text-align: right; }
+    .qs-score { font-size: 26px; font-weight: 800; }
+    .qs-score.ok { color: var(--ok, #16a34a); }
+    .qs-score.bad { color: var(--warn); }
+    .qs-why { margin: 0; line-height: 1.5; }
+    .quiz-opt:disabled { cursor: default; }
+    .warmup-btn { margin: 6px 0 2px; }
+
     /* ================== PHASE 2: STORE BAR, TIMELINE, L-POS NOT RUNNING ================== */
     /* Store bar: one compact line so the register still fits at 1280×720 (plan §5.3). Dashed = trainer aid. */
     .store-bar {
@@ -1268,6 +1313,18 @@
     .lpos-notrunning { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.92); border-radius: inherit; }
     .lpos-notrunning.hidden { display: none; }
     .lpos-notrunning-box { max-width: 440px; text-align: center; color: #e2e8f0; font-size: 13.5px; line-height: 1.45; padding: 16px; }
+
+    /* Module 5a, last tickets: no Trainer store bar, as on a real site (View Log only) */
+    body.aids-hidden .store-bar { display: none; }
+
+    /* Soft unlock levels (plan §4.3): screens a later module covers are dimmed in the Guided register */
+    .soft-locked { opacity: .45; }
+    .tools-soft-locked #tool-workspace { opacity: .55; }
+    .sb-mode { display: inline-flex; }
+    .sb-mode .sb-chip:first-child { border-radius: 999px 0 0 999px; }
+    .sb-mode .sb-chip:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
+    .sb-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+    .sb-chip:disabled { opacity: .55; cursor: not-allowed; }
 
     /* ================== STORE CATALOG WIZARD (TRAINER AID) ================== */
     .wz-card-frame { border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; max-width: 1040px; max-height: calc(100vh - 130px); }
@@ -1638,6 +1695,24 @@
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06); --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
     }
 
+    /* Progress page (P3.6) */
+    #progress-page { display: flex; flex-direction: column; gap: 12px; }
+    .pg-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .pg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .pg-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .pg-num { font-size: 22px; font-weight: 800; color: var(--text); }
+    .pg-label { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+    .pg-sub { font-size: 11.5px; color: var(--muted); }
+    .pg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .pg-table th, .pg-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    .pg-table th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    .pg-muted { color: var(--muted); }
+    .pg-mods { display: grid; gap: 8px; }
+    .pg-mod summary { cursor: pointer; }
+    .pg-seen { display: grid; grid-template-columns: 150px 1fr 2fr auto; gap: 6px; align-items: center; }
+    @media (max-width: 760px) { .pg-seen { grid-template-columns: 1fr; } }
+
     /* ================== TRAINER AND ADMIN VIEWS (scripts/22-trainer.js) ==================
        Trainers see the class (monitoring) and a preview of the course; the admin sees trainer accounts.
        Built on the dashboard tokens (16-dashboard.css). Nothing here targets the L-POS, L-BOSS or PosSetup content. */
@@ -1836,6 +1911,12 @@
             <span>Course</span>
           </span>
           <span class="nav-badge" id="nav-mission-badge">0/12</span>
+        </button>
+        <button class="nav-item" data-view="progress">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Progress</span>
+          </span>
         </button>
       </div>
 
@@ -2134,44 +2215,60 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Store Staging Verification Lab</h2>
-                  <p class="card-desc">Enter the exact standard values from the <strong>General Staging Procedure</strong> to verify BackOffice and Lane 1.</p>
+                  <h2 class="card-title">Staging Lab</h2>
+                  <p class="card-desc">Set up a store's back-office PC and a lane before they go to site, one step at a time, using the standard values from the <strong>General Staging Procedure</strong>.</p>
                 </div>
-                <button class="lv-btn lv-btn-primary" onclick="verifyStagingLab()">Run Ping &amp; Share Test</button>
               </div>
-              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
-                <div style="background:var(--surface-2); border:1px solid var(--border); padding:14px; border-radius:10px; display:flex; flex-direction:column; gap:10px;">
-                  <div style="font-weight:700; font-size:13px;">BackOffice PC (BOH)</div>
-                  <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label>
-                  <label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label>
-                  <label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="training value: Training123"/><span style="font-size:11px; color:var(--muted); font-weight:400;">Training value only. The real staging password comes from your supervisor.</span></label>
+              <ol class="stg-stepper" id="stg-stepper" aria-label="Staging steps">
+                <li data-go="1">BackOffice PC</li><li data-go="2">Data share</li><li data-go="3">Lane</li><li data-go="4">Kit &amp; remote</li><li data-go="5">Test</li>
+              </ol>
+              <div class="stg-wizard">
+                <div class="stg-step" data-step="1">
+                  <div class="stg-step-title">1. The BackOffice PC (BOH)</div>
+                  <p class="stg-why">L-BOSS and the store data live on this PC. The lanes find it by name, so the name and the offline user must be exactly the standard ones.</p>
+                  <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label><label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label><label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="training value: Training123"/><span style="font-size:11px; color:var(--muted); font-weight:400;">Training value only. The real staging password comes from your supervisor.</span></label><label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-fw"/> Firewall Off, Guest Off, UAC Never, Sleep Never</label>
+                  <div class="stg-step-msg" id="stg-msg-1" role="status" aria-live="polite"></div>
+                </div>
+                <div class="stg-step hidden" data-step="2">
+                  <div class="stg-step-title">2. Share the data folder</div>
+                  <p class="stg-why">The lanes read and write the L-BOSS data folder over the network. If the share is read-only, deploys and polling fail.</p>
                   <label class="field-label">Data Folder Share Permission
                     <select id="stg-share" class="lv-select"><option value="">-- Select permission --</option><option value="readonly">Read Only</option><option value="everyone">Everyone Full Permissions</option></select>
                   </label>
-                  <label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-fw"/> Firewall Off, Guest Off, UAC Never, Sleep Never</label>
+                  <div class="stg-step-msg" id="stg-msg-2" role="status" aria-live="polite"></div>
                 </div>
-
-                <div style="background:var(--surface-2); border:1px solid var(--border); padding:14px; border-radius:10px; display:flex; flex-direction:column; gap:10px;">
-                  <div style="font-weight:700; font-size:13px;">POS Terminal &amp; Hardware</div>
+                <div class="stg-step hidden" data-step="3">
+                  <div class="stg-step-title">3. The lane (terminal)</div>
+                  <p class="stg-why">Each lane gets a standard name and must be in the same workgroup as the BackOffice PC, or it cannot find it.</p>
                   <label class="field-label">Terminal Platform
                     <select id="stg-type" class="lv-select"><option value="logi">Logi Terminal (Posiflex)</option><option value="aloha">NCR / Veloce / Aloha</option></select>
-                  </label>
-                  <label class="field-label">Terminal 1 Computer Name<input id="stg-term-name" class="lv-input" placeholder="LANE1 or TERM1"/></label>
-                  <label class="field-label">Workgroup Name<input id="stg-wg" class="lv-input" placeholder="Default or IBERTECH"/></label>
+                  </label><label class="field-label">Terminal 1 Computer Name<input id="stg-term-name" class="lv-input" placeholder="LANE1 or TERM1"/></label><label class="field-label">Workgroup Name<input id="stg-wg" class="lv-input" placeholder="Default or IBERTECH"/></label>
+                  <div class="stg-step-msg" id="stg-msg-3" role="status" aria-live="polite"></div>
+                </div>
+                <div class="stg-step hidden" data-step="4">
+                  <div class="stg-step-title">4. Cables, UPS and remote support</div>
+                  <p class="stg-why">The wrong cable means a dead receipt printer on install day. TeamViewer lets support reach the store later.</p>
                   <label class="field-label">Serial Cables &amp; UPS Sizing
                     <select id="stg-hw" class="lv-select"><option value="">-- Select hardware kit --</option><option value="ok">RJ45-to-DB9 Rcpt / RJ45-to-DB25 Kitch / 650VA BOH / 350VA Term</option><option value="wrong">RJ45-to-DB25 Rcpt &amp; 350VA BOH</option></select>
-                  </label>
-                  <label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-tv"/> TeamViewer + POS Installer Folder in My Docs</label>
+                  </label><label style="display:flex; gap:8px; align-items:center; font-size:12.5px; cursor:pointer;"><input type="checkbox" id="stg-tv"/> TeamViewer + POS Installer Folder in My Docs</label>
+                  <div class="stg-step-msg" id="stg-msg-4" role="status" aria-live="polite"></div>
                 </div>
+                <div class="stg-step hidden" data-step="5">
+                  <div class="stg-step-title">5. Test: ping and share</div>
+                  <p class="stg-why">The last check before packing: can the lane reach the BackOffice PC, and read and write its share?</p>
+                  <button class="lv-btn lv-btn-primary" id="stg-run" onclick="verifyStagingLab()">Run Ping &amp; Share Test</button>
+                  <div id="stg-lab-result" style="margin-top:14px; padding:12px 14px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); font-family:Consolas,monospace; font-size:12.5px;">Ready. Fill in both cards above and click <strong>Run Ping &amp; Share Test</strong>.</div>
+                  <div class="stg-step-msg" id="stg-msg-5" role="status" aria-live="polite"></div>
+                </div>
+                <div class="stg-nav"><button class="lv-btn" id="stg-back" onclick="stagingStep(-1)">← Back</button><button class="lv-btn lv-btn-primary" id="stg-next" onclick="stagingStep(1)">Next →</button></div>
               </div>
-              <div id="stg-lab-result" style="margin-top:14px; padding:12px 14px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); font-family:Consolas,monospace; font-size:12.5px;">Ready. Fill in both cards above and click <strong>Run Ping &amp; Share Test</strong>.</div>
             </div>
 
             <div class="card">
               <div class="card-header">
                 <div style="flex:1; min-width:220px;">
                   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                    <h3 class="card-title">Complete Staging Checklist</h3>
+                    <h3 class="card-title">Staging extended: the full checklist (optional)</h3>
                     <span class="badge badge-blue" id="chk-progress">0/0</span>
                   </div>
                   <div class="progress-track"><div class="progress-fill" id="chk-progress-bar" style="width:0%;"></div></div>
@@ -2187,18 +2284,22 @@
             <div class="card">
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
                 <div>
-                  <h2 class="card-title" style="font-size:16px;">Complete LogiVision &amp; Staging Reference</h2>
-                  <p class="card-desc">Search across all 3 source manuals with instant highlighting.</p>
+                  <h2 class="card-title" style="font-size:16px;">Guide &amp; Reference</h2>
+                  <p class="card-desc">Glossary, how-to cards and the manual notes. Search with the words you would use: "void" finds Error Correc.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
                   <input id="guide-search" class="lv-input" placeholder="Search keyword (e.g. A06489057600, Archive bit, @EXEC, Deploy)..." style="width:100%;" oninput="filterGuide()"/>
                   <button class="lv-btn lv-btn-sm" onclick="document.getElementById('guide-search').value=''; filterGuide();">Clear</button>
                 </div>
               </div>
+              <div id="ref-tabs" class="ref-tabs" role="tablist" aria-label="Reference">
+                <button role="tab" data-ref="glossary" onclick="setRefTab('glossary')">Glossary</button><button role="tab" data-ref="howto" onclick="setRefTab('howto')">How-to cards</button><button role="tab" data-ref="manual" onclick="setRefTab('manual')">Manual</button>
+              </div>
               <div id="guide-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;"></div>
               <div id="guide-match-count" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
             </div>
-            <div class="guide-layout">
+            <div id="ref-panel" class="card"></div>
+            <div class="guide-layout hidden" id="guide-manual">
               <nav class="guide-toc" id="guide-toc"></nav>
               <div id="guide-sections"></div>
             </div>
@@ -2235,6 +2336,10 @@
           <!-- ===================== INSTRUCTOR: CLASS RESULTS (opened from the Course page or Settings) ===================== -->
           <section id="view-results" class="view-section hidden">
             <div id="class-results"></div>
+          </section>
+          <!-- VIEW: STUDENT PROGRESS (P3.6): results per module, module checks, report for the supervisor -->
+          <section id="view-progress" class="view-section hidden">
+            <div id="progress-page"></div>
           </section>
           <!-- ===================== TRAINER AND ADMIN PAGES (rendered by scripts/22-trainer.js) ===================== -->
           <section id="view-tclass" class="view-section hidden"><div id="t-class" class="tv"></div></section>
@@ -2523,6 +2628,7 @@
       staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
       guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
       learn: ['Course', 'Modules, lessons and practice challenges'],
+      progress: ['Your progress', 'Module checks, your report for the supervisor, and notes from the job'],
       tclass: ['Class', 'Who needs a look right now'],
       tlessons: ['Lessons', 'Where the class struggles: plan what to re-teach'],
       taccounts: ['Accounts', 'Add students and trainers, login slips, passwords'],
@@ -2545,6 +2651,7 @@
         return v === 'admin' ? 'tclass' : v;
       }
       if (role === 'student' && (STAFF_VIEWS.includes(v) || v === 'catalog')) return 'home';
+      if ((role === 'trainer') && v === 'progress') return 'tclass';
       return v;
     }
     function isPreviewing() { return signedRole() === 'trainer' && PREVIEW_VIEWS.includes(currentView); }
@@ -2571,6 +2678,7 @@
       if (v === 'staging') renderStagingChecklist();
       if (v === 'guide') renderGuide();
       if (v === 'learn') { evaluateMissions(); renderCourseMap(); }
+      if (v === 'progress' && typeof renderProgressPage === 'function') renderProgressPage();
       if (typeof renderTrainerView === 'function') renderTrainerView(v);
       if (typeof emit === 'function') emit('view', { name: v });
       if (typeof renderStoreBar === 'function') renderStoreBar();
@@ -3802,24 +3910,60 @@
       { title: 'Terminals (Logi Posiflex / NCR Veloce)', items: ['Test Windows boot, Windows Update, check all USB ports', 'Logi: POS / Training123, Name: LANE1, LANE2...', 'NCR/Veloce: Uninstall RAL, Aloha/hello -> POS/Training123, TERM1...', 'Workgroup matches BOH (Default or IBERTECH)', 'Run ping BackOffice & load starter/software'] },
       { title: 'Peripherals, TeamViewer, Docs & Packing', items: ['Receipt printer (+ logo), kitchen printer, display, scanners tested', 'TeamViewer on BOH & Terminals + added to TeamViewer Acct', 'Guides on Desktop/My Docs + POS Installer Folder + Cheat Sheet', 'Switch, Router, Patch cables, RJ45->DB9 (Rcpt) & RJ45->DB25 (Kitch)', 'UPS 350VA (Term) / 650VA (BOH), POS Stickers, Paper/Ribbon, Signed Proof'] }
     ];
-    window.verifyStagingLab = function() {
-      const bn = document.getElementById('stg-boh-name').value.trim(), bu = document.getElementById('stg-boh-user').value.trim(), bp = document.getElementById('stg-boh-pass').value.trim(), sh = document.getElementById('stg-share').value, fw = document.getElementById('stg-fw').checked, tp = document.getElementById('stg-type').value, tn = document.getElementById('stg-term-name').value.trim().toUpperCase(), wg = document.getElementById('stg-wg').value.trim().toUpperCase(), hw = document.getElementById('stg-hw').value, tv = document.getElementById('stg-tv').checked;
+    // The lab is a five-step wizard (plan P3.8). Each step checks its own fields before Next; step 5 runs the full test.
+    const stgVal = id => { const el = document.getElementById(id); return !el ? '' : el.type === 'checkbox' ? el.checked : el.value.trim(); };
+    function stagingStepErrors(n) {
       const errs = [];
-      if (bn.toLowerCase() !== 'backoffice') errs.push('BOH Computer Name must be "BackOffice".');
-      if (bu.toUpperCase() !== 'POS') errs.push('Offline Username must be "POS".');
-      if (bp !== 'Training123') errs.push('Password must be "Training123" (training value; the real staging password comes from your supervisor).');
-      if (sh !== 'everyone') errs.push('Share must be "Everyone Full Permissions".');
-      if (!fw) errs.push('Disable Firewall, Guest, UAC & Sleep.');
-      if (tp === 'logi' && !/^LANE\d+$/.test(tn)) errs.push('Logi terminals must be LANE1, LANE2...');
-      if (tp === 'aloha' && !/^TERM\d+$/.test(tn)) errs.push('NCR/Veloce terminals must be TERM1, TERM2...');
-      if (tp === 'aloha' && wg !== 'IBERTECH') errs.push('Aloha workgroup must be IBERTECH.');
-      if (hw !== 'ok') errs.push('Verify RJ45-to-DB9 & 650VA/350VA UPS.');
-      if (!tv) errs.push('Install TeamViewer & POS Installer Folder.');
+      if (n === 1) {
+        if (String(stgVal('stg-boh-name')).toLowerCase() !== 'backoffice') errs.push('BOH Computer Name must be "BackOffice".');
+        if (String(stgVal('stg-boh-user')).toUpperCase() !== 'POS') errs.push('Offline Username must be "POS".');
+        if (stgVal('stg-boh-pass') !== 'Training123') errs.push('Password must be "Training123" (training value; the real staging password comes from your supervisor).');
+        if (!stgVal('stg-fw')) errs.push('Disable Firewall, Guest, UAC & Sleep.');
+      } else if (n === 2) {
+        if (stgVal('stg-share') !== 'everyone') errs.push('Share must be "Everyone Full Permissions".');
+      } else if (n === 3) {
+        const tp = stgVal('stg-type'), tn = String(stgVal('stg-term-name')).toUpperCase(), wg = String(stgVal('stg-wg')).toUpperCase();
+        if (tp === 'logi' && !/^LANE\d+$/.test(tn)) errs.push('Logi terminals must be LANE1, LANE2...');
+        if (tp === 'aloha' && !/^TERM\d+$/.test(tn)) errs.push('NCR/Veloce terminals must be TERM1, TERM2...');
+        if (tp === 'aloha' && wg !== 'IBERTECH') errs.push('Aloha workgroup must be IBERTECH.');
+      } else if (n === 4) {
+        if (stgVal('stg-hw') !== 'ok') errs.push('Verify RJ45-to-DB9 & 650VA/350VA UPS.');
+        if (!stgVal('stg-tv')) errs.push('Install TeamViewer & POS Installer Folder.');
+      }
+      return errs;
+    }
+    let stagingAt = 1;
+    function renderStagingWizard() {
+      document.querySelectorAll('#view-staging .stg-step').forEach(el => el.classList.toggle('hidden', +el.dataset.step !== stagingAt));
+      document.querySelectorAll('#stg-stepper li').forEach(li => {
+        const n = +li.dataset.go; li.className = n === stagingAt ? 'current' : n < stagingAt || (n === 5 && state.stagingVerified) ? 'done' : '';
+        li.setAttribute('aria-current', n === stagingAt ? 'step' : 'false');
+      });
+      const back = document.getElementById('stg-back'), next = document.getElementById('stg-next');
+      if (back) back.disabled = stagingAt === 1;
+      if (next) next.classList.toggle('hidden', stagingAt === 5);
+    }
+    window.stagingStep = function(d) {
+      if (d > 0) {
+        const errs = stagingStepErrors(stagingAt), msg = document.getElementById('stg-msg-' + stagingAt);
+        if (errs.length) { if (msg) msg.innerHTML = `<span class="stg-bad">Not yet:</span> ${errs.map(escHtml).join(' ')}`; emit('staging_step', { step: stagingAt, ok: false }); return; }
+        if (msg) msg.innerHTML = '';
+        emit('staging_step', { step: stagingAt, ok: true });
+      }
+      stagingAt = Math.min(5, Math.max(1, stagingAt + d)); renderStagingWizard();
+      const first = document.querySelector(`#view-staging .stg-step[data-step="${stagingAt}"] input, #view-staging .stg-step[data-step="${stagingAt}"] select, #view-staging .stg-step[data-step="${stagingAt}"] button`);
+      if (first) first.focus();
+    };
+    window.verifyStagingLab = function() {
+      const errs = [1, 2, 3, 4].flatMap(stagingStepErrors);
       const res = document.getElementById('stg-lab-result');
       if (errs.length) res.innerHTML = `<span style="color:var(--err); font-weight:700;">STAGING CHECK FAILED:</span><br/>• ${errs.join('<br/>• ')}`;
       else { state.stagingVerified = true; saveState(); res.innerHTML = `<span style="color:var(--ok); font-weight:700;">Pinging BackOffice [192.168.1.10]: Reply TTL=128 &lt;1ms ✓</span><br/>Read/Write test to \\\\BackOffice\\LBOSS\\Office: PASS ✓`; }
+      emit('staging_test', { ok: !errs.length });
+      renderStagingWizard();
     };
     function renderStagingChecklist() {
+      renderStagingWizard();
       const grid = document.getElementById('staging-checklist-grid'); grid.innerHTML = ''; let tot = 0, dn = 0;
       STAGING_GROUPS.forEach((g, gi) => {
         const box = document.createElement('div'); box.style.cssText = 'background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:14px;';
@@ -4240,7 +4384,7 @@
     function keyBlockedByFocus(label) {
       if (!keyIsDimmed(label)) return false;
       const n = KEY_MODULE[label];
-      showToast(`Trainer: [${label}] is covered ${n ? 'in Module ' + n : 'later in the course'}. It is switched off in this lesson.`);
+      showToast(`Trainer: [${label}] is covered ${n ? 'in Module ' + n : 'later in the course'}. ${L ? 'It is switched off in this lesson.' : 'Switch the register to Full in the Trainer bar to use it now.'}`);
       emit('key_blocked', { label });
       return true;
     }
@@ -4738,13 +4882,304 @@
           }
         ]
       },
-      { id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Tickets: find why sales or prices are not moving.', soon: 'Phase 3', missions: ['m7'] },
+      {
+        id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Five new tickets that mix what you met in T1–T6. The help fades: goals are hidden from the second ticket on, and the last one has no Trainer store bar.', missions: ['m7'],
+        lessons: [
+          {
+            id: '5a.1', title: 'The drawer count does not match', minutes: 8, kind: 'ticket', fade: 1, views: ['lboss', 'lpos'],
+            ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'At close our cashier counted $350.40 in the drawer, but L-BOSS says it should hold $212.40. Is $138 missing?' },
+            why: 'Before anyone is blamed for a shortage, check that L-BOSS is comparing against today\'s real figures.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(3, true); state.networkDown = true; state.drawerTotals = { Cash: 350.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = { at: '09:15:02', date: new Date().toISOString().slice(0, 10), totals: { Cash: 212.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 } }; state.declarations = []; currentEntryTab = 'decl'; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Get a true drawer declaration for today.', steps: [
+              { text: 'Find out why L-BOSS has old figures (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: is Lane 001 reachable? The Entry screen also says when the drawer totals were collected.' },
+              { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'On site: cable, switch, ping. Here: ⚙ Trainer → Network → Restore.' },
+              { text: 'Collect today\'s drawer totals', on: e => e.type === 'drawer_collected', hint: 'File: View Polling Status → <strong>Communicate Now</strong>.' },
+              { text: 'Post the declaration: $350.40 cash, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 350.40) < 0.005 && Math.abs(e.overShort) < 0.005, hint: 'Entry → Pick-up / Media Declaration → Cash counted 350.40 → Post Declaration.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'Lane 1 was offline, so L-BOSS still had the drawer totals from 9:15 this morning.', ok: true, why: 'Right. L-BOSS only knows what polling has collected. Once the link was back, the figures matched the count.' },
+              { t: 'The cashier took $138.', ok: false, why: 'The count matched the lane exactly. Never conclude theft before checking the figures are current.' },
+              { t: 'The float was entered twice.', ok: false, why: 'The float is the same $200 in both figures. The difference was the sales since 9:15.' } ] } ],
+            debrief: { did: ['Spotted stale drawer totals, restored the link, collected the latest figures and posted a balanced declaration.'], matters: 'A "shortage" against old figures is not a shortage.', mistake: 'Posting the declaration as short without checking when L-BOSS last heard from the lane.' }
+          },
+          {
+            id: '5a.2', title: 'Water still rings the old price', minutes: 6, kind: 'ticket', fade: 2, views: ['lpos', 'lboss'],
+            ticket: { from: 'Assistant manager, by phone', priority: 'Normal', text: 'We put the 24-pack water on at $4.49 this morning. The shelf tag is up, but the lane rings $4.99.' },
+            why: 'The goals are hidden this time. Start where the customer sees the problem, then follow the price back to the office.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['11'] }); const p = state.lbossDb.plus.find(x => x.plu === '11'); p.price = 4.49; state.pendingDeployItems = ['11']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Make the lane ring $4.49 for PLU 11.', steps: [
+              { text: 'Check the lane price (Price Check PLU 11)', on: e => e.type === 'price_check' && e.plu === '11', hint: 'On L-POS: type <kbd>11</kbd>, press <kbd>Price Check</kbd>.' },
+              { text: 'Check the office price (open PLU 11 in L-BOSS)', on: e => e.type === 'plu_opened' && e.plu === '11', hint: 'L-BOSS → Maintenance → PLU → 11.' },
+              { text: 'Send the change to the lane', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('11'), hint: 'The green <strong>Satellite</strong> button, or Tasks / Deploy → Deploy all changes.' },
+              { text: 'Prove it: Price Check shows $4.49', on: e => e.type === 'price_check' && e.plu === '11' && Math.abs((findPlu('11') || {}).price - 4.49) < 0.001 }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'The new price was posted in L-BOSS but not sent to the lane.', ok: true, why: 'Right, the same cause as T3: post saves it in the office, send takes it to the lane.' },
+              { t: 'The lane was offline.', ok: false, why: 'The lane was reachable: the price arrived as soon as it was sent.' },
+              { t: 'The item needed a Price Modify on the lane.', ok: false, why: 'Price Modify changes one sale. The item price lives in L-BOSS.' } ] } ],
+            debrief: { did: ['Compared lane and office, sent the waiting change and proved it.'], matters: 'Lane and office disagree → look for posted-but-not-sent first.', mistake: 'Adding the item again in L-BOSS: it was there, waiting.' }
+          },
+          {
+            id: '5a.3', title: 'After the power cut', minutes: 9, kind: 'ticket', fade: 2, views: ['lboss', 'lpos'],
+            ticket: { from: 'Store owner, by phone', priority: 'High', text: 'We had a power cut. Lane 1 is back on, but the biscuits still ring $2.19; we changed them to $1.99 an hour ago.' },
+            why: 'Two things went wrong at once. Fix both, in any order.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['3'] }); const p = state.lbossDb.plus.find(x => x.plu === '3'); p.price = 1.99; state.networkDown = true; state.lane.posRunning = false; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderLposAll(); renderStoreBar(); },
+            solo: { goal: 'Get the $1.99 price for PLU 3 onto Lane 1.', steps: [
+              { text: 'Find where the change is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox, and Lane 001 not reachable.' },
+              { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'The switch did not come back after the power cut. Here: ⚙ Trainer → Network → Restore.' },
+              { text: 'Start L-POS on the lane', done: () => state.lane.posRunning, hint: 'The lane PC restarted, but nobody started the L-POS program. Look at the L-POS screen.' },
+              { text: 'Prove it: Price Check PLU 3 shows $1.99', on: e => e.type === 'price_check' && e.plu === '3' && Math.abs((findPlu('3') || {}).price - 1.99) < 0.001, hint: 'If it still shows $2.19, the change is still on its way: <strong>Communicate Now</strong> in L-BOSS Polling delivers the Local Outbox.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'The network was down, so the change waited in the L-BOSS Local Outbox, and L-POS was not started after the restart.', ok: true, why: 'Right: T5 and T6 together. The change needed the link to leave the office, and the running L-POS to be read.' },
+              { t: 'Only the network was down.', ok: false, why: 'With the link back, the change reached the register Inbox, but a closed L-POS does not read it.' },
+              { t: 'The price was never posted.', ok: false, why: 'It was posted and sent; it was waiting on the way.' } ] } ],
+            debrief: { did: ['Restored the link, started L-POS and checked the price.'], matters: 'After a power cut check both: the network gear and the programs on each PC.', mistake: 'Fixing the first problem and closing the ticket without proving the price on the lane.' }
+          },
+          {
+            id: '5a.4', title: 'The reports stopped moving', minutes: 6, kind: 'ticket', fade: 2, views: ['lboss', 'tools', 'lpos'],
+            ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Since lunch the sales report hasn\'t changed, but the lane keeps ringing. The network looks fine.' },
+            why: 'Find the cause, then decide whether it is yours to fix.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Find why sales stopped reaching the reports, and act.', steps: [
+              { text: 'Read the urgent message (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>U</strong> tab.' },
+              { text: 'Check the licence (KeyRdr)', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong>.' },
+              { text: 'Escalate to your supervisor', confirm: 'Escalate to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for your supervisor.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'The install is running as a demo and passed its $100 sales limit.', ok: true, why: 'Right, as in T2. Sales stop reaching the reports until the licence is sorted out.' },
+              { t: 'Sales were stuck in the register Outbox because of the network.', ok: false, why: 'The lane was reachable. The urgent message named the demo limit.' },
+              { t: 'Run Report_Blank.sql to clear it.', ok: false, why: 'That reset is for demo and training installs only (Module 7). On a store, escalate.' } ] } ],
+            debrief: { did: ['Read the urgent message, checked the licence and escalated.'], matters: 'Same symptom as an offline lane ("reports not moving"), different cause: read View Log before guessing.', mistake: 'Restarting things at random before reading the urgent message.' }
+          },
+          {
+            id: '5a.5', title: 'New cashier, no sign-on', minutes: 8, kind: 'ticket', fade: 3, views: ['lpos', 'lboss'],
+            ticket: { from: 'Store manager, by phone', priority: 'High', text: 'We added Riley (cashier 9) this morning and sent it to the lane. Riley still gets "Unknown Operator" and starts in 10 minutes.' },
+            why: 'No Trainer store bar this time: only what a technician has on site.',
+            setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); const op = { id: '9', name: 'RILEY', printName: 'RILEY', pass: '', level: 2, target: 'PAL' }; state.lbossDb.ops.push(op); state.networkDown = true; sendToLane(makePackage('one', { ops: [clone(op)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Get cashier 9 signed on at Lane 1.', steps: [
+              { text: 'Find where cashier 9 is waiting (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: the Local Outbox.' },
+              { text: 'Fix the link to Lane 1', done: () => !state.networkDown, hint: 'Here: ⚙ Trainer → Network → Restore.' },
+              { text: 'Get cashier 9 to the lane', done: () => state.posDb.ops.some(o => o.id === '9'), hint: 'Polling delivers the Local Outbox; <strong>Communicate Now</strong> does it at once.' },
+              { text: 'Sign cashier 9 on', on: e => e.type === 'signin' && e.id === '9', hint: 'On L-POS: <kbd>9</kbd>, then <kbd>Cshr ID #</kbd>.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'Cashier 9 was sent while Lane 1 was unreachable, so it waited in the L-BOSS Local Outbox.', ok: true, why: 'Right: the T4 symptom with the T5 cause. Sent is not the same as arrived.' },
+              { t: 'Cashier 9 was never sent.', ok: false, why: 'It was sent; View Log showed it waiting in the Local Outbox.' },
+              { t: 'Riley needs a higher security level.', ok: false, why: '"Unknown Operator" means the lane has no record of the cashier at all.' } ] } ],
+            debrief: { did: ['Found the cashier in the Local Outbox using View Log only, restored the link and signed on.'], matters: 'On site there is no store bar: View Log → Status tells you where things are waiting.', mistake: 'Adding the cashier a second time instead of finding the first one.', real: 'This is the Module 5a goal: diagnose with View Log, the way you will on a real call.' }
+          }
+        ]
+      },
       { id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'View Log, Polling, Unprocessed files.', soon: 'Phase 4', stretch: true, missions: [] },
       { id: 'M6', num: 6, title: 'Configuration (stretch)', blurb: 'PosSetup, scanner table, security levels.', soon: 'Phase 4', stretch: true, missions: ['m5', 'm6', 'm12'] },
       { id: 'M7', num: 7, title: 'Reports and maintenance (stretch)', blurb: 'Command files, demo reset, FileMaint.', soon: 'Phase 4', stretch: true, missions: ['m4'] }
     ];
     // Staging is a side quest: available any time after Module 0 (plan §3.5).
     const SIDE_QUESTS = [ { id: 'S8', title: 'Staging Lab', blurb: 'Set up a back office and a lane: names, shares, ping, checklist.', view: 'staging', missions: ['m8'] } ];
+    // ================== QUESTION BANK + MODULE CHECKS (plan §3.5, P3.4) ==================
+    // Question bank format (plan §3.5): { id, module, type, stem, options: [{ text, correct, why }], source }.
+    // Drafted for the trainer from the course content; the supervisor reviews it (marked "draft" in the player).
+    // Every lesson's own quick-check questions join the bank too (see bankQuestions()).
+    const QUESTION_BANK = [
+      // ---- Module 1: Register basics ----
+      { id: 'q1.1', module: 'M1', type: 'mcq', stem: 'How do you ring PLU 20 on L-POS?', source: 'Lesson 1.2', options: [
+        { text: 'Type 20, then press [PLU].', correct: true, why: 'L-POS is number first, then the key.' },
+        { text: 'Press [PLU], then type 20.', correct: false, why: 'The number comes first. Pressing [PLU] with nothing typed does nothing useful.' },
+        { text: 'Type 20, then press [Sub Total].', correct: false, why: '[Sub Total] moves the sale to payment; it does not ring an item.' } ] },
+      { id: 'q1.2', module: 'M1', type: 'mcq', stem: 'The customer does not want one item that is already rung. The rest of the sale is fine. Which key?', source: 'Lesson 1.4', options: [
+        { text: '[Error Correc] on that line.', correct: true, why: 'It voids one line and keeps the rest of the sale.' },
+        { text: '[Cancel Sale].', correct: false, why: 'That voids the whole sale, not one line.' },
+        { text: '[Clear].', correct: false, why: '[Clear] only empties what you are typing. It does not touch lines already rung.' } ] },
+      { id: 'q1.3', module: 'M1', type: 'mcq', stem: 'The total is $4.17 and the customer pays with MC/Visa. How much goes on the card?', source: 'Lesson 1.5', options: [
+        { text: 'Exactly $4.17: card payments give no change.', correct: true, why: 'Right. Only cash gives change.' },
+        { text: '$5.00, and the lane gives $0.83 change.', correct: false, why: 'Giving cash change on a card payment is a common mistake: the drawer comes up short.' },
+        { text: 'Any amount: the lane fixes it at close.', correct: false, why: 'The tender decides what ends up in the drawer and the reports.' } ] },
+      { id: 'q1.4', module: 'M1', type: 'mcq', stem: 'A customer buys 4 of PLU 5. What is the best way to ring it?', source: 'Lesson 1.3', options: [
+        { text: 'Type 4, press [@/for], then type 5 and press [PLU].', correct: true, why: 'One line, quantity 4. The quantity applies to the next item you ring.' },
+        { text: 'Ring PLU 5 four times.', correct: false, why: 'It works, but four lines are slower and harder to correct.' },
+        { text: 'Type 5, press [PLU], then type 4 and press [@/for].', correct: false, why: 'The quantity comes before the item.' } ] },
+      { id: 'q1.5', module: 'M1', type: 'mcq', stem: 'You need to step away from the lane for a minute. What do you do?', source: 'Lesson 1.1', options: [
+        { text: 'Press [Lock Keybd]; only you (or a manager) can unlock it.', correct: true, why: 'Lanes left open are a common store complaint.' },
+        { text: 'Leave it: nobody will touch it.', correct: false, why: 'Every sale is recorded under the cashier signed on.' },
+        { text: 'Press [Cancel Sale].', correct: false, why: 'That voids a sale; it does not protect the lane.' } ] },
+      { id: 'q1.6', module: 'M1', type: 'mcq', stem: 'A sale rung two minutes ago is not in the L-BOSS Journal yet. What is most likely?', source: 'Lesson 1.6', options: [
+        { text: 'It is still in the lane\'s Outbox, waiting for polling to collect it.', correct: true, why: 'Right. Polling brings sales to the office on its next cycle.' },
+        { text: 'The sale was lost.', correct: false, why: 'The lane saves every sale in its Outbox first, so nothing is lost.' },
+        { text: 'The cashier must ring it again.', correct: false, why: 'That would count the sale twice.' } ] },
+
+      // ---- Module 2: Exceptions and the drawer ----
+      { id: 'q2.1', module: 'M2', type: 'mcq', stem: 'A customer forgot the milk, and there is a line behind them. What do you do with their sale?', source: 'Lesson 2.1', options: [
+        { text: 'Press [Hold & Recall] to park it, serve the next customer, then recall it.', correct: true, why: 'The held sale waits; nothing is lost.' },
+        { text: 'Cancel the sale and ring it again later.', correct: false, why: 'Cancelling makes the cashier ring everything twice and puts a void on the journal.' },
+        { text: 'Leave the sale open and make the line wait.', correct: false, why: 'Hold & Recall exists so one slow customer does not block everyone.' } ] },
+      { id: 'q2.2', module: 'M2', type: 'mcq', stem: 'A customer returns PLU 5. In which order do you ring it?', source: 'Lesson 2.2', options: [
+        { text: '[Refund] first, then the item.', correct: true, why: 'Refund marks the next item as a return line.' },
+        { text: 'The item first, then [Refund].', correct: false, why: 'That sells the item. Refund comes first.' },
+        { text: 'Pay the customer from the drawer by hand.', correct: false, why: 'Refunds must be rung so the drawer count matches at the end of the day.' } ] },
+      { id: 'q2.3', module: 'M2', type: 'mcq', stem: 'With the usual setting, what does [Price Modify] change?', source: 'Lesson 2.3', options: [
+        { text: 'The price of this entry only.', correct: true, why: 'The item file is not touched (DG §2.2).' },
+        { text: 'The item price on every lane.', correct: false, why: 'Only if the store programmed the key to update the back office too.' },
+        { text: 'The price in the L-BOSS Journal.', correct: false, why: 'The journal records what happened; it is not edited from the lane.' } ] },
+      { id: 'q2.4', module: 'M2', type: 'mcq', stem: 'A lane was left in Training mode all morning. What happened to its sales?', source: 'Lesson 2.4', options: [
+        { text: 'They rang and printed but were not saved to the sales files.', correct: true, why: 'That is what Training mode does (PG §16.1). Always check the status line.' },
+        { text: 'They were saved as normal.', correct: false, why: 'Training sales are not counted.' },
+        { text: 'They are in the Outbox, waiting.', correct: false, why: 'Training sales never go to the sales files at all.' } ] },
+      { id: 'q2.5', module: 'M2', type: 'mcq', stem: 'The drawer has too much cash and the manager takes $200 to the office. Which key?', source: 'Lesson 2.5', options: [
+        { text: '[Pickup], with the amount typed first.', correct: true, why: 'A pickup takes cash out; amount first, then the key.' },
+        { text: '[Loan].', correct: false, why: 'A loan adds change to the drawer.' },
+        { text: '[No Sale], then take the cash.', correct: false, why: 'Then the drawer count at close will be $200 short.' } ] },
+
+      // ---- Module 3: Items and prices ----
+      { id: 'q3.1', module: 'M3', type: 'mcq', stem: 'You posted a new price in L-BOSS, but the lane still rings the old one. What do you check first?', source: 'Lesson 3.1', options: [
+        { text: 'Whether the change was sent (Send to register / Deploy all changes).', correct: true, why: 'Posting saves it in the office; sending takes it to the lane.' },
+        { text: 'Whether the lane needs a new item file from a USB stick.', correct: false, why: 'Changes travel over the network when they are sent.' },
+        { text: 'Whether the cashier keyed it with [Price Modify].', correct: false, why: 'Price Modify changes one sale, not the item price.' } ] },
+      { id: 'q3.2', module: 'M3', type: 'mcq', stem: 'Which one sends everything waiting, including price batches?', source: 'Lesson 3.4', options: [
+        { text: 'Tasks / Deploy → Deploy all changes.', correct: true, why: 'Promotions (batches) only go with Deploy all changes.' },
+        { text: 'The Send to register (Satellite) button.', correct: false, why: 'Satellite sends the item, cashier or account you changed, not batches.' },
+        { text: 'File: View Polling Status.', correct: false, why: 'Polling collects sales and delivers waiting files; it does not create them.' } ] },
+      { id: 'q3.3', module: 'M3', type: 'mcq', stem: 'You sent a price while Lane 1 was unreachable. Where does the change wait?', source: 'Ticket T5', options: [
+        { text: 'In the L-BOSS Local Outbox, until polling reaches the lane.', correct: true, why: 'Right (PG §13.1.1).' },
+        { text: 'In the register Inbox.', correct: false, why: 'The register Inbox is used when the lane is reachable but L-POS is not running.' },
+        { text: 'Nowhere: it is lost and must be sent again.', correct: false, why: 'Nothing is lost; it waits in the Local Outbox.' } ] },
+      { id: 'q3.4', module: 'M3', type: 'mcq', stem: 'The lane is reachable but the L-POS program is not running. Where does a sent change wait?', source: 'Ticket T6', options: [
+        { text: 'In the register Inbox; L-POS reads it when it starts.', correct: true, why: 'Right (PG §13.1.1).' },
+        { text: 'In the L-BOSS Local Outbox.', correct: false, why: 'The lane is reachable, so the file was copied to the lane.' },
+        { text: 'In the register Outbox.', correct: false, why: 'The Outbox holds sales going to the office, not changes coming in.' } ] },
+      { id: 'q3.5', module: 'M3', type: 'mcq', stem: 'A new cashier gets "Unknown Operator" at the lane. What does that tell you?', source: 'Ticket T4', options: [
+        { text: 'The lane has no record of that cashier: it was not sent, or has not arrived.', correct: true, why: 'Check L-BOSS, then where the change is waiting.' },
+        { text: 'The cashier typed the wrong password.', correct: false, why: 'The lane does not know the cashier number at all.' },
+        { text: 'The security level is too low.', correct: false, why: 'A level problem would block a key, not the sign-on.' } ] },
+
+      // ---- Module 4: End of day ----
+      { id: 'q4.1', module: 'M4', type: 'mcq', stem: 'Where do you post the cashier\'s drawer count in L-BOSS?', source: 'Lesson 4.2', options: [
+        { text: 'Entry → Pick-up / Media Declaration.', correct: true, why: 'L-BOSS then shows over or short (DG §5.3).' },
+        { text: 'Maintenance → Operators.', correct: false, why: 'That is where cashiers are set up, not counted.' },
+        { text: 'On the lane, with [Pickup].', correct: false, why: 'A pickup moves cash to the office during the day; the count is entered in L-BOSS.' } ] },
+      { id: 'q4.2', module: 'M4', type: 'mcq', stem: 'L-BOSS warns that its drawer totals are from this morning. What do you do before posting the count?', source: 'Lesson 4.2', options: [
+        { text: 'Communicate Now (File: View Polling Status) to collect the latest totals.', correct: true, why: 'L-BOSS only knows what polling has collected.' },
+        { text: 'Post it anyway; it will fix itself.', correct: false, why: 'Over/short would be worked out against old figures.' },
+        { text: 'Ask the cashier to count again.', correct: false, why: 'The count is fine; the office figures are old.' } ] },
+      { id: 'q4.3', module: 'M4', type: 'mcq', stem: 'L-BOSS expects $112.35 cash and the cashier counted $102.35. What does the declaration show?', source: 'Lesson 4.2', options: [
+        { text: 'Short $10.00.', correct: true, why: 'Counted less than expected is short.' },
+        { text: 'Over $10.00.', correct: false, why: 'Over means more cash than expected.' },
+        { text: 'Balanced.', correct: false, why: 'Balanced means the count matches exactly.' } ] },
+      { id: 'q4.4', module: 'M4', type: 'mcq', stem: 'On the lane, how do you open the reports?', source: 'Lesson 4.1', options: [
+        { text: '[Option Menu] → Reports (or Ctrl-F5 on the keyboard).', correct: true, why: 'Alt-F2 prints the cashier report directly.' },
+        { text: '[Sub Total] → Reports.', correct: false, why: 'Sub Total goes to payment.' },
+        { text: 'Reports are only in L-BOSS.', correct: false, why: 'The lane prints its own cashier and terminal reports.' } ] },
+
+      // ---- Module 5a: Basic troubleshooting ----
+      { id: 'q5.1', module: 'M5a', type: 'case', stem: 'The lane and the office show different prices for the same item. What do you look for first?', source: 'Tickets T3, 5a.2', options: [
+        { text: 'A change that was posted in L-BOSS but not sent.', correct: true, why: 'It is the most common cause, and the quickest to check.' },
+        { text: 'A broken item file on the lane.', correct: false, why: 'Rare; check the simple thing first.' },
+        { text: 'A cashier using [Price Modify].', correct: false, why: 'That changes one sale, not the item price on the lane.' } ] },
+      { id: 'q5.2', module: 'M5a', type: 'case', stem: 'Where do you see whether Lane 1 is reachable and what is waiting for it?', source: 'Tickets T1, T5', options: [
+        { text: 'L-BOSS → View Log → S (Status).', correct: true, why: 'It lists the Local Outbox and the register Outbox.' },
+        { text: 'L-BOSS → Journal.', correct: false, why: 'The Journal shows sales already collected.' },
+        { text: 'The lane\'s receipt printer.', correct: false, why: 'The lane does not report the office link there.' } ] },
+      { id: 'q5.3', module: 'M5a', type: 'case', stem: 'After a power cut, what do you check?', source: 'Ticket 5a.3', options: [
+        { text: 'The network gear, and that L-POS was started on each lane.', correct: true, why: 'Either one stops changes and sales moving.' },
+        { text: 'Only the printers.', correct: false, why: 'Printers do not stop changes reaching the lane.' },
+        { text: 'Nothing: everything restarts by itself.', correct: false, why: 'Switches and programs often do not come back on their own.' } ] },
+      { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → U says "DEMO LIMIT exceeded". What do you do?', source: 'Tickets T2, 5a.4', options: [
+        { text: 'Escalate to your supervisor: it is a licensing question.', correct: true, why: 'The demo reset is for training installs only.' },
+        { text: 'Run Report_Blank.sql to clear it.', correct: false, why: 'Never on a customer site (Module 7).' },
+        { text: 'Restart the lane.', correct: false, why: 'The urgent message names the cause; restarting changes nothing.' } ] },
+      { id: 'q5.5', module: 'M5a', type: 'case', stem: 'The store says "our sales are lost". What do you check before agreeing?', source: 'Ticket T1', options: [
+        { text: 'View Log → Status: the sales are probably waiting in the register Outbox.', correct: true, why: 'Lanes keep selling offline and keep every sale.' },
+        { text: 'Nothing; tell them to ring the sales again.', correct: false, why: 'That would count every sale twice once polling collects them.' },
+        { text: 'The L-BOSS Journal only.', correct: false, why: 'The Journal shows what was collected, not what is waiting.' } ] }
+    ];
+
+    // Lesson quick checks join the bank, in the same format.
+    function bankQuestions(moduleId) {
+      const out = QUESTION_BANK.filter(q => !moduleId || q.module === moduleId);
+      COURSE.forEach(m => {
+        if (moduleId && m.id !== moduleId) return;
+        (m.lessons || []).forEach(l => (l.quiz || []).forEach((q, i) => out.push({
+          id: `${l.id}#${i}`, module: m.id, type: l.kind === 'ticket' ? 'case' : 'mcq', stem: q.q, source: `${l.kind === 'ticket' ? 'Ticket' : 'Lesson'} ${l.id}`,
+          options: q.options.map(o => ({ text: o.t, correct: !!o.ok, why: o.why }))
+        })));
+      });
+      return out;
+    }
+
+    // ---- Module checks: a graded quiz (≥ 80 %), then a practical with no hints and the trainer aids off.
+    // From Module 2 the practical is a ticket: something in the store is also broken (plan §3.5).
+    const CHECK_QUESTIONS = 5, CHECK_PASS = 0.8;
+    const MODULE_CHECKS = {
+      M1: {
+        id: 'C1', title: 'Module 1 check', minutes: 12, keys: M1_KEYS,
+        ticket: { from: 'Store manager', priority: 'Check', text: 'Before you go on a lane by yourself, show me a full shift: sign on, ring, fix a mistake, take payment, find the sale in the office, and lock up.' },
+        setup: () => presetStore({ signedIn: false }),
+        steps: [
+          { text: 'Sign on (cashier 6)', on: e => e.type === 'signin' },
+          { text: 'Ring 3 × PLU 5 on one line', on: e => lineOf(e, l => l.plu === '5' && l.qty === 3) },
+          { text: 'Void one line with [Error Correc]', on: e => e.type === 'line_voided' },
+          { text: 'Sell PLU 20, paid with a $20 bill', on: e => e.type === 'sale_complete' && e.plus.includes('20') && e.methods.includes('CASH') },
+          { text: 'Find a sale in the L-BOSS Journal', on: e => e.type === 'lboss_screen' && e.sub === 'ej' },
+          { text: 'Lock the lane', on: e => e.type === 'lock' }
+        ]
+      },
+      M2: {
+        id: 'C2', title: 'Module 2 check', minutes: 14, keys: M2_KEYS, views: ['lpos', 'lboss'],
+        ticket: { from: 'Store manager', priority: 'Check', text: 'Busy Saturday. A customer forgot something, another is returning soup, the drawer is full, and the office says it has no sales from Lane 1 since 10 o\'clock.' },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(2, true); state.networkDown = true; saveState(); renderStoreBar(); },
+        steps: [
+          { text: 'Hold a sale, serve someone else, then recall and pay it', on: e => e.type === 'sale_recalled' },
+          { text: 'Refund PLU 5 in cash', on: e => e.type === 'sale_complete' && e.total < 0 },
+          { text: 'Pick up $200 cash from the drawer', on: e => e.type === 'drawer_op' && e.kind === 'pickup' },
+          { text: 'Find where Lane 1\'s sales are waiting', on: e => e.type === 'viewlog_tab' && e.tab === 'S' },
+          { text: 'Get Lane 1\'s sales to the office', done: () => !state.networkDown && state.posOutbox.length === 0 }
+        ]
+      },
+      M3: {
+        id: 'C3', title: 'Module 3 check', minutes: 14, keys: M2_KEYS, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store owner', priority: 'Check', text: 'Salad dressing (PLU 4) goes to $3.49 today, and Jordan starts as cashier 9 (level 2) this afternoon. Please set both up and make sure Lane 1 has them.' },
+        setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ plus: ['4'], removeOps: ['9'] }); state.networkDown = true; saveState(); renderStoreBar(); },
+        steps: [
+          { text: 'PLU 4 posted at $3.49 in L-BOSS', on: e => e.type === 'plu_posted' && e.plu === '4' && Math.abs(e.price - 3.49) < 0.001 },
+          { text: 'Cashier 9 posted in L-BOSS', on: e => e.type === 'plu_posted' && e.op === '9' },
+          { text: 'Both changes on Lane 1', done: () => Math.abs(((state.posDb.plus.find(p => p.plu === '4')) || {}).price - 3.49) < 0.001 && state.posDb.ops.some(o => o.id === '9') },
+          { text: 'Cashier 9 signs on at the lane', on: e => e.type === 'signin' && e.id === '9' },
+          { text: 'Price Check PLU 4 on the lane shows $3.49', on: e => e.type === 'price_check' && e.plu === '4' && Math.abs((findPlu('4') || {}).price - 3.49) < 0.001 }
+        ]
+      },
+      M4: {
+        id: 'C4', title: 'Module 4 check', minutes: 12, keys: M4_KEYS, views: ['lpos', 'lboss'],
+        ticket: { from: 'Store manager', priority: 'Check', text: 'Close Lane 1 for the night. Pick up $400, print the cashier report, and post the count: the cashier counted $112.40 in cash.' },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.drawerTotals = { Cash: 512.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = null; state.declarations = []; state.networkDown = true; currentEntryTab = 'inv'; saveState(); renderLposAll(); renderStoreBar(); },
+        steps: [
+          { text: 'Pick up $400 cash on the lane', on: e => e.type === 'drawer_op' && e.kind === 'pickup' },
+          { text: 'Print the cashier report on the lane', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.ok },
+          { text: 'Get the drawer totals to L-BOSS', on: e => e.type === 'drawer_collected' },
+          { text: 'Post the declaration: $112.40 cash, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 112.40) < 0.005 && Math.abs(e.overShort) < 0.005 }
+        ]
+      },
+      M5a: {
+        id: 'C5a', title: 'Module 5a check', minutes: 12, fade: 2, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store owner, by phone', priority: 'Check', text: 'Rice should be $2.79 since this morning, but Lane 1 rings $2.99, and my sales report has nothing from Lane 1 either.' },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2'] }); seedLaneSales(2, true); const p = state.lbossDb.plus.find(x => x.plu === '2'); p.price = 2.79; state.networkDown = true; sendToLane(makePackage('one', { plus: [clone(p)] })); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        steps: [
+          { text: 'Find what is waiting, and where (View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'S' },
+          { text: 'Fix the link to Lane 1', done: () => !state.networkDown },
+          { text: 'Lane 1\'s sales reach the office', done: () => !state.networkDown && state.posOutbox.length === 0 },
+          { text: 'Prove it: Price Check PLU 2 shows $2.79', on: e => e.type === 'price_check' && e.plu === '2' && Math.abs((findPlu('2') || {}).price - 2.79) < 0.001 }
+        ]
+      }
+    };
+    // Each check becomes the last "lesson" of its module, so the course map, progress and the trainer views see it.
+    Object.keys(MODULE_CHECKS).forEach(mid => {
+      const m = COURSE.find(x => x.id === mid), c = MODULE_CHECKS[mid]; if (!m || !m.lessons) return;
+      m.lessons.push({
+        id: c.id, title: c.title, minutes: c.minutes, kind: 'check', module: mid, fade: c.fade || 1, keys: c.keys, views: c.views || ['lpos'],
+        ticket: c.ticket, why: 'The module check: a short quiz, then a practical with no hints and the trainer aids off. Pass both to finish the module.',
+        setup: c.setup, solo: { goal: c.ticket.text, setup: c.setup, steps: c.steps },
+        debrief: { did: [`Passed the ${mid.slice(1) === '5a' ? 'Module 5a' : 'Module ' + mid.slice(1)} quiz and did the practical with no hints.`], matters: 'No-hint checks are the proof of competence in this course: there is no real-equipment sign-off.' }
+      });
+    });
 
     // ================== LESSON PLAYER ==================
     // Why → Show me → Guided practice (Focus mode, auto-ticking steps, hints) → Try it yourself → Debrief (plan §2.3, §3).
@@ -4792,7 +5227,7 @@
       setResult(id, { started: true, openedAt: new Date().toISOString() });
       state.learning.current = { id, phase: phase || 'guided' };
       if (lesson.kind === 'tour') { saveState(); startGuidedTour(0); return; }
-      L = { lesson, phase: lesson.kind === 'read' ? 'read' : lesson.kind === 'ticket' ? 'brief' : (phase === 'solo' ? 'solo' : 'guided'), done: [], idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
+      L = { lesson, phase: lesson.kind === 'read' ? 'read' : (lesson.kind === 'ticket' || lesson.kind === 'check') ? 'brief' : (phase === 'solo' ? 'solo' : 'guided'), done: [], idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
       document.body.classList.add('lesson-active');
       focusKeys = lesson.keys ? new Set(lesson.keys) : null;
       if (L.phase === 'brief') { switchView((lesson.views || ['lpos'])[0]); renderRail(); }
@@ -4806,12 +5241,14 @@
       const lesson = L.lesson;
       L.phase = 'setup'; focusCaptions = false;            // goals are not watched while the broken store is being built
       (lesson.solo.setup || lesson.setup || (() => {}))();
-      L.phase = 'solo'; L.steps = lesson.solo.steps; L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = '';
+      L.phase = 'solo'; L.steps = lesson.solo.steps; L.done = []; L.idx = 0; L.hintLevel = 0; L.feedback = ''; L.revealed = [];
+      document.body.classList.toggle('aids-hidden', (lesson.fade || 0) >= 3 || lesson.kind === 'check');
       state.learning.current = { id: lesson.id, phase: 'solo' };
       switchView((lesson.views || ['lpos'])[0]);
       renderPosButtons(); afterStepChange(); saveState();
     }
-    const isTicket = () => !!(L && L.lesson.kind === 'ticket');
+    const isTicket = () => !!(L && (L.lesson.kind === 'ticket' || L.lesson.kind === 'check'));
+    const isCheck = () => !!(L && L.lesson.kind === 'check');
     function ticketNext() { return L.steps.findIndex((s, i) => !L.done.includes(i)); }
     function ticketTick(i) {
       L.done.push(i); L.idx = L.done.length; L.hintLevel = 0;
@@ -4853,9 +5290,9 @@
     function exitLessonMode(silent) {
       clearLessonSpotlight(); clearTimeout(idleTimer);
       L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
-      document.body.classList.remove('lesson-active');
+      document.body.classList.remove('lesson-active', 'aids-hidden');
       setReadOnlyBanner(false);
-      renderPosButtons();
+      if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
       if (!silent) { switchView('learn'); }
     }
     window.leaveLesson = () => { exitLessonMode(false); saveState(); };
@@ -4949,6 +5386,7 @@
       const idx = L.idx;
       idleTimer = setTimeout(() => {
         if (!L || L.idx !== idx || L.hintLevel > 0) return;
+        if (isCheck()) return;
         if (isTicket()) { L.feedback = 'Stuck? Press Hint. A real tech would start with View Log.'; renderRail(); return; }
         const st = currentStep(); if (!st) return;
         L.feedback = `Need a hand? ${L.phase === 'guided' ? (st.hint || 'Look for the key with the yellow outline.') : 'Press Hint to see the next part of the goal.'}`;
@@ -4958,10 +5396,10 @@
 
     // ---------- Hint ladder: 0 nudge (idle), 1 hint (button or 3 wrong), 2 Show me ----------
     function showHint(auto) {
-      if (!L) return;
+      if (!L || isCheck()) return;
       if (isTicket()) {
-        const st = L.steps[ticketNext()]; if (!st) return;
-        L.hintLevel++; L.help = true;
+        const ni = ticketNext(), st = L.steps[ni]; if (!st) return;
+        L.hintLevel++; L.help = true; if (L.revealed && !L.revealed.includes(ni)) L.revealed.push(ni);
         setResult(L.lesson.id, { hints: (lessonResult(L.lesson.id).hints || 0) + 1 });
         L.feedback = `💡 ${L.hintLevel === 1 ? 'Next: <strong>' + st.text + '</strong>' : (st.hint || st.text)}`;
         renderRail(); return;
@@ -5063,15 +5501,18 @@
     function guardLbossActions() { LBOSS_EDIT_ACTIONS.forEach(name => {
       const orig = window[name]; if (typeof orig !== 'function') return;
       window[name] = function() {
-        if (L && L.lesson.lbossReadOnly && currentView === 'lboss') {
-          posAlert('Trainer: look, don\'t change', 'In this lesson L-BOSS is read-only. Changing items and settings is covered in <strong>Module 3</strong>.');
+        const free = !L && typeof lbossReadOnlyNow === 'function' && lbossReadOnlyNow();
+        if (((L && L.lesson.lbossReadOnly) || free) && currentView === 'lboss') {
+          posAlert('Trainer: look, don\'t change', free
+            ? 'In the Guided register L-BOSS is read-only until you reach <strong>Module 3</strong>. <div style="margin-top:12px;"><button class="lv-btn lv-btn-primary lv-btn-sm" onclick="closeModal(); setRegisterMode(\'full\')">Switch to Full</button></div>'
+            : 'In this lesson L-BOSS is read-only. Changing items and settings is covered in <strong>Module 3</strong>.');
           emit('readonly_blocked', { action: name }); return;
         }
         emit('lboss_action', { action: name });
         return orig.apply(this, arguments);
       };
     }); }
-    function setReadOnlyBanner(on) {
+    function setReadOnlyBanner(on, mode) {
       let b = document.getElementById('lboss-readonly-banner');
       if (!b) {
         const view = document.getElementById('view-lboss'); if (!view) return;
@@ -5079,6 +5520,9 @@
         b.innerHTML = '<span class="trainer-tag">Trainer</span><span>Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.</span>';
         view.insertBefore(b, view.children[1] || null);
       }
+      b.lastElementChild.innerHTML = mode === 'free'
+        ? 'Look, don\'t change: in the Guided register L-BOSS is read-only until Module 3. Switch the register to <strong>Full</strong> in the Trainer bar to change things now.'
+        : 'Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.';
       b.classList.toggle('hidden', !on);
     }
 
@@ -5095,20 +5539,36 @@
       const fb = L.feedback ? `<div class="rail-feedback" role="status" aria-live="polite">${L.feedback}</div>` : `<div class="rail-feedback empty" role="status" aria-live="polite"></div>`;
 
       const t = lesson.ticket;
-      const ticketCard = t ? `<div class="ticket-card"><div class="ticket-head"><span class="ticket-no">Ticket ${escHtml(lesson.id)}</span><span class="badge">${escHtml(t.priority || 'Normal')}</span></div>
+      const ticketCard = t ? `<div class="ticket-card"><div class="ticket-head"><span class="ticket-no">${lesson.kind === 'check' ? 'Practical' : 'Ticket'} ${escHtml(lesson.id)}</span><span class="badge">${escHtml(t.priority || 'Normal')}</span></div>
           <div class="ticket-from">From: ${escHtml(t.from)}</div><div class="ticket-text">“${escHtml(t.text)}”</div></div>` : '';
-      if (L.phase === 'brief') {
+      const hiddenGoals = (lesson.fade || 0) >= 2;
+      if (L.phase === 'brief' && isCheck()) {
+        const r = lessonResult(lesson.id), n = CHECK_QUESTIONS, need = Math.ceil(n * CHECK_PASS);
+        const sc = typeof r.examScore === 'number' ? `${Math.round(r.examScore * n)} of ${n}` : '';
+        body = `<div class="rail-phase solo">Module check</div>
+          <p class="rail-why">Two parts. Pass both to finish the module.</p>
+          <ol class="rail-steps">
+            <li class="${r.examPassed ? 'done' : 'current'}">${r.examPassed ? '<span class="rail-tick" aria-label="done">✓</span>' : ''}<span><strong>Quiz:</strong> ${n} questions, one try each. You need ${need} right.${sc ? ` Last try: ${sc}.` : ''}</span></li>
+            <li class="${r.examPassed ? 'current' : ''}"><span><strong>Practical:</strong> a job in the store with <strong>no hints</strong> and the Trainer store bar off${lesson.module.num >= 2 || lesson.module.id === 'M5a' ? ', and something in the store is broken, as on a real call' : ''}.</span></li>
+          </ol>
+          ${r.examPassed ? `${ticketCard}` : ''}
+          <div class="rail-actions">${r.examPassed
+            ? `<button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Start the practical</button><button class="lv-btn lv-btn-sm" onclick="startCheckQuiz()">Retake the quiz</button>`
+            : `<button class="lv-btn lv-btn-primary" id="check-quiz" onclick="startCheckQuiz()">${sc ? 'Try the quiz again' : 'Start the quiz'}</button>`}</div>
+          ${sc && !r.examPassed ? `<p class="rail-why" style="font-size:12px;">Each try draws different questions. Review the module's lessons first if you like.</p>` : ''}`;
+      } else if (L.phase === 'brief') {
         body = `<div class="rail-phase solo">New ticket</div>${ticketCard}
           <p class="rail-why">${escHtml(lesson.why)}</p>
-          <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${s.text}</span></li>`).join('')}</ul>
-          <p class="rail-why" style="font-size:12px;">No highlights: find your own way, in any order. Hints are there if you need them.</p>
+          <div class="rail-label">To close this ticket</div><ul class="rail-steps ticket">${lesson.solo.steps.map(s => `<li><span class="rail-tick">☐</span><span>${hiddenGoals ? '<em>Hidden goal</em>' : s.text}</span></li>`).join('')}</ul>
+          <p class="rail-why" style="font-size:12px;">${hiddenGoals ? `This time the goals are hidden, as on a real call: work it out from the ticket. Each goal appears when you reach it; <strong>Hint</strong> reveals the next one (and counts as help).${lesson.fade >= 3 ? ' The Trainer store bar is off too: use View Log, as on site.' : ''}` : 'No highlights: find your own way, in any order. Hints are there if you need them.'}</p>
           <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="ticket-start" onclick="if (L) beginTicket()">Take the ticket</button></div>`;
       } else if (L.phase === 'solo' && t) {
-        body = `<div class="rail-phase solo">Working the ticket</div>${ticketCard}
+        body = `<div class="rail-phase solo">${isCheck() ? 'Module check · practical' : 'Working the ticket'}</div>${ticketCard}
           ${screens}<div class="rail-label">${L.done.length} of ${L.steps.length} done</div>
-          <ul class="rail-steps ticket">${L.steps.map((s, i) => { const d = L.done.includes(i); return `<li class="${d ? 'done' : ''}"><span class="rail-tick" aria-label="${d ? 'done' : 'not done'}">${d ? '✓' : '☐'}</span><span>${s.text}${!d && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`; }).join('')}</ul>
+          <ul class="rail-steps ticket">${L.steps.map((s, i) => { const d = L.done.includes(i); const hid = hiddenGoals && !d && !(L.revealed || []).includes(i); return `<li class="${d ? 'done' : ''}"><span class="rail-tick" aria-label="${d ? 'done' : 'not done'}">${d ? '✓' : '☐'}</span><span>${hid ? '<em>Hidden goal</em>' : s.text}${!d && s.confirm ? `<br><button class="lv-btn lv-btn-sm lv-btn-primary" id="lesson-confirm" onclick="lessonConfirm()" style="margin-top:6px;">${escHtml(s.confirm)}</button>` : ''}</span></li>`; }).join('')}</ul>
           ${fb}
-          <div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="lessonHint()">Hint</button><button class="lv-btn lv-btn-sm" onclick="restartLessonPhase()" title="Start the ticket again from the same broken store">Restart</button></div>`;
+          ${isCheck() ? '<p class="rail-why" style="font-size:12px;">No hints in a check. Stuck? Restart, or leave and review the lessons.</p>' : ''}
+          <div class="rail-actions">${isCheck() ? '' : '<button class="lv-btn lv-btn-sm" onclick="lessonHint()">Hint</button>'}<button class="lv-btn lv-btn-sm" onclick="restartLessonPhase()" title="Start again from the same store">Restart</button></div>`;
       } else if (L.phase === 'guided' || L.phase === 'solo') {
         const guided = L.phase === 'guided';
         const list = guided
@@ -5145,7 +5605,7 @@
       } else if (L.phase === 'debrief') {
         const r = lessonResult(lesson.id), nx = nextLesson();
         const d = lesson.debrief || {};
-        body = `<div class="rail-phase done">${t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
+        body = `<div class="rail-phase done">${isCheck() ? '★ Module check passed' : t ? (r.help ? '● Ticket closed (with help)' : '★ Ticket closed') : (r.help ? '● Lesson done (with help)' : '★ Lesson done')}</div>
           <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
           ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
           ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
@@ -5185,10 +5645,11 @@
         return `<div class="module-card">
           <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
           <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
+          ${typeof warmupButton === 'function' ? warmupButton(m) : ''}
           <ul class="lesson-list">${m.lessons.map(l => {
             const mk = lessonMark(l.id), resume = cur && cur.id === l.id;
             return `<li><span class="lesson-pill ${mk.cls}" title="${mk.label}" aria-label="${mk.label}">${mk.sym}</span>
-              <span class="lesson-name">${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
+              <span class="lesson-name">${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : l.kind === 'check' ? '<span class="badge badge-blue">check</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
               <span class="lesson-min">${l.minutes} min</span>
               <button class="lv-btn lv-btn-sm ${resume ? 'lv-btn-primary' : ''}" onclick="startLesson('${l.id}'${resume ? `, '${cur.phase}'` : ''})">${resume ? 'Continue' : lessonDone(l.id) ? 'Review' : 'Start'}</button></li>`;
           }).join('')}</ul></div>`;
@@ -5386,6 +5847,7 @@
         <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
         ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send-to-register icon / Pending Deploy, and Events/Tasks → Deploy all changes.', "openStorePending()")}
         <span class="sb-spacer"></span>
+        ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
         <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
         <button class="sb-chip" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
     }
@@ -6226,10 +6688,11 @@
       const modules = COURSE.filter(m => (m.lessons || []).length).map(m => {
         const lessons = m.lessons.filter(x => !x.optional).map(x => {
           const r = lessonResult(x.id);
-          return { id: x.id, title: x.title, kind: x.kind === 'ticket' ? 'ticket' : 'lesson', status: lessonStatus(x.id),
+          return { id: x.id, title: x.title, kind: x.kind === 'ticket' || x.kind === 'check' ? x.kind : 'lesson', status: lessonStatus(x.id),
             doneAt: r.doneAt || '', attempts: r.attempts || 0, hints: r.hints || 0, quizMisses: r.quizMisses || 0, startedAt: r.startedAt || '', updatedAt: r.at || '' };
         });
-        return { id: m.id, num: m.num, title: m.title, lessons };
+        const s = typeof moduleSummary === 'function' ? moduleSummary(m) : null;
+        return Object.assign({ id: m.id, num: m.num, title: m.title, lessons }, s ? { withHelp: s.withHelp, check: s.check, complete: s.complete, seenOnTheJob: s.seen } : {});
       });
       const all = modules.flatMap(m => m.lessons);
       const body = {
@@ -6238,7 +6701,8 @@
         totals: { lessons: all.length, done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length,
           tickets: all.filter(x => x.kind === 'ticket').length, ticketsDone: all.filter(x => x.kind === 'ticket' && x.status !== 'new' && x.status !== 'progress').length,
           challenges: (typeof MISSIONS !== 'undefined' ? MISSIONS.length : 0), challengesDone: Object.keys(state.missionsDone || {}).filter(k => state.missionsDone[k]).length },
-        modules
+        modules,
+        daily5: (() => { const d = lessonResult('_daily'); return { count: d.count || 0, last: d.last || '', streak: d.streak || 0 }; })()
       };
       // The lesson open right now (for the trainer's "Stuck now"); not part of the results file.
       const cur = state.learning.current, cr = cur ? lessonResult(cur.id) : null;
@@ -6247,7 +6711,7 @@
       return body;
     }
     function countFrom(r) { const all = r.modules.flatMap(m => m.lessons); return { done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length, lessons: all.length }; }
-    function moduleDone(m) { return m.lessons.length && m.lessons.every(x => x.status === 'star' || x.status === 'help'); }
+    function moduleDone(m) { return 'complete' in m ? !!m.complete : m.lessons.length && m.lessons.every(x => x.status === 'star' || x.status === 'help'); }
     function safeFilePart(s) { return String(s || 'trainee').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'trainee'; }
 
     // ---------- Trainee: save results file ----------
@@ -6265,9 +6729,10 @@
       const r = buildResults(), done = r.modules.filter(moduleDone), complete = done.length === r.modules.length;
       const name = r.learner.name || 'Trainee';
       const rows = r.modules.map(m => {
-        const d = m.lessons.filter(x => x.status === 'star' || x.status === 'help').length, st = m.lessons.filter(x => x.status === 'star').length;
-        const last = m.lessons.map(x => x.doneAt).filter(Boolean).sort().pop() || '';
-        return `<tr><td>Module ${escHtml(m.num)}: ${escHtml(m.title)}</td><td>${d} / ${m.lessons.length}</td><td>${st}</td><td>${moduleDone(m) ? '✓ Complete' : d ? 'In progress' : 'Not started'}</td><td>${escHtml(last)}</td></tr>`;
+        const ls = m.lessons.filter(x => x.kind !== 'check'), d = ls.filter(x => x.status === 'star' || x.status === 'help').length;
+        const ck = m.check ? `${m.check.quizBest === null ? '-' : m.check.quizBest + '%'} / ${m.check.practical ? '✓' : '-'}` : '-';
+        const seen = m.seenOnTheJob ? `${escHtml(m.seenOnTheJob.date || '')} ${escHtml(m.seenOnTheJob.site || '')}: ${escHtml(m.seenOnTheJob.what || '')}` : '';
+        return `<tr><td>${escHtml(String(m.num))}. ${escHtml(m.title)}</td><td>${d} / ${ls.length}</td><td>${m.withHelp || 0}</td><td>${ck}</td><td>${moduleDone(m) ? '✓ Complete' : d ? 'In progress' : 'Not started'}</td><td class="seen">${seen}</td><td class="ini"></td></tr>`;
       }).join('');
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${complete ? 'Certificate' : 'Progress report'}: ${escHtml(name)}</title>
     <style>
@@ -6283,6 +6748,8 @@
       .sign { display: flex; gap: 40px; margin-top: 46px; font-size: 12px; color: #5a6578; }
       .sign div { flex: 1; border-top: 1px solid #1a2233; padding-top: 4px; }
       .note { font-size: 11px; color: #7a8496; margin-top: 18px; }
+      td.seen { font-size: 11px; max-width: 180px; } td.ini { width: 54px; border-bottom: 1px solid #1a2233; }
+      .frame { page-break-inside: avoid; }
       @media print { body { padding: 0; } }
     </style></head><body>
     <div class="frame">
@@ -6291,7 +6758,7 @@
       <div>${complete ? 'This certifies that' : 'Progress for'}</div>
       <div class="name">${escHtml(name)}</div>
       <div>${complete ? 'has completed every lesson and ticket in the course.' : `has completed ${r.totals.done} of ${r.totals.lessons} lessons and tickets.`}</div>
-      <table><thead><tr><th>Module</th><th>Done</th><th>★ Without help</th><th>Status</th><th>Last finished</th></tr></thead><tbody>${rows}</tbody></table>
+      <table><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Check: quiz / practical</th><th>Status</th><th>Seen on the job (optional)</th><th>Initials</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="tot"><span>Tickets solved: <strong>${r.totals.ticketsDone} / ${r.totals.tickets}</strong></span><span>Practice challenges: <strong>${r.totals.challengesDone} / ${r.totals.challenges}</strong></span><span>Started: <strong>${escHtml(r.learner.startedAt || '-')}</strong></span></div>
       <div class="sign"><div>Instructor signature</div><div>Date</div></div>
       <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the instructor should open the trainee's results file in Instructor: class results.</p>
@@ -6550,6 +7017,9 @@
       const out = Object.assign({}, a);
       Object.keys(b || {}).forEach(k => {
         const x = out[k], y = b[k];
+        if (k === '_seen') { out[k] = Object.assign({}, x, y); return; }
+        if (k === '_daily') { out[k] = (!x || String(y.last || '') >= String(x.last || '')) ? Object.assign({}, x, y) : x; return; }
+        if (k === '_q') { const q = Object.assign({}, x); Object.keys(y || {}).forEach(id => { if (!q[id] || (y[id].seen || 0) > (q[id].seen || 0)) q[id] = y[id]; }); out[k] = q; return; }
         if (!x || RANK(y) > RANK(x)) out[k] = Object.assign({}, x || {}, y);
         else if (x && y) out[k] = Object.assign({}, x, { hints: Math.max(x.hints || 0, y.hints || 0), attempts: Math.max(x.attempts || 0, y.attempts || 0) });
       });
@@ -6620,6 +7090,7 @@
       clsSync = { status: 'idle', lastSent: '', timer: null };
       _saveStateLocal();
       gateHide(); applyRoleUi(); refreshClassChip();
+      if (typeof applyFreePractice === 'function') { applyFreePractice(); renderStoreBar(); }
       if (typeof renderCourseMap === 'function') renderCourseMap();
       if (typeof refreshGlobalChrome === 'function') refreshGlobalChrome();
       if (CLS.role === 'student') {
@@ -6817,6 +7288,7 @@
       // Trainers: a lesson opens its answer key in Preview course; challenges belong to the student course.
       ALL_LESSONS.forEach(l => out.push({ kind: 'Lesson', label: `${l.id} ${l.title}`, sub: `Module ${l.module.num}: ${l.module.title}`, go: () => staff ? previewLesson(l.id) : startLesson(l.id) }));
       if (!staff) MISSIONS.forEach(m => out.push({ kind: 'Challenge', label: m.title.replace(/^\d+\.\s*/, ''), sub: 'Practice challenge', go: () => jumpToMissionTarget(m.go[0], m.go[1]) }));
+      if (typeof GLOSSARY !== 'undefined') GLOSSARY.forEach(g => out.push({ kind: 'Word', label: g.term, sub: g.def.split('. ')[0], extra: g.aka.join(' '), go: () => openGlossaryTerm(g.term) }));
       Object.keys(VIEW_META).forEach(v => {
         if (allowedView(v) !== v || (staff && PREVIEW_VIEWS.includes(v)) || (staff && v === 'results')) return;
         out.push({ kind: 'Page', label: v === 'home' ? 'Home' : VIEW_META[v][0], sub: VIEW_META[v][1], go: () => switchView(v) });
@@ -6828,7 +7300,7 @@
       q = q.trim().toLowerCase();
       if (!q) { box.classList.add('hidden'); input.setAttribute('aria-expanded', 'false'); searchUi.items = []; return; }
       const words = q.split(/\s+/);
-      searchUi.items = searchIndex().filter(it => { const t = (it.label + ' ' + it.sub).toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 8);
+      searchUi.items = searchIndex().filter(it => { const t = (it.label + ' ' + it.sub + ' ' + (it.extra || '')).toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 8);
       searchUi.idx = searchUi.items.length ? 0 : -1;
       box.innerHTML = searchUi.items.length ? searchUi.items.map((it, i) => `<button type="button" class="search-item${i === searchUi.idx ? ' active' : ''}" role="option" aria-selected="${i === searchUi.idx}" data-i="${i}">
           <span class="search-kind">${it.kind}</span><span class="search-label">${escHtml(it.label)}</span><span class="search-sub">${escHtml(it.sub)}</span></button>`).join('')
@@ -6901,7 +7373,15 @@
       const nm = MISSIONS.find(m => !state.missionsDone[m.id]);
       const challenge = nm ? { kicker: 'Practice challenge', title: nm.title.replace(/^\d+\.\s*/, ''), text: nm.desc, actions: `<button class="hero-btn" onclick="jumpToMissionTarget('${nm.go[0]}', ${nm.go[1] ? `'${nm.go[1]}'` : 'null'})">Try it</button><button class="hero-link" onclick="switchView('learn')">All challenges</button>` }
         : { kicker: 'Practice challenges', title: 'All challenges done', text: 'Every practice challenge is complete. Try them again any time from the Course page.', actions: `<button class="hero-btn" onclick="switchView('learn')">Open the course</button>` };
-      return [d, flow, challenge];
+      const out = [d];
+      if (typeof dailyAvailable === 'function' && dailyAvailable()) {
+        const ds = dailyState(), done = dailyDoneToday();
+        out.push({ kicker: 'Daily 5', title: done ? 'Done for today ✓' : 'Five minutes to keep it fresh',
+          text: done ? `Today: ${escHtml(ds.lastScore || '')} right${ds.streak > 1 ? ` · ${ds.streak} days in a row` : ''}. Come back tomorrow: what you miss comes back.` : 'Two quiz questions, one "what would you check first?", one glossary card and one register task, from what you have already learnt.',
+          actions: `<button class="hero-btn" onclick="startDaily5()">${done ? 'Do another' : 'Start Daily 5'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` });
+      }
+      out.push(flow, challenge);
+      return out;
     }
     function renderHomeHero(data) {
       if (data) heroData = data;
@@ -6913,7 +7393,7 @@
           <h2 class="hero-title">${s.title}</h2>
           <p class="hero-text">${s.text}</p>
           <div class="hero-actions">${s.actions}</div>
-          <div class="hero-dots" role="group" aria-label="Cards">${slides.map((x, i) => `<button type="button" class="hero-dot${i === heroIdx ? ' active' : ''}" aria-label="${['Next lesson', 'How the store fits together', 'Practice challenge'][i]}" aria-pressed="${i === heroIdx}" onclick="setHero(${i})"></button>`).join('')}</div>
+          <div class="hero-dots" role="group" aria-label="Cards">${slides.map((x, i) => `<button type="button" class="hero-dot${i === heroIdx ? ' active' : ''}" aria-label="${escHtml(String(x.kicker || 'Next lesson').replace(/<[^>]+>/g, ''))}" aria-pressed="${i === heroIdx}" onclick="setHero(${i})"></button>`).join('')}</div>
         </div>`;
     }
     window.setHero = function(i) { heroIdx = i; renderHomeHero(); const d = document.querySelectorAll('.hero-dot')[i]; if (d) d.focus(); };
@@ -7336,9 +7816,456 @@
     }
     // "Updated N s ago" ticks between refreshes.
     setInterval(() => { const el = document.getElementById('tv-updated'); if (el && clsLive.okAt) { const s = Math.round((Date.now() - clsLive.okAt) / 1000); el.textContent = 'Updated ' + (s < 5 ? 'just now' : s + ' s ago'); } }, 5000);
+    // ================== SOFT UNLOCK LEVELS (plan §4.2, §4.3) ==================
+    // In free practice (no lesson running) the store opens up as the student moves through the course.
+    //   Guided register: only the keys taught so far are active, with plain captions; L-BOSS is look-don't-change
+    //                    until Module 3; screens covered later are dimmed and say which module teaches them.
+    //   Full register:   everything active, authentic labels only. Always one click away in the store bar.
+    // Lessons keep their own focus keys and are not affected. Trainers and the admin always get Full.
+
+    // Which module opens each L-BOSS screen and Tools tab (plan §4.3; 6 and 7 are the stretch modules).
+    const LBOSS_SCREEN_MODULE = { maint: 1, ej: 1, viewlog: 2, batches: 3, impexp: 3, tasks: 3, entry: 4, report: 4, formmgr: 7 };
+    const TOOL_TAB_MODULE = { possetup: 6, scanner: 6, filemaint: 7, fixsil: 7, keyrdr: 7 };
+
+    function isStaffUser() { const r = signedRole(); return r === 'trainer' || r === 'admin'; }
+    // The furthest module the student has started (at least 1).
+    function studentStage() {
+      if (isStaffUser()) return 9;
+      let stage = 1;
+      COURSE.forEach(m => {
+        const n = parseInt(m.num, 10); if (!(n > stage) || !m.lessons) return;
+        if (m.lessons.some(l => { const r = lessonResult(l.id); return r.done || r.startedAt || r.guided; })) stage = n;
+      });
+      const cur = state.learning.current && state.learning.current.id;
+      if (cur) COURSE.forEach(m => { const n = parseInt(m.num, 10); if (n > stage && (m.lessons || []).some(l => l.id === cur)) stage = n; });
+      return stage;
+    }
+    // Guided until the student reaches Module 3 (plan §4.2), unless they picked a mode themselves.
+    function registerMode() {
+      if (isStaffUser()) return 'full';
+      return (state.registerModes || {})[state.classOwner || ''] || (studentStage() <= 2 ? 'guided' : 'full');
+    }
+    function softLocksOn() { return !L && registerMode() === 'guided'; }
+
+    function stageKeySet() {
+      const stage = studentStage(), set = new Set();
+      Object.keys(KEY_MODULE).forEach(k => { if (KEY_MODULE[k] <= stage) set.add(k); });
+      return set;
+    }
+    // Free practice: set the register's active keys and captions for the current mode.
+    function applyFreePractice() {
+      if (L) return;
+      const guided = softLocksOn();
+      focusKeys = guided ? stageKeySet() : null;
+      focusCaptions = guided;
+      if (typeof renderPosButtons === 'function') renderPosButtons();
+      markSoftLocks();
+    }
+    function lbossReadOnlyNow() { return softLocksOn() && studentStage() < 3; }
+
+    // Dim the L-BOSS screens and Tools tabs that a later module covers (Guided only).
+    function markSoftLocks() {
+      const on = softLocksOn(), stage = studentStage();
+      const mark = (el, n) => {
+        const locked = on && n > stage;
+        el.classList.toggle('soft-locked', locked);
+        if (locked) { el.title = `Trainer: covered ${n >= 6 ? 'in a stretch module' : 'in Module ' + n}. Switch the register to Full to explore it now.`; el.setAttribute('aria-disabled', 'true'); }
+        else { el.removeAttribute('title'); el.removeAttribute('aria-disabled'); }
+      };
+      document.querySelectorAll('#view-lboss [data-lboss]').forEach(b => mark(b, LBOSS_SCREEN_MODULE[b.dataset.lboss] || 1));
+      document.querySelectorAll('#tool-tabs [data-tool]').forEach(b => mark(b, TOOL_TAB_MODULE[b.dataset.tool] || 1));
+      if (typeof setReadOnlyBanner === 'function' && !L) setReadOnlyBanner(lbossReadOnlyNow(), 'free');
+      const tv = document.getElementById('view-tools');
+      if (tv) {
+        const lockAll = on && Object.values(TOOL_TAB_MODULE).every(n => n > stage);
+        let b = document.getElementById('tools-locked-banner');
+        if (!b && lockAll) {
+          b = document.createElement('div'); b.id = 'tools-locked-banner'; b.className = 'trainer-note';
+          b.innerHTML = '<span class="trainer-tag">Trainer</span><span>PosSetup &amp; Tools are covered in the stretch modules (6 and 7). Look around if you like; to use them now, switch the register to <button class="lv-btn lv-btn-sm" onclick="setRegisterMode(\'full\')">Full</button></span>';
+          tv.insertBefore(b, tv.children[1] || null);
+        }
+        if (b) b.classList.toggle('hidden', !lockAll);
+        tv.classList.toggle('tools-soft-locked', lockAll);
+      }
+    }
+    function softLockAlert(what, n) {
+      emit('soft_locked', { what, module: n });
+      posAlert('Trainer: not yet', `<strong>${escHtml(what)}</strong> is covered ${n >= 6 ? 'in a stretch module' : 'in Module ' + n}. You can still explore it: switch the register to <strong>Full</strong>.
+        <div style="margin-top:12px;"><button class="lv-btn lv-btn-primary lv-btn-sm" onclick="closeModal(); setRegisterMode('full')">Switch to Full</button></div>`);
+    }
+    window.setRegisterMode = function(mode) {
+      if (L) { showToast('Trainer: the lesson decides which keys are active. Leave it to switch.'); return; }
+      const m = mode === 'full' ? 'full' : 'guided';
+      state.registerModes = Object.assign({}, state.registerModes, { [state.classOwner || '']: m });
+      saveState(); applyFreePractice(); renderStoreBar();
+      emit('register_mode', { mode: m });
+      showToast(m === 'full' ? 'Full register: every key and screen is active.' : 'Guided register: the keys you have learnt, with captions.');
+    };
+    function registerModeToggle() {
+      if (isStaffUser()) return '';
+      const m = registerMode(), dis = L ? ' disabled' : '';
+      const t = L ? 'The lesson decides which keys are active' : 'Guided: the keys you have learnt so far, with captions. Full: everything, as on a real lane.';
+      return `<span class="sb-mode" role="group" aria-label="Register mode" title="${t}">
+        <button class="sb-chip${m === 'guided' ? ' on' : ''}" aria-pressed="${m === 'guided'}" onclick="setRegisterMode('guided')"${dis}>Guided</button><button class="sb-chip${m === 'full' ? ' on' : ''}" aria-pressed="${m === 'full'}" onclick="setRegisterMode('full')"${dis}>Full</button></span>`;
+    }
+
+    // Hook the screen switches and keep the locks current when the view or progress changes.
+    function guardSoftLocks() {
+      const origSub = window.lbossSub;
+      window.lbossSub = function(sub) {
+        const n = LBOSS_SCREEN_MODULE[sub] || 1;
+        if (softLocksOn() && n > studentStage()) { softLockAlert(({ maint: 'Maintenance', batches: 'Price Batches', report: 'Report & SQL Editor', entry: 'Entry', impexp: 'Import / Export', tasks: 'Tasks / Deploy', viewlog: 'View Log', ej: 'Journal', formmgr: 'Form Manager' })[sub] || sub, n); return; }
+        return origSub.apply(this, arguments);
+      };
+      const origTab = window.toolTab;
+      window.toolTab = function(t) {
+        const n = TOOL_TAB_MODULE[t] || 1;
+        if (softLocksOn() && n > studentStage()) { softLockAlert(({ possetup: 'Pos-Setup', scanner: 'Scanner Definition Table', filemaint: 'FileMaint', fixsil: 'FixSIL', keyrdr: 'KeyRdr' })[t] || t, n); return; }
+        return origTab.apply(this, arguments);
+      };
+      const origSwitch = window.switchView;
+      window.switchView = function() { const r = origSwitch.apply(this, arguments); if (!L) markSoftLocks(); return r; };
+      applyFreePractice();
+    }
+    // ================== QUESTION PLAYER: module-check quizzes, module warm-ups, Daily 5 (plan §3.5) ==================
+    // One question at a time, one try each, with the reason shown after every answer.
+    // Per-question history is kept in the learning results under "_q" so it syncs to the class server:
+    //   { [questionId]: { seen, wrong, last: 'YYYY-MM-DD', ok: bool } }  (Daily 5 favours questions answered wrongly)
+
+    function qStats() { return lessonResult('_q'); }
+    function recordAnswer(q, ok) {
+      const all = Object.assign({}, qStats()), s = Object.assign({ seen: 0, wrong: 0 }, all[q.id]);
+      s.seen++; if (!ok) s.wrong++; s.last = new Date().toISOString().slice(0, 10); s.ok = ok;
+      all[q.id] = s; state.learning.results._q = all;
+    }
+    const shuffled = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    // Pick n questions: wrong last time first, then never seen, then the rest; random within each group.
+    function pickQuestions(pool, n) {
+      const st = qStats(), w = q => { const s = st[q.id]; return !s ? 1 : s.ok === false ? 0 : 2; };
+      return [0, 1, 2].flatMap(g => shuffled(pool.filter(q => w(q) === g))).slice(0, n);
+    }
+
+    let QS = null;   // the running question set
+    function runQuestionSet(opts) {
+      if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
+      QS = Object.assign({ i: 0, right: 0, answered: null }, opts);
+      QS.questions = QS.questions.map(q => Object.assign({}, q, { options: shuffled(q.options) }));
+      renderQuestionSet();
+    }
+    function renderQuestionSet() {
+      if (!QS) return;
+      const n = QS.questions.length;
+      if (QS.i >= n) {
+        const pass = !QS.passMark || QS.right / n >= QS.passMark;
+        openModal(QS.title, `<div class="qs">
+          <div class="qs-score ${QS.passMark ? (pass ? 'ok' : 'bad') : ''}">${QS.right} of ${n} right</div>
+          <p class="qs-why">${QS.passMark ? (pass ? 'Passed. On to the practical.' : `You need ${Math.ceil(n * QS.passMark)} of ${n}. Look back at the module's lessons, then try again: you will get different questions.`) : (QS.doneText || 'Done. Questions you missed come back in your Daily 5.')}</p>
+          <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-close" onclick="finishQuestionSet()">${QS.passMark && pass ? 'Start the practical →' : QS.kind === 'daily' && /micro-task/.test(QS.doneText || '') ? 'Start the micro-task →' : 'Close'}</button></div></div>`);
+        return;
+      }
+      const q = QS.questions[QS.i], a = QS.answered, chosen = a !== null ? q.options[a] : null;
+      openModal(QS.title, `<div class="qs" role="group" aria-label="Question ${QS.i + 1} of ${n}">
+        <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}${q.id.includes('#') ? '' : ' <span class="draft-tag" title="Drafted for the trainer; the supervisor reviews the question bank">draft</span>'}</span></div>
+        <p class="rail-q">${escHtml(q.stem)}</p>
+        <div class="rail-options">${q.options.map((o, i) => `<button class="quiz-opt ${a === null ? '' : o.correct ? 'right' : a === i ? 'wrong' : ''}" onclick="answerQuestion(${i})" ${a !== null ? 'disabled' : ''}>${escHtml(o.text)}</button>`).join('')}</div>
+        ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${chosen.correct ? '✓ Right. ' : '✗ Not quite. '}${escHtml(chosen.correct ? chosen.why : chosen.why + ' ' + (q.options.find(o => o.correct) || {}).why)}</div>
+          <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-next" onclick="nextQuestion()">${QS.i === n - 1 ? 'See my score' : 'Next question →'}</button></div>` : ''}
+      </div>`);
+    }
+    window.answerQuestion = i => {
+      if (!QS || QS.answered !== null) return;
+      const q = QS.questions[QS.i], ok = !!q.options[i].correct;
+      QS.answered = i; if (ok) QS.right++;
+      recordAnswer(q, ok); emit('question_answered', { id: q.id, ok, set: QS.kind });
+      renderQuestionSet();
+      const nx = document.getElementById('qs-next'); if (nx) nx.focus();
+    };
+    window.nextQuestion = () => { if (!QS) return; QS.i++; QS.answered = null; renderQuestionSet(); };
+    window.finishQuestionSet = () => {
+      const done = QS; QS = null; closeModal();
+      saveState();
+      if (done && done.onDone) done.onDone(done.right, done.questions.length);
+    };
+
+    // ---- Module check quiz ----
+    window.startCheckQuiz = function() {
+      if (!L || L.lesson.kind !== 'check') return;
+      const lesson = L.lesson, mid = lesson.module.id;
+      runQuestionSet({ kind: 'check', title: `${lesson.title}: quiz`, passMark: CHECK_PASS, questions: pickQuestions(bankQuestions(mid), CHECK_QUESTIONS),
+        onDone: (right, n) => {
+          const r = lessonResult(lesson.id), pass = right / n >= CHECK_PASS;
+          setResult(lesson.id, { examScore: right / n, examBest: Math.max(r.examBest || 0, right / n), examTries: (r.examTries || 0) + 1, examPassed: !!r.examPassed || pass });
+          emit('check_quiz', { id: lesson.id, right, n, pass });
+          saveState();
+          if (L && L.lesson === lesson) { if (pass) beginTicket(); else renderRail(); }
+        } });
+    };
+
+    // ---- Module-intro warm-up: 3 questions from the modules before this one (retrieval practice, not graded) ----
+    function warmupPool(m) {
+      const idx = COURSE.indexOf(m);
+      return COURSE.slice(0, idx).filter(x => x.lessons).flatMap(x => bankQuestions(x.id));
+    }
+    function warmupButton(m) {
+      if (!m.lessons || COURSE.indexOf(m) < 2 || !warmupPool(m).length) return '';
+      return `<button class="lv-btn lv-btn-sm warmup-btn" onclick="startWarmup('${m.id}')" title="Three questions from earlier modules, to wake up what you already know. Not graded.">Warm-up · 3 questions</button>`;
+    }
+    window.startWarmup = function(mid) {
+      const m = COURSE.find(x => x.id === mid); if (!m) return;
+      runQuestionSet({ kind: 'warmup', title: `Warm-up for Module ${m.num}`, questions: pickQuestions(warmupPool(m), 3),
+        doneText: 'Warmed up. Questions you missed come back in your Daily 5.',
+        onDone: (right, n) => { emit('warmup_done', { module: mid, right, n }); } });
+    };
+
+    // ---- Daily 5 (plan §3.5): from modules the student has done work in, weighted to what they missed ----
+    //   2 quiz items + 1 "what would you check first?" case + 1 glossary card, then 1 register micro-task.
+    function dailyModules() { return COURSE.filter(m => (m.lessons || []).some(l => lessonDone(l.id))).map(m => m.id); }
+    function dailyState() { return lessonResult('_daily'); }
+    function dailyDoneToday() { return dailyState().last === todayIsoDate(); }
+    function todayIsoDate() { return new Date().toISOString().slice(0, 10); }
+    function glossaryQuestion(mods) {
+      if (typeof GLOSSARY === 'undefined') return null;
+      const known = GLOSSARY.filter(g => !g.tag && (!g.module || mods.includes(g.module)));
+      const pool = pickQuestions(known.map(g => ({ id: 'g:' + g.term, g })), known.length);
+      const pick = pool[0]; if (!pick) return null;
+      const others = shuffled(GLOSSARY.filter(g => g !== pick.g && !g.tag)).slice(0, 2);
+      return { id: pick.id, module: pick.g.module, type: 'glossary', source: 'Glossary', stem: `What is "${pick.g.term}"?`,
+        options: [{ text: pick.g.def, correct: true, why: '' }, ...others.map(o => ({ text: o.def, correct: false, why: `That is ${o.term}.` }))] };
+    }
+    function dailyMicroTask() {
+      // A done practice lesson with a "try it yourself" part; ones done with help come first.
+      const ls = ALL_LESSONS.filter(l => l.kind === 'sim' && l.solo && lessonDone(l.id));
+      const help = ls.filter(l => lessonResult(l.id).help);
+      return shuffled(help.length ? help : ls)[0] || null;
+    }
+    function dailyAvailable() { return !isStaffUser() && dailyModules().length > 0; }
+    window.startDaily5 = function() {
+      const mods = dailyModules(); if (!mods.length) { showToast('Daily 5 starts after your first finished lesson.'); return; }
+      const pool = mods.flatMap(m => bankQuestions(m));
+      const cases = pickQuestions(pool.filter(q => q.type === 'case'), 1);
+      const mcq = pickQuestions(pool.filter(q => q.type !== 'case'), 3 - cases.length);
+      const g = glossaryQuestion(mods);
+      const qs = [...mcq, ...cases, ...(g ? [g] : [])];
+      const task = dailyMicroTask();
+      runQuestionSet({ kind: 'daily', title: 'Daily 5', questions: qs,
+        doneText: task ? `Last one, number 5: a register micro-task. <strong>${escHtml(task.solo.goal)}</strong>` : 'Done for today. Questions you missed come back on another day.',
+        onDone: (right, n) => {
+          const d = dailyState(), today = todayIsoDate();
+          const yest = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+          setResult('_daily', { last: today, count: (d.count || 0) + 1, streak: d.last === today ? (d.streak || 1) : d.last === yest ? (d.streak || 0) + 1 : 1, lastScore: `${right}/${n}` });
+          saveState(); emit('daily5_done', { right, n });
+          if (task) startLesson(task.id, 'solo');
+          if (typeof renderHomeHero === 'function') renderHomeHero();
+        } });
+    };
+
+    // ---- Week-10 refresher: the core module checks again, no hints (plan §3.5) ----
+    function refresherDue() {
+      if (isStaffUser()) return false;
+      const started = state.learner && state.learner.startedAt ? new Date(state.learner.startedAt) : null;
+      const weeks = started ? (Date.now() - started) / (7 * 864e5) : 0;
+      const coreChecks = Object.values(MODULE_CHECKS).map(c => c.id);
+      return coreChecks.every(id => lessonDone(id)) || (weeks >= 9 && coreChecks.some(id => lessonDone(id)));
+    }
+    window.openRefresher = function() {
+      const rows = Object.keys(MODULE_CHECKS).map(mid => { const c = MODULE_CHECKS[mid], r = lessonResult(c.id);
+        return `<li style="display:flex; gap:10px; align-items:center; margin:6px 0;"><span style="flex:1;"><strong>${escHtml(c.title)}</strong>: ${escHtml(c.ticket.text.slice(0, 90))}…</span>
+          <button class="lv-btn lv-btn-sm" ${r.examPassed ? '' : 'disabled title="Pass this check once first"'} onclick="closeModal(); startLesson('${c.id}')">${r.done ? 'Run again' : 'Not passed yet'}</button></li>`; }).join('');
+      openModal('Refresher: the core practicals again', `<p style="margin-top:0;">Before the stretch modules and the capstone, run each core practical again with no hints and the trainer aids off. Your quiz pass is kept; go straight to the practical.</p><ul style="list-style:none; padding:0; margin:0;">${rows}</ul>`);
+    };
+    // ================== REFERENCE: glossary, how-to cards, synonym search (plan P3.7) ==================
+    // Tags: Legacy (old versions or procedures), Paradox only (the old Paradox database tools),
+    //       US only (US store profile), Demo only (demo and training installs, never a customer site).
+    // "aka" lists the words people actually say, so a search for "void" finds Error Correc.
+    const GLOSSARY = [
+      { term: 'L-POS', aka: ['register', 'lane program', 'front end', 'till'], module: 'M1', def: 'The register program on each lane. It sells from its own copy of the items, so it keeps selling when the office is down.' },
+      { term: 'L-BOSS', aka: ['back office', 'office PC', 'BOSS'], module: 'M1', def: 'The back-office program. Items, prices, cashiers and reports are kept here and sent to the lanes.' },
+      { term: 'Lane', aka: ['terminal', 'register 001', 'POS 1'], module: 'M0', def: 'One checkout: a PC running L-POS with its scanner, printer and drawer. The trainer store has Lane 001.' },
+      { term: 'PLU', aka: ['item number', 'product code', 'price look-up'], module: 'M1', def: 'The number of an item in the item file. Type the number, then press [PLU] to ring it.' },
+      { term: 'Department key', aka: ['dept', 'open department', 'Grocery key', 'Produce key'], module: 'M1', def: 'Rings an amount straight into a department, with no item record. Used for items without a PLU.' },
+      { term: 'Split pricing', aka: ['@/for', 'multi-buy', '3 for $1', 'quantity pricing'], module: 'M1', def: 'Selling part of a deal: 2 @/for 3 @/for 1.00 rings 2 items of a "3 for $1.00" deal, and the lane divides the price.' },
+      { term: 'Error Correc', aka: ['void', 'void a line', 'line void', 'delete item'], module: 'M1', def: 'Voids one line of the current sale. The void shows on the journal under the cashier.' },
+      { term: 'Cancel Sale', aka: ['void sale', 'cancel transaction', 'abort sale'], module: 'M1', def: 'Voids the whole current sale.' },
+      { term: 'Clear', aka: ['clear entry', 'backspace'], module: 'M1', def: 'Empties what is being typed. It does not touch lines already rung.' },
+      { term: 'Tender', aka: ['payment', 'pay', 'media'], module: 'M1', def: 'How the customer pays: cash, cheque, MC/Visa, debit and so on. Only cash gives change.' },
+      { term: 'Journal (EJ)', aka: ['electronic journal', 'transaction log', 'EJ'], module: 'M1', def: 'The record of every sale. The lane keeps its own; L-BOSS shows the copy polling has collected.' },
+      { term: 'Hold & Recall', aka: ['suspend', 'park a sale', 'resume'], module: 'M2', def: 'Parks the current sale so you can serve someone else, then brings it back.' },
+      { term: 'Refund', aka: ['return', 'money back'], module: 'M2', def: 'Press [Refund] first, then ring the item: it becomes a return line and the customer is paid back.' },
+      { term: 'Price Modify', aka: ['price override', 'change price at the till'], module: 'M2', def: 'Changes the price of the current entry only (the usual setting). A store can program it to update the back office too.' },
+      { term: 'Training mode', aka: ['practice mode', 'training'], module: 'M2', def: 'Sales ring and print but are not saved to the sales files. Always check the lane is back in normal mode.' },
+      { term: 'Pickup', aka: ['cash drop', 'skim', 'pick-up'], module: 'M2', def: 'Takes extra cash out of the drawer to the office. Amount first, then the key.' },
+      { term: 'Loan', aka: ['change fund', 'add float', 'paid in'], module: 'M2', def: 'Adds change to the drawer. Amount first, then the key.' },
+      { term: 'Float', aka: ['opening cash', 'starting cash', 'bank'], module: 'M4', def: 'The cash the drawer starts the day with. It is part of the cash expected at close.' },
+      { term: 'Register Outbox', aka: ['lane outbox', 'sales waiting', 'outbox'], module: 'M0', def: 'Where the lane keeps finished sales until polling collects them for the office.' },
+      { term: 'Register Inbox', aka: ['lane inbox', 'inbox'], module: 'M3', def: 'Where changes from the office wait on the lane until L-POS is running and reads them.' },
+      { term: 'Local Outbox', aka: ['L-BOSS outbox', 'office outbox', 'changes waiting'], module: 'M3', def: 'Where L-BOSS keeps changes for a lane it cannot reach. Polling delivers them when the lane is back.' },
+      { term: 'Polling', aka: ['communication', 'comms', 'polling cycle'], module: 'M0', def: 'The regular exchange between L-BOSS and the lanes: it collects sales and delivers waiting changes.' },
+      { term: 'Communicate Now', aka: ['poll now', 'force polling'], module: 'M4', def: 'In File: View Polling Status, runs a polling cycle straight away instead of waiting.' },
+      { term: 'Post', aka: ['save', 'post a change'], module: 'M3', def: 'Saves a change in L-BOSS. The lane does not have it until it is sent.' },
+      { term: 'Send to register (Satellite)', aka: ['satellite', 'send', 'send one item', 'single deploy'], module: 'M3', def: 'Sends the item, cashier or account you changed to the lane. The icon turns green when something posted is waiting.' },
+      { term: 'Deploy all changes', aka: ['deploy', 'full deploy', 'send everything'], module: 'M3', def: 'Tasks / Deploy: sends everything waiting, including price batches and PosSetup changes.' },
+      { term: 'Price batch', aka: ['promotion', 'promo', 'sale price', 'batch'], module: 'M3', def: 'A set of temporary prices with dates. Batches only reach the lane with Deploy all changes.' },
+      { term: 'Operator', aka: ['cashier', 'cashier number', 'user'], module: 'M3', def: 'A cashier record: number, name, password and security level. Set up in Maintenance → Operators, then sent to the lane.' },
+      { term: 'Security level', aka: ['access level', 'permissions'], module: 'M3', def: 'Decides which keys and screens an operator may use.' },
+      { term: 'View Log', aka: ['logs', 'status screen', 'U S N Ck Lo'], module: 'M2', def: 'L-BOSS log tabs: U urgent messages, S status (what is waiting where), N normal messages, Ck sales check, Lo file exchanges.' },
+      { term: 'Urgent message', aka: ['U tab', 'red message', 'alert'], module: 'M2', def: 'A problem L-BOSS wants someone to act on, such as an import error or a demo limit. Read it first.' },
+      { term: 'Cashier report', aka: ['operator report', 'Alt-F2'], module: 'M4', def: 'The lane report for the cashier signed on: sales, tax, tenders and the drawer.' },
+      { term: 'Terminal report', aka: ['lane report', 'register report'], module: 'M4', def: 'The lane report for everything rung on that lane today. Works offline.' },
+      { term: 'Floating cashier report', aka: ['all lanes cashier report'], module: 'M4', def: 'A cashier report for a cashier who works on more than one lane. It needs the network to the office.' },
+      { term: 'Media declaration', aka: ['drawer count', 'cash count', 'declaration', 'cash up'], module: 'M4', def: 'L-BOSS Entry → Pick-up / Media Declaration: the counted drawer is entered and L-BOSS shows over or short.' },
+      { term: 'Over / short', aka: ['shortage', 'overage', 'difference'], module: 'M4', def: 'Counted minus expected. Less cash than expected is short; more is over.' },
+      { term: 'Tax 1 / Tax 2', aka: ['GST', 'RST', 'PST', 'HST', 'QST', 'sales tax'], module: 'M1', def: 'The two tax keys of L-POS. The trainer captions them with your province\'s tax names.' },
+      { term: 'Hardware key (KeyRdr)', aka: ['licence', 'license', 'dongle', 'PT600', 'KeyRdr'], module: 'M5a', def: 'The licence key. KeyRdr shows whether it is present. Without it the install runs as a demo with a $100 sales limit.' },
+      { term: 'Demo limit', aka: ['demo mode', '$100 limit', 'DEMO LIMIT'], tag: 'Demo only', module: 'M5a', def: 'A demo install stops processing sales after $100. On a customer site, escalate: it is a licensing question.' },
+      { term: 'Report_Blank.sql', aka: ['demo reset', 'blank reports'], tag: 'Demo only', module: 'M5a', def: 'Clears the sales of a demo or training install. Never run it on a customer site.' },
+      { term: 'PosSetup', aka: ['pos setup', 'buttons', 'keyboard layout'], module: 'M5b', def: 'The tool that sets up keys, buttons and tender options. Changes go to the lane with Deploy all changes.' },
+      { term: 'Scanner Definition Table', aka: ['barcode prefix', 'scanner table'], module: 'M5b', def: 'Rules that strip or change barcode prefixes (like A0) before the lane looks the item up.' },
+      { term: 'FileMaint', aka: ['file maintenance', 'Paradox tool'], tag: 'Paradox only', module: 'M7', def: 'Repairs and maintains the old Paradox data files.' },
+      { term: 'FixSIL', aka: ['repair duplicates', 'SIL repair'], tag: 'Paradox only', module: 'M7', def: 'Finds and repairs duplicate records in SIL item files.' },
+      { term: '.hdr header file', aka: ['header', 'import header', 'hdr'], tag: 'Legacy', module: 'M7', def: 'The small file that tells the import what a data file holds. Covered in the stretch modules.' },
+      { term: 'Archive bit', aka: ['archive flag'], tag: 'Legacy', module: 'M7', def: 'A Windows file flag the old import used to tell new files from processed ones.' },
+      { term: 'Food Stamp / WIC', aka: ['EBT', 'food stamps'], tag: 'US only', module: 'M7', def: 'US tender keys. They only appear in the US store profile.' },
+      { term: 'Staging', aka: ['set up a store', 'install', 'staging lab'], module: '', def: 'Preparing a new store\'s PCs before they go to site: names, shares, network and the first deploy.' }
+    ];
+    const HOWTO = [
+      { title: 'Sign on to a lane', module: 'M1', steps: ['Type the cashier number.', 'Press [Cshr ID #].', 'To sign off, press [Cshr ID #] again with nothing typed.'] },
+      { title: 'Ring an item by number', module: 'M1', steps: ['Type the PLU number.', 'Press [PLU].', 'For several: type the quantity, press [@/for] first.'] },
+      { title: 'Void one line', module: 'M1', steps: ['Select the line with [Up] / [Down].', 'Press [Error Correc].'] },
+      { title: 'Take a split payment', module: 'M1', steps: ['Press [Sub Total].', 'Type the cash amount, press [Cash].', 'Press [Debit] or [MC Visa] for the exact balance: cards give no change.'] },
+      { title: 'Refund an item', module: 'M2', steps: ['Press [Refund].', 'Ring the item.', 'Sub Total and pay the customer back.'] },
+      { title: 'Pick up cash from the drawer', module: 'M2', steps: ['Type the amount.', 'Open [Tender Menu], press [Pickup].', 'Press [Cash], then [Pickup] again to finish.'] },
+      { title: 'Change a price and send it', module: 'M3', steps: ['L-BOSS → Maintenance → PLU: open the item.', 'Type the new price and post it.', 'Click Send to register (Satellite), or Tasks / Deploy → Deploy all changes.', 'On the lane: type the PLU, press [Price Check].'] },
+      { title: 'Add a cashier', module: 'M3', steps: ['L-BOSS → Maintenance → Register > Operators.', 'Add the number, name and level; post it.', 'Click Send to register.', 'Sign the cashier on at the lane to prove it.'] },
+      { title: 'Find what is waiting, and where', module: 'M5a', steps: ['L-BOSS → View Log → S (Status).', 'Local Outbox: changes the office could not deliver.', 'Register Outbox: sales the office has not collected.', 'Lane not reachable? Check the cable, switch and that the lane PC is on.'] },
+      { title: 'Collect the latest figures now', module: 'M4', steps: ['L-BOSS → File: View Polling Status.', 'Click Communicate Now.'] },
+      { title: 'Post the drawer count', module: 'M4', steps: ['Communicate Now first, so the figures are current.', 'L-BOSS → Entry → Pick-up / Media Declaration.', 'Type the counted cash (and any other media), then Post Declaration.'] },
+      { title: 'Print the lane reports', module: 'M4', steps: ['[Option Menu] → Reports (Ctrl-F5).', 'Cashier, terminal or floating cashier report (Alt-F2 prints the cashier report).'] }
+    ];
+    const TAG_CLASS = { 'Legacy': 'tag-legacy', 'Paradox only': 'tag-paradox', 'US only': 'tag-us', 'Demo only': 'tag-demo' };
+    const tagHtml = t => t ? `<span class="ref-tag ${TAG_CLASS[t] || ''}">${escHtml(t)}</span>` : '';
+    function moduleLabel(mid) { const m = COURSE.find(x => x.id === mid); return m ? `Module ${m.num}` : ''; }
+    function refMatches(q, words) { const ql = q.toLowerCase(); return !ql || words.some(w => String(w).toLowerCase().includes(ql)); }
+
+    let refTab = 'glossary';
+    window.setRefTab = function(t) { refTab = t; renderReference(); if (t === 'manual') renderGuide(); };
+    function renderReference() {
+      const box = document.getElementById('ref-panel'); if (!box) return;
+      document.querySelectorAll('#ref-tabs [data-ref]').forEach(b => { const on = b.dataset.ref === refTab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+      const q = ((document.getElementById('guide-search') || {}).value || '').trim();
+      const manual = document.getElementById('guide-manual');
+      if (manual) manual.classList.toggle('hidden', refTab !== 'manual');
+      box.classList.toggle('hidden', refTab === 'manual');
+      if (refTab === 'glossary') {
+        const rows = GLOSSARY.filter(g => refMatches(q, [g.term, g.def, g.tag || '', ...g.aka])).sort((a, b) => a.term.localeCompare(b.term));
+        box.innerHTML = rows.length ? `<dl class="ref-gloss">${rows.map(g => `<div class="ref-item"><dt>${escHtml(g.term)} ${tagHtml(g.tag)} <span class="ref-mod">${moduleLabel(g.module)}</span></dt>
+          <dd>${escHtml(g.def)}${g.aka.length ? `<div class="ref-aka">Also called: ${g.aka.map(escHtml).join(', ')}</div>` : ''}</dd></div>`).join('')}</dl>`
+          : `<p class="card-desc">No glossary words match "<strong>${escHtml(q)}</strong>". Try the How-to cards or the Manual tab.</p>`;
+      } else if (refTab === 'howto') {
+        const rows = HOWTO.filter(h => refMatches(q, [h.title, ...h.steps]));
+        box.innerHTML = rows.length ? `<div class="ref-howto">${rows.map(h => `<div class="ref-card"><div class="ref-card-head"><strong>${escHtml(h.title)}</strong><span class="ref-mod">${moduleLabel(h.module)}</span></div>
+          <ol>${h.steps.map(s => `<li>${escHtml(s)}</li>`).join('')}</ol></div>`).join('')}</div>`
+          : `<p class="card-desc">No how-to cards match "<strong>${escHtml(q)}</strong>".</p>`;
+      }
+      const count = document.getElementById('guide-match-count');
+      if (count && refTab !== 'manual') count.textContent = q ? `Searching "${q}", including the words people use for each term.` : (refTab === 'glossary' ? `${GLOSSARY.length} words, A to Z.` : `${HOWTO.length} how-to cards.`);
+    }
+    // The one search box serves all three tabs; synonyms find the glossary term.
+    (function hookGuideSearch() {
+      const orig = window.filterGuide;
+      window.filterGuide = function() { if (refTab === 'manual') return orig.apply(this, arguments); renderReference(); };
+    })();
+    window.openGlossaryTerm = function(term) {
+      refTab = 'glossary'; switchView('guide');
+      const box = document.getElementById('guide-search'); if (box) box.value = term;
+      renderReference();
+    };
+    // ================== PROGRESS PAGE (plan §3.5, P3.6; supervisor report fields Q13) ==================
+    // One page per student: per-module results, "with help" count, tickets, module checks, Daily 5,
+    // optional "seen on the job" notes, and "How the real system differs" cards. Print = one page; Save = JSON.
+
+    // Drafted from the 2007 manuals the trainer follows; the supervisor replaces these with real site experience.
+    const REAL_DIFFERS = {
+      M1: ['Key layouts are set per store in PosSetup: keys can sit in other places or have other names, and some lanes are keyboard-only.', 'The trainer\'s items and prices are made up. A real store has thousands of items, often with scanned barcodes only.'],
+      M2: ['Which keys need a manager, and whether [Price Modify] also updates the back office, depend on how the store was set up.', 'Refund and pickup limits, and receipt wording, vary by store.'],
+      M3: ['A store with several lanes needs every change on every lane: check more than one lane.', 'Many sites send changes on a schedule (Tasks) as well as by hand. Newer versions may have different Maintenance screens.'],
+      M4: ['Report layouts, the float and which media are declared differ by store. Some stores count the drawer in the office.', 'End-of-day steps are often run by the store manager; you support them over the phone.'],
+      M5a: ['There is no Trainer button on site: you check cables and switches, ping the lane PC, and see whether L-POS is running.', 'Licence, hardware-key and demo questions always go to your supervisor.']
+    };
+
+    function seenNotes() { return lessonResult('_seen'); }
+    window.saveSeenNote = function(mid) {
+      const v = id => ((document.getElementById(`seen-${id}-${mid}`) || {}).value || '').trim();
+      const note = { date: v('date'), site: v('site'), what: v('what') };
+      const all = Object.assign({}, seenNotes()); if (note.what || note.site) all[mid] = note; else delete all[mid];
+      state.learning.results._seen = all; saveState();
+      showToast(note.what || note.site ? 'Saved. It will be on your printed report for your supervisor to initial.' : 'Note removed.');
+      renderProgressPage();
+    };
+
+    function moduleSummary(m) {
+      const ls = (m.lessons || []).filter(l => !l.optional && l.kind !== 'check');
+      const check = (m.lessons || []).find(l => l.kind === 'check');
+      const done = ls.filter(l => lessonDone(l.id)), cr = check ? lessonResult(check.id) : {};
+      return {
+        id: m.id, num: m.num, title: m.title,
+        lessons: ls.length, done: done.length, stars: done.filter(l => !lessonResult(l.id).help).length,
+        withHelp: done.filter(l => lessonResult(l.id).help).length,
+        tickets: ls.filter(l => l.kind === 'ticket').length, ticketsDone: ls.filter(l => l.kind === 'ticket' && lessonDone(l.id)).length,
+        check: check ? { id: check.id, quizBest: typeof cr.examBest === 'number' ? Math.round(cr.examBest * 100) : null, quizPassed: !!cr.examPassed, practical: !!cr.done, tries: cr.examTries || 0 } : null,
+        complete: check ? !!cr.done : ls.length > 0 && done.length === ls.length,
+        seen: seenNotes()[m.id] || null
+      };
+    }
+    function progressSummary() {
+      const mods = COURSE.filter(m => m.lessons && !m.stretch).map(moduleSummary);
+      const d = lessonResult('_daily');
+      return { mods, daily: { count: d.count || 0, streak: d.streak || 0, last: d.last || '' },
+        totals: ['lessons', 'done', 'stars', 'withHelp', 'tickets', 'ticketsDone'].reduce((o, k) => (o[k] = mods.reduce((a, m) => a + m[k], 0), o), {}),
+        checks: mods.filter(m => m.check).length, checksPassed: mods.filter(m => m.check && m.check.practical).length };
+    }
+
+    function renderProgressPage() {
+      const box = document.getElementById('progress-page'); if (!box) return;
+      const p = progressSummary(), l = state.learner || {};
+      const tile = (n, label, sub) => `<div class="pg-tile"><div class="pg-num">${n}</div><div class="pg-label">${label}</div>${sub ? `<div class="pg-sub">${sub}</div>` : ''}</div>`;
+      const checkCell = m => !m.check ? '<span class="pg-muted">No check</span>'
+        : `${m.check.quizBest === null ? '<span class="pg-muted">Quiz not taken</span>' : `Quiz ${m.check.quizBest}%${m.check.quizPassed ? ' ✓' : ''}`} · ${m.check.practical ? 'Practical ✓' : '<span class="pg-muted">Practical to do</span>'}`;
+      box.innerHTML = `
+        <div class="card pg-head">
+          <div><h2 class="card-title" style="font-size:16px;">${escHtml(l.name || 'Your progress')}</h2>
+            <p class="card-desc">Started ${escHtml(l.startedAt || '-')} · ${l.track === 'core+support' ? 'Core + support stretch' : 'Core track'}. A module is complete when its module check is passed: the quiz (80 %) and the practical with no hints.</p></div>
+          <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save as file (JSON)</button></div>
+        </div>
+        <div class="pg-tiles">
+          ${tile(`${p.totals.done} / ${p.totals.lessons}`, 'Lessons and tickets done')}
+          ${tile(p.totals.stars, '★ Without help', `${p.totals.withHelp} with help`)}
+          ${tile(`${p.totals.ticketsDone} / ${p.totals.tickets}`, 'Tickets solved')}
+          ${tile(`${p.checksPassed} / ${p.checks}`, 'Module checks passed')}
+          ${tile(p.daily.count, 'Daily 5 done', p.daily.streak > 1 ? `${p.daily.streak} days in a row` : '')}
+        </div>
+        <div class="card"><table class="pg-table"><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Module check</th><th>Status</th></tr></thead><tbody>
+          ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${m.done} / ${m.lessons}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
+            <td>${m.complete ? '<span class="badge badge-ok">Complete</span>' : m.done ? '<span class="badge badge-blue">In progress</span>' : '<span class="badge">Not started</span>'}</td></tr>`).join('')}
+        </tbody></table></div>
+        <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>
+        <div class="pg-mods">${p.mods.filter(m => REAL_DIFFERS[m.id]).map(m => `<details class="card pg-mod"${m.done ? '' : ''}>
+          <summary><strong>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</strong>${m.seen ? ' <span class="badge badge-ok">seen on the job</span>' : ''}</summary>
+          <div class="rail-label" style="margin-top:8px;">How the real system differs <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div>
+          <ul class="rail-list">${REAL_DIFFERS[m.id].map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
+          <div class="rail-label">Seen on the job (optional)</div>
+          <p class="card-desc" style="margin:2px 0 6px;">If you did this at a customer site with a colleague, write one line. Your supervisor initials it on the printed report. It is never needed to pass.</p>
+          <div class="pg-seen">
+            <input id="seen-date-${m.id}" class="lv-input" type="date" aria-label="Date" value="${escHtml((m.seen || {}).date || '')}"/>
+            <input id="seen-site-${m.id}" class="lv-input" placeholder="Site (store name)" aria-label="Site" value="${escHtml((m.seen || {}).site || '')}"/>
+            <input id="seen-what-${m.id}" class="lv-input" placeholder="What you did" aria-label="What you did" value="${escHtml((m.seen || {}).what || '')}"/>
+            <button class="lv-btn lv-btn-sm" onclick="saveSeenNote('${m.id}')">Save</button>
+          </div></details>`).join('')}</div>`;
+    }
+    window.renderProgressPage = renderProgressPage;
 
     // ================== STARTUP (always the last script): Welcome (first run) then a 3-stop orientation ==================
     guardLbossActions();
+    guardSoftLocks();
     function isWelcomeOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Welcome'; }
     window.showWelcome = function() {
       openModal('Welcome', `<div style="display:flex; flex-direction:column; gap:12px;">
