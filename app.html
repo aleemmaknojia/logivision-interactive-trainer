@@ -2419,9 +2419,10 @@
     const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };
     const SCHEMA_VERSION = 2;
 
+    // levels: extra price levels (PG §3, the price level table). Level 1 is price. Rung with Alt-F5 on L-POS.
     const DEFAULT_PLUS = [
-      { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.69 } },
+      { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.49 } },
       { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
@@ -2429,7 +2430,7 @@
       { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: false, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 4.99 } },
       { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
       { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
     ];
@@ -2526,9 +2527,12 @@
         if (typeof p.soldQty !== 'number') p.soldQty = 0;
         if (typeof p.soldAmt !== 'number') p.soldAmt = 0;
         if (!Array.isArray(p.aliases)) p.aliases = p.plu === '6489057600' ? ['064890576007'] : [];
+        if (!p.levels && defLevels[p.plu]) p.levels = Object.assign({}, defLevels[p.plu]);   // price levels, added Dec 2026
       });
+      const defLevels = Object.fromEntries(DEFAULT_PLUS.filter(p => p.levels).map(p => [p.plu, p.levels]));
       if (s.lbossDb) fixPlus(s.lbossDb.plus);
       if (s.posDb) fixPlus(s.posDb.plus);
+      Object.values(s.parkedLanes || {}).forEach(pl => { if (pl && pl.posDb) fixPlus(pl.posDb.plus); });
       if ((s.schemaVersion || 1) < 2) {
         // v2: Canadian tax flags on demo items, fixed UPC-2 rule, event flags, learner profile, saved held sales.
         const defaults = new Set(DEFAULT_PLUS.map(p => p.plu));
@@ -2930,7 +2934,7 @@
       { l: 'Vendor Cpn', c: 'c-red', act: () => applyCoupon('Vendor Coupon', false) },
       { l: 'Grocery', c: 'c-yellow span-2', act: () => ringSubDept('Grocery', false, true) },
       { l: 'Grocery Taxable', c: 'c-orange span-2', act: () => ringSubDept('Grocery Taxable', true, false, true) },
-      { l: 'Price Modify', c: 'c-blue', act: () => { pos.mode = 'price_modify_scan'; renderLposAll(); } },
+      { l: 'Price Modify', c: 'c-blue', act: () => { pos.mode = 'price_modify_scan'; pos.modeData = null; renderLposAll(); } },
       { l: 'Option Menu', c: 'c-blue', act: () => openOptionMenu() }
     ];
     const LPOS_BOT_MAIN = [
@@ -3195,13 +3199,13 @@
           addItemToReceipt(item, 1, newP, false);
           // DG §2.2: the button is programmed either for this entry only (default, a local override) or to update the
           // back-office master, which L-BOSS then deploys to all lanes; that needs the server online (assumption: offline = this entry only).
-          const toMaster = state.priceModifyUpdatesBackOffice && laneReachable();
+          const wantBack = state.priceModifyUpdatesBackOffice || !!pos.modeData.toBack, toMaster = wantBack && laneReachable();
           if (toMaster) {
             const master = state.lbossDb.plus.find(p => p.plu === item.plu);
             if (master) { master.price = +newP.toFixed(2); sendToAllLanes(makePackage('one', { plus: [clone(master)] })); }
             addMailslot(`Price Modify -> PLU ${item.plu} (${fmtMoney(newP)}) updated in L-BOSS and deployed`);
-          } else if (state.priceModifyUpdatesBackOffice) showToast('Server not available: price changed for this entry only.');
-          emit('price_modify', { plu: item.plu, price: newP, master: toMaster });
+          } else if (wantBack) showToast('Server not available: price changed for this entry only.');
+          emit('price_modify', { plu: item.plu, price: newP, master: toMaster, toBack: !!pos.modeData.toBack });
           pos.mode = null; pos.buffer = ''; saveState(); renderLposAll();
         }
         return;
@@ -3224,7 +3228,7 @@
       if (fromScanner) { triggerScannerLaser(true); playScanBeep(true); }
       if (pos.mode === 'bottle_scan') { pos.mode = null; const dep = item.bottle > 0 ? item.bottle : 0.10; pos.receipt.push({ lineId: pos.nextLineId++, type: 'dept', desc: `BOTTLE RETURN (${item.desc.slice(0,10)})`, qty: 1, unitPrice: -dep, total: -dep, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false }); renderLposAll(); return; }
       if (pos.mode === 'price_check_once' || pos.mode === 'price_check_lock') { showPriceCheckItem(item); if (pos.mode === 'price_check_once') pos.mode = null; renderLposAll(); return; }
-      if (pos.mode === 'price_modify_scan') { pos.mode = 'price_modify_new'; pos.modeData = { item }; pos.buffer = String(item.price.toFixed(2)); renderLposAll(); return; }
+      if (pos.mode === 'price_modify_scan') { pos.mode = 'price_modify_new'; pos.modeData = { item, toBack: !!(pos.modeData && pos.modeData.toBack) }; pos.buffer = String(item.price.toFixed(2)); renderLposAll(); return; }
       if (pos.mode === 'refund') {
         // DG §3.4: with Force price confirmation on, the lane shows the current price; [PLU] confirms it, or type another amount first.
         if (state.refundPriceConfirm) { pos.mode = 'refund_confirm'; pos.modeData = { item }; pos.buffer = String((item.salePrice !== null ? item.salePrice : item.price).toFixed(2)); showPriceCheckItem(item); renderLposAll(); return; }
@@ -3237,12 +3241,14 @@
     window.sellOpenFromNotFound = function(code) { closeModal(); pos.mode = 'open_dept'; pos.buffer = ''; renderLposAll(); showToast(`Item ${code} not on file: type the price, then press a department key.`); };
     function addItemToReceipt(item, qty, overridePrice, isRefund) {
       let unit = overridePrice !== null ? overridePrice : (item.salePrice !== null ? item.salePrice : item.price);
+      const lvl = pos.priceLevel || 1, lvlPrice = lvl > 1 && overridePrice === null && item.levels ? item.levels[lvl] : undefined;
+      if (typeof lvlPrice === 'number') unit = lvlPrice;
       if (overridePrice === null && item.lqdQty > 0 && qty >= item.lqdQty && item.lqdPrice !== null) unit = item.lqdPrice;
       const lineTotal = +(unit * qty * (isRefund ? -1 : 1)).toFixed(2);
       const t1 = pos.shifts.tax1 ? !item.tax1 : item.tax1, t2 = pos.shifts.tax2 ? !item.tax2 : item.tax2, fs = pos.shifts.fs ? !item.fs : item.fs;
       pos.shifts = { tax1: false, tax2: false, fs: false };
       if (pos.managerOverride && pos.managerOverride.scope === 1) pos.managerOverride = null;
-      const line = { lineId: pos.nextLineId++, type: 'item', plu: item.plu, upc: item.upc, desc: (isRefund ? 'REFUND: ' : '') + item.desc, qty, unitPrice: unit, total: lineTotal, tax1: t1, tax2: t2, fs, wic: item.wic, disc: item.disc, promo: item.promo, voided: false };
+      const line = { lineId: pos.nextLineId++, type: 'item', plu: item.plu, upc: item.upc, desc: (isRefund ? 'REFUND: ' : '') + item.desc + (typeof lvlPrice === 'number' ? ' L' + lvl : ''), qty, unitPrice: unit, total: lineTotal, tax1: t1, tax2: t2, fs, wic: item.wic, disc: item.disc, promo: item.promo, voided: false };
       pos.receipt.push(line); pos.selectedLineId = line.lineId;
       if (item.bottle > 0 && !isRefund) pos.receipt.push({ lineId: pos.nextLineId++, type: 'dept', desc: 'BOTTLE DEPOSIT', qty, unitPrice: item.bottle, total: +(item.bottle * qty).toFixed(2), tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
       updateItemDetailCard(line); evaluateMissions();
@@ -3324,7 +3330,7 @@
       emit('subtotal_discount', { pct, amount: +total.toFixed(2) }); renderLposAll();
     }
     function errorCorrect() { if (!requireCashier()) return; const target = pos.receipt.find(r => r.lineId === pos.selectedLineId && !r.voided) || [...pos.receipt].reverse().find(r => !r.voided); if (!target) { posAlert('Error Correc', 'No active line.'); return; } target.voided = true; renderLposAll(); }
-    function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
+    function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.priceLevel = 1; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
     function moveSelectedLine(delta) { if (!pos.receipt.length) return; let idx = pos.receipt.findIndex(r => r.lineId === pos.selectedLineId); if (idx === -1) idx = pos.receipt.length - 1; idx = Math.max(0, Math.min(pos.receipt.length - 1, idx + delta)); pos.selectedLineId = pos.receipt[idx].lineId; renderLposAll(); }
     function pressSubtotal() { if (!requireCashier() || !pos.receipt.some(r => !r.voided)) return; pos.screen = 'tender'; renderPosButtons(); renderLposAll(); }
     // L-POS Training mode (Ctrl-T, PG §16.1): sales ring and print but are not written to the sales files.
@@ -3343,7 +3349,7 @@
         pos.heldSales.push({ holdId, items: JSON.parse(JSON.stringify(pos.receipt)), customer: pos.customer, total: tot });
         pos.lastReceiptText = `*** HOLD RECEIPT ***\nHold ID: ${holdId}\nTotal: ${fmtMoney(tot)}\n[ |||| ||| ||||| |||| ]`;
         document.getElementById('pos-last-receipt').textContent = pos.lastReceiptText;
-        pos.receipt = []; pos.customer = null; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); emit('sale_held', { holdId, total: tot }); showToast(`Sale placed on hold (${holdId})`); return;
+        pos.receipt = []; pos.customer = null; pos.priceLevel = 1; pos.screen = 'main'; saveState(); renderPosButtons(); renderLposAll(); emit('sale_held', { holdId, total: tot }); showToast(`Sale placed on hold (${holdId})`); return;
       }
       if (!pos.heldSales.length) { posAlert('Hold & Recall', 'No transactions on hold.'); return; }
       if (pos.heldSales.length === 1) { const h = pos.heldSales.pop(); pos.receipt = h.items; pos.customer = h.customer; pos.nextLineId = Math.max(pos.nextLineId, ...h.items.map(r => r.lineId + 1)); posSnap = snapPos(); saveState(); renderLposAll(); emit('sale_recalled', { holdId: h.holdId }); }
@@ -3531,7 +3537,7 @@
       const live = pos.receipt.filter(r => !r.voided);
       emit('sale_complete', { inv, total: tots.total, paid: tots.paid, change, training: pos.trainingMode, methods: live.filter(r => r.type === 'tender').map(r => r.desc.replace('TENDER: ', '')), plus: live.filter(r => r.type === 'item').map(r => r.plu), lines: live.filter(r => r.type === 'item' || r.type === 'dept').length });
       posAlert(change > 0 ? `Sale Complete — Change: ${fmtMoney(change)}` : 'Sale Complete', `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${rcptStr}</pre>`);
-      pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.managerOverride = null; pos.screen = 'main';
+      pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.managerOverride = null; pos.priceLevel = 1; pos.screen = 'main';
       renderPosButtons(); saveState(); renderLposAll();
     }
     function calcTotals() {
@@ -3555,7 +3561,7 @@
     function renderLposAll() {
       const rcptEl = document.getElementById('lpos-receipt');
       if (!pos.receipt.length) rcptEl.innerHTML = `<div style="color:#93c5fd; text-align:center; margin-top:78px;">${pos.cashier ? 'Ready — Scan or enter PLU' : 'Press 6 then [Cshr ID #] to Sign In'}</div>`;
-      else { rcptEl.innerHTML = pos.receipt.map(r => `<div class="rcpt-line ${r.lineId === pos.selectedLineId ? 'selected' : ''} ${r.voided ? 'voided' : ''}" onclick="selectReceiptLine(${r.lineId})"><span>${r.qty !== 1 ? r.qty + 'x ' : ''}${r.desc}</span><span>${fmtMoney(r.total)}</span></div>`).join(''); rcptEl.scrollTop = rcptEl.scrollHeight; }
+      else { rcptEl.innerHTML = pos.receipt.map(r => `<div class="rcpt-line ${r.lineId === pos.selectedLineId ? 'selected' : ''} ${r.voided ? 'voided' : ''}" onclick="selectReceiptLine(${r.lineId})"><span>${r.qty !== 1 ? r.qty + 'x ' : ''}${r.desc}</span><span>${r.type === 'info' ? '' : fmtMoney(r.total)}</span></div>`).join(''); rcptEl.scrollTop = rcptEl.scrollHeight; }
       const t = calcTotals();
       document.getElementById('t-count').textContent = t.itemCount;
       const tp = taxProfile(); document.getElementById('t-tax1-lbl').textContent = `Tax 1 (${tp.t1.name})`; document.getElementById('t-tax2-lbl').textContent = `Tax 2 (${tp.t2.name})`;
@@ -3573,7 +3579,7 @@
       else if (pos.mode === 'cshr_pw') promptTxt = `Password for ${pos.modeData.op.name}:`;
       else if (pos.mode === 'price_check_once') promptTxt = 'PRICE CHECK (1x): Enter PLU';
       else if (pos.mode === 'price_check_lock') promptTxt = 'PRICE CHECK LOCKED ON';
-      else if (pos.mode === 'price_modify_scan') promptTxt = 'PRICE MODIFY: Scan/Enter PLU';
+      else if (pos.mode === 'price_modify_scan') promptTxt = pos.modeData && pos.modeData.toBack ? 'PRICE CHANGE TO BACK: Scan/Enter PLU' : 'PRICE MODIFY: Scan/Enter PLU';
       else if (pos.mode === 'price_modify_new') promptTxt = `NEW PRICE for ${pos.modeData.item.desc}:`;
       else if (pos.mode === 'refund') promptTxt = 'REFUND MODE: Scan PLU or Dept';
       else if (pos.mode === 'refund_confirm') promptTxt = `REFUND ${pos.modeData.item.desc}: confirm price, press PLU`;
@@ -3586,7 +3592,7 @@
       document.getElementById('lpos-buffer').textContent = pos.mode === 'cshr_pw' ? '*'.repeat(pos.buffer.length) : (pos.buffer || '0');
       const icons = [];
       if (state.receiptOn) icons.push('Receipt ON'); if (pos.heldSales.length) icons.push(`Hold (${pos.heldSales.length})`); if (pos.trainingMode) icons.push('TRAINING');
-      if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR'); if (pos.shifts.cpn) icons.push('CPN x' + (state.couponMultiplier || 2));
+      if (pos.taxExempt) icons.push('TAX-EXEMPT'); if ((pos.priceLevel || 1) > 1) icons.push('PRICE LVL ' + pos.priceLevel); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR'); if (pos.shifts.cpn) icons.push('CPN x' + (state.couponMultiplier || 2));
       document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
       document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
       document.getElementById('lpos-notrunning').classList.toggle('hidden', state.lane.posRunning);
@@ -3627,7 +3633,7 @@
       if (!requireCashier()) return;
       const s = pos.lastSale; if (!s) { posAlert('Print Invoice', 'No previous transaction. Finish a sale first, then press [Print Invoice].'); return; }
       const tp = taxProfile(), row = (a, b, strong) => `<tr${strong ? ' style="font-weight:700;"' : ''}><td colspan="3" style="text-align:right; padding:3px 8px;">${a}</td><td style="text-align:right; padding:3px 8px;">${b}</td></tr>`;
-      const sold = s.lines.filter(r => r.type !== 'tender'), paid = s.lines.filter(r => r.type === 'tender');
+      const sold = s.lines.filter(r => r.type !== 'tender' && r.type !== 'info'), paid = s.lines.filter(r => r.type === 'tender');
       emit('print_invoice', { inv: s.inv });
       openModal('Print Invoice (Alt-I)', `<div class="lv-invoice" style="background:#fff; color:#111; border:1px solid #bbb; padding:22px 26px; font-family:Arial,Helvetica,sans-serif; font-size:12.5px; max-height:60vh; overflow:auto;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:10px;">
@@ -3635,6 +3641,7 @@
           <div style="text-align:right;"><div style="font-size:18px; font-weight:700;">INVOICE${s.training ? ' (TRAINING)' : ''}</div><div>No. ${s.inv}</div><div>${s.date} ${escHtml(s.time)}</div></div>
         </div>
         ${s.customer ? `<div style="margin-bottom:10px;"><strong>Bill to:</strong> Account ${escHtml(s.customer.id)} — ${escHtml(s.customer.name || '')}${s.customer.contact && s.customer.contact !== s.customer.name ? ` (${escHtml(s.customer.contact)})` : ''}</div>` : ''}
+        ${s.lines.filter(r => r.type === 'info' && !r.voided).map(r => `<div style="margin-bottom:6px;"><strong>Reference:</strong> ${escHtml(r.desc.replace(/^NUMBER ENTRY /, ''))}</div>`).join('')}
         <table style="width:100%; border-collapse:collapse;"><thead><tr style="border-bottom:1px solid #111; text-align:left;"><th style="padding:3px 8px;">Description</th><th style="padding:3px 8px; text-align:right;">Qty</th><th style="padding:3px 8px; text-align:right;">Unit</th><th style="padding:3px 8px; text-align:right;">Amount</th></tr></thead><tbody>
         ${sold.map(r => `<tr style="border-bottom:1px solid #e3e3e3;"><td style="padding:3px 8px;">${escHtml(r.desc)}${r.tax1 || r.tax2 ? ` <span style="color:#666; font-size:11px;">${[r.tax1 ? 'T1' : '', r.tax2 ? 'T2' : ''].filter(Boolean).join(' ')}${r.exempt ? ' exempt' : ''}</span>` : ''}</td><td style="padding:3px 8px; text-align:right;">${r.qty}</td><td style="padding:3px 8px; text-align:right;">${fmtMoney(r.unitPrice)}</td><td style="padding:3px 8px; text-align:right;">${fmtMoney(r.total)}</td></tr>`).join('')}
         ${row('Subtotal', fmtMoney(s.sub))}${s.tax1 ? row(escHtml(tp.t1.name), fmtMoney(s.tax1)) : ''}${s.tax2 ? row(escHtml(tp.t2.name), fmtMoney(s.tax2)) : ''}${row('Total', fmtMoney(s.total), true)}
@@ -3651,6 +3658,7 @@
       ['Price verify', 'Ctrl-F12', () => pressPriceCheck()], ['Lock keyboard', '', () => lockKeyboard()], ['Password change', '', () => startPasswordChange()],
       ['Subtotal discount', 'Ctrl-F6', () => applySubtotalDiscount()], ['Department coupon', 'Shift-F12', () => startDeptCoupon()],
       ['Double coupon shift', 'Alt-2', () => toggleDoubleCoupon()], ['Print invoice', 'Alt-I', () => printInvoice()],
+      ['Price change to back', 'Shift-F6', () => startPriceChangeToBack()], ['Number entry', 'Ctrl-F4', () => numberEntry()], ['Price level', 'Alt-F5', () => setPriceLevel()],
       ['Transaction reversal', 'Shift-F11', () => startTransReversal()],
       ['Cleanup (disk space)', '', () => posAlert('Cleanup', 'Cleanup is a store-manager task on the real lane; it is not part of this trainer.')]
     ];
@@ -3675,9 +3683,31 @@
       'F12': 'Store Cpn', 'Alt-F12': 'Vendor Cpn', 'Alt-1': 'Grocery', 'Alt-B': 'Bottle Return', 'Alt-F': 'Flip Chart',
       'Alt-I': 'Print Invoice', 'Alt-R': 'R/A', 'Alt-S': 'Scale', 'Ctrl-F': 'Food Stamp'
     };
+    // PG §16.1 lists three more keyboard functions without describing them. What each does here is the trainer's reading of
+    // its name, built on what the manuals do describe:
+    // Sh-F6 Price change to back: [Price Modify] that always updates the L-BOSS master and deploys it (DG §2.2, the 'update back office' setting).
+    function startPriceChangeToBack() { if (!requireCashier()) return; pos.mode = 'price_modify_scan'; pos.modeData = { toBack: true }; renderLposAll(); }
+    // Ctrl-F4 Number entry: records a typed reference number (a cheque, order or customer number) on the sale. It changes no total.
+    function numberEntry() {
+      if (!requireCashier()) return;
+      const n = pos.buffer.trim(); if (!n) { posAlert('Number Entry', 'Type the number first, then press Number entry (Ctrl-F4).'); return; }
+      pos.buffer = ''; pos.receipt.push({ lineId: pos.nextLineId++, type: 'info', desc: 'NUMBER ENTRY #' + n, qty: 1, unitPrice: 0, total: 0, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
+      emit('number_entry', { number: n }); renderLposAll();
+    }
+    // Alt-F5 Price level: items rung after it use that price level (PG §3: the price level table, F126; every PLU has a level 1 price).
+    // An item with no price on the chosen level rings at level 1. Back to level 1 when the sale ends.
+    function setPriceLevel() {
+      if (!requireCashier()) return;
+      const n = parseInt(pos.buffer.trim() || '1', 10); pos.buffer = '';
+      if (!(n >= 1 && n <= 9)) { posAlert('Price Level', 'Type a price level from 1 to 9, then press Price level (Alt-F5).'); renderLposAll(); return; }
+      pos.priceLevel = n; emit('price_level', { level: n });
+      showToast(n === 1 ? 'Price level 1 (normal prices).' : 'Price level ' + n + ' for this sale. Items with no level ' + n + ' price ring at level 1.');
+      renderLposAll();
+    }
     // Keys the default touch screen does not have (PG §16.1 and DG §3.5–3.6). Shift-F12 is the trainer's choice: PG leaves it free.
     const LPOS_KEY_ONLY = { 'Ctrl-F6': ['Subtl Discount', applySubtotalDiscount], 'Alt-2': ['Double Cpn', toggleDoubleCoupon], 'Shift-F12': ['Dept Coupon', startDeptCoupon],
-      'F9': ['Function Menu', openFunctionMenu], 'Shift-F5': ['Set-up Menu', openPosMenuModal], 'Ctrl-F12': ['Price Verify', pressPriceCheck] };
+      'F9': ['Function Menu', openFunctionMenu], 'Shift-F5': ['Set-up Menu', openPosMenuModal], 'Ctrl-F12': ['Price Verify', pressPriceCheck],
+      'Shift-F6': ['Price Chg Back', startPriceChangeToBack], 'Ctrl-F4': ['Number Entry', numberEntry], 'Alt-F5': ['Price Level', setPriceLevel] };
     // Runs a register key by its label, as a click would, and logs it as a keyboard press. False if the key is not on this lane.
     function pressKeyByLabel(label) {
       const def = visibleKeys([...LPOS_TOP_MAIN, ...LPOS_BOT_MAIN, ...LPOS_TENDER]).find(b => b.l === label);

@@ -14,9 +14,10 @@ function taxProfile() { return TAX_PRESETS[state.taxProvince] || TAX_PRESETS.MB;
 const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };
 const SCHEMA_VERSION = 2;
 
+// levels: extra price levels (PG §3, the price level table). Level 1 is price. Rung with Alt-F5 on L-POS.
 const DEFAULT_PLUS = [
-  { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.69 } },
+  { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.49 } },
   { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
@@ -24,7 +25,7 @@ const DEFAULT_PLUS = [
   { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: false, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 4.99 } },
   { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
   { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
 ];
@@ -121,9 +122,12 @@ function migrateState(s) {
     if (typeof p.soldQty !== 'number') p.soldQty = 0;
     if (typeof p.soldAmt !== 'number') p.soldAmt = 0;
     if (!Array.isArray(p.aliases)) p.aliases = p.plu === '6489057600' ? ['064890576007'] : [];
+    if (!p.levels && defLevels[p.plu]) p.levels = Object.assign({}, defLevels[p.plu]);   // price levels, added Dec 2026
   });
+  const defLevels = Object.fromEntries(DEFAULT_PLUS.filter(p => p.levels).map(p => [p.plu, p.levels]));
   if (s.lbossDb) fixPlus(s.lbossDb.plus);
   if (s.posDb) fixPlus(s.posDb.plus);
+  Object.values(s.parkedLanes || {}).forEach(pl => { if (pl && pl.posDb) fixPlus(pl.posDb.plus); });
   if ((s.schemaVersion || 1) < 2) {
     // v2: Canadian tax flags on demo items, fixed UPC-2 rule, event flags, learner profile, saved held sales.
     const defaults = new Set(DEFAULT_PLUS.map(p => p.plu));
