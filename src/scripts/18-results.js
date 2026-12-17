@@ -16,7 +16,7 @@ function lessonStatus(id) {
 // Everything an instructor needs, nothing from the store (no catalog, no sales).
 function buildResults() {
   const l = state.learner || {};
-  const modules = COURSE.filter(m => (m.lessons || []).length && !m.stretch).map(m => {   // stretch modules are not part of the course result
+  const resultModule = m => {
     const lessons = m.lessons.filter(x => !x.optional).map(x => {
       const r = lessonResult(x.id);
       return { id: x.id, title: x.title, kind: x.kind === 'ticket' || x.kind === 'check' ? x.kind : 'lesson', status: lessonStatus(x.id),
@@ -24,7 +24,10 @@ function buildResults() {
     });
     const s = typeof moduleSummary === 'function' ? moduleSummary(m) : null;
     return Object.assign({ id: m.id, num: m.num, title: m.title, lessons }, s ? { withHelp: s.withHelp, check: s.check, complete: s.complete, seenOnTheJob: s.seen } : {});
-  });
+  };
+  // Stretch modules are not part of the course result (totals, certificate); they travel apart, for the trainer's views.
+  const modules = COURSE.filter(m => (m.lessons || []).length && !m.stretch).map(resultModule);
+  const stretch = COURSE.filter(m => (m.lessons || []).length && m.stretch).map(resultModule);
   const all = modules.flatMap(m => m.lessons);
   const body = {
     kind: RESULTS_KIND, v: 1, exportedAt: new Date().toISOString(), capstone: capstoneResult(),
@@ -32,7 +35,7 @@ function buildResults() {
     totals: { lessons: all.length, done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length,
       tickets: all.filter(x => x.kind === 'ticket').length, ticketsDone: all.filter(x => x.kind === 'ticket' && x.status !== 'new' && x.status !== 'progress').length,
       challenges: (typeof MISSIONS !== 'undefined' ? MISSIONS.length : 0), challengesDone: Object.keys(state.missionsDone || {}).filter(k => state.missionsDone[k]).length },
-    modules,
+    modules, stretch,
     daily5: (() => { const d = lessonResult('_daily'); return { count: d.count || 0, last: d.last || '', streak: d.streak || 0 }; })()
   };
   // The lesson open right now (for the trainer's "Stuck now"); not part of the results file.
@@ -42,6 +45,10 @@ function buildResults() {
   return body;
 }
 function countFrom(r) { const all = r.modules.flatMap(m => m.lessons); return { done: all.filter(x => x.status === 'star' || x.status === 'help').length, stars: all.filter(x => x.status === 'star').length, lessons: all.length }; }
+// The capstone and the optional modules, in words, for the trainer's views and the class CSV (older summaries have neither).
+function capstoneText(r) { const c = r && r.capstone; return c && c.done ? `${c.grade}${c.doneAt ? ' (' + c.doneAt + ')' : ''}` : ''; }
+function stretchCount(r) { const ls = ((r && r.stretch) || []).flatMap(m => m.lessons); return { done: ls.filter(x => x.status === 'star' || x.status === 'help').length, n: ls.length }; }
+function stretchText(r) { const c = stretchCount(r); return c.n ? `${c.done}/${c.n}` : ''; }
 function moduleDone(m) { return 'complete' in m ? !!m.complete : m.lessons.length && m.lessons.every(x => x.status === 'star' || x.status === 'help'); }
 function safeFilePart(s) { return String(s || 'trainee').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'trainee'; }
 
@@ -150,11 +157,11 @@ window.classDetail = function(i) {
 window.classSaveCsv = function() {
   const all = (typeof liveEntries === 'function' ? liveEntries() : []).concat(CLASS);
   if (!all.length) return;
-  const mods = all[0].r.modules.map(m => 'Module ' + m.num);
-  const head = ['Name', 'Last visit', 'Results saved', 'Done', 'Lessons', 'Stars', 'Tickets solved', 'Challenges', ...mods, 'File check'];
+  const mods = all[0].r.modules.map(m => m.num === '★' ? 'Final' : 'Module ' + m.num);
+  const head = ['Name', 'Last visit', 'Results saved', 'Done', 'Lessons', 'Stars', 'Tickets solved', 'Challenges', ...mods, 'Capstone', 'Optional modules', 'File check'];
   const lines = all.map(c => { const r = c.r, t = countFrom(r); return [r.learner.name, r.learner.lastVisit, (r.exportedAt || '').slice(0, 10), t.done, t.lessons, t.stars,
     `${r.totals.ticketsDone}/${r.totals.tickets}`, `${r.totals.challengesDone}/${r.totals.challenges}`,
-    ...r.modules.map(m => `${m.lessons.filter(x => x.status === 'star' || x.status === 'help').length}/${m.lessons.length}`), c.file === '(class)' ? 'CLASS ACCOUNT' : c.ok ? 'OK' : 'CHANGED'].map(csvCell).join(','); });
+    ...r.modules.map(m => `${m.lessons.filter(x => x.status === 'star' || x.status === 'help').length}/${m.lessons.length}`), capstoneText(r), stretchText(r), c.file === '(class)' ? 'CLASS ACCOUNT' : c.ok ? 'OK' : 'CHANGED'].map(csvCell).join(','); });
   saveTextFile(`class-results-${resultsTodayIso()}.csv`, [head.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n');
 };
 function renderClassResults() {

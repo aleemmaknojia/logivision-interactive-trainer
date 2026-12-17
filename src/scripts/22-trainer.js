@@ -9,7 +9,9 @@ const STUCK_MIN = 10, STUCK_FACTOR = 2.5, STALE_DAYS = 2, AWAY_DAYS = 3, ONLINE_
 // ---------- Reading a student ----------
 function tvNow() { return clsLive.now ? new Date(clsLive.now) : new Date(); }
 function tvMinutes(fromIso, now) { return fromIso ? Math.max(0, Math.round((now - new Date(fromIso)) / 60000)) : 0; }
-function tvLessons(s) { return s && s.modules ? s.modules.flatMap(m => m.lessons) : []; }
+// Required and optional (stretch) lessons together: stuck and needs-a-look cover both; the totals (countFrom) stay required-only.
+function tvLessons(s) { return s && s.modules ? s.modules.concat(s.stretch || []).flatMap(m => m.lessons) : []; }
+function tvModName(m) { return m.id === 'MC' || m.num === '★' ? 'Capstone' : 'Module ' + m.num; }
 function tvDone(x) { return x.status === 'star' || x.status === 'help'; }
 // Why a finished or open lesson deserves a look later (not an emergency).
 function tvLookReasons(x, now) {
@@ -70,8 +72,10 @@ function tvErrorBanner() {
 function tvProgressHtml(i) {
   if (!i.s) return '<span class="tv-cur">No progress yet</span>';
   const segs = i.s.modules.map(m => { const d = m.lessons.filter(tvDone).length, n = m.lessons.length, pct = n ? Math.round(100 * d / n) : 0;
-    return `<span class="tv-seg ${n && d === n ? 'full' : ''}" title="Module ${escHtml(String(m.num))}: ${d} of ${n} done"><i style="width:${pct}%"></i></span>`; }).join('');
-  return `<span class="tv-prog"><span class="tv-segs" aria-hidden="true">${segs}</span><span class="tv-prog-txt">${i.t.done} / ${i.t.lessons} done</span></span>`;
+    return `<span class="tv-seg ${n && d === n ? 'full' : ''}" title="${escHtml(tvModName(m))}: ${d} of ${n} done"><i style="width:${pct}%"></i></span>`; }).join('');
+  const cap = capstoneText(i.s), opt = stretchCount(i.s);
+  const extra = [cap ? `<span class="tv-flag cap" title="Capstone passed">🎓 ${escHtml(cap.split(' (')[0])}</span>` : '', opt.done ? `<span title="Optional (stretch) lessons done: not part of the course total">+${opt.done} optional</span>` : ''].filter(Boolean).join(' ');
+  return `<span class="tv-prog"><span class="tv-segs" aria-hidden="true">${segs}</span><span class="tv-prog-txt">${i.t.done} / ${i.t.lessons} done</span>${extra ? `<span class="tv-user">${extra}</span>` : ''}</span>`;
 }
 function tvFlagsHtml(i) {
   const f = [];
@@ -139,13 +143,18 @@ function renderStudentDrawer() {
   const a = (clsLive.accounts || []).find(x => x.username === TV.drawer);
   if (!a) { d.innerHTML = `<div class="t-drawer-head"><h2 id="t-drawer-title">Account removed</h2><button class="lv-btn lv-btn-sm" onclick="closeStudentDrawer()">Close</button></div>`; return; }
   const i = studentInfo(a), now = tvNow(), sym = { star: '★', help: '●', progress: '◐', new: '○' }, label = { star: 'Done', help: 'Done with help', progress: 'In progress', new: 'Not started' };
-  const mods = i.s ? i.s.modules.map(m => `<div class="t-mod"><h3>Module ${escHtml(String(m.num))}: ${escHtml(m.title)} · ${m.lessons.filter(tvDone).length} / ${m.lessons.length}</h3>
+  const modTable = m => `<div class="t-mod"><h3>${escHtml(tvModName(m))}${m.id === 'MC' ? '' : ': ' + escHtml(m.title)} · ${m.lessons.filter(tvDone).length} / ${m.lessons.length}</h3>
     <table class="wz-table"><thead><tr><th><span class="sr-only">Status</span></th><th>Lesson</th><th>Finished</th><th>Tries</th><th>Hints</th><th>Quiz misses</th></tr></thead><tbody>${m.lessons.map(x => {
       const why = i.stuck && i.stuck.id === x.id ? ['stuck now: ' + i.stuck.why.join(', ')] : tvLookReasons(x, now);
       return `<tr><td title="${label[x.status]}" aria-label="${label[x.status]}">${sym[x.status] || ''}</td><td>${escHtml(x.id)} ${escHtml(x.title)}${why.length ? `<div class="tv-user" style="color:var(--warn);">⚠ ${escHtml(why.join(', '))}</div>` : ''}</td><td>${escHtml(x.doneAt || '')}</td><td>${x.attempts || ''}</td><td>${x.hints || ''}</td><td>${x.quizMisses || ''}</td></tr>`;
-    }).join('')}</tbody></table></div>`).join('') : '<p class="tv-quiet">No progress yet: this student has not opened a lesson.</p>';
+    }).join('')}</tbody></table></div>`;
+  const cap = i.s && i.s.capstone && i.s.capstone.done ? i.s.capstone : null, opt = i.s ? (i.s.stretch || []).filter(m => m.lessons.some(x => x.status !== 'new')) : [];
+  const capHtml = cap ? `<div class="tv-banner ok"><span>🎓 <strong>Capstone: ${escHtml(cap.grade)}</strong> on ${escHtml(cap.doneAt || '')} · ${cap.track === 'core+support' ? 'core + support track' : 'core track'} · quiz ${cap.quizBest === null ? '–' : cap.quizBest + ' %'} · ${cap.tries === 1 ? 'first try' : cap.tries + ' tries'}${cap.minutes ? ' · ' + cap.minutes + ' min' : ''}</span></div>` : '';
+  const mods = i.s ? capHtml + i.s.modules.map(modTable).join('')
+      + (opt.length ? `<h3 class="t-opt-head">Optional (stretch) modules · not part of the course total</h3>${opt.map(modTable).join('')}` : '')
+    : '<p class="tv-quiet">No progress yet: this student has not opened a lesson.</p>';
   d.innerHTML = `<div class="t-drawer-head"><div><h2 id="t-drawer-title">${escHtml(a.name)}</h2><div class="tv-user">${escHtml(a.username)} · <span class="tv-st ${i.online ? 'on' : ''}">${escHtml(tvStatusText(i))}</span></div>
-      ${i.t ? `<div class="tv-lead">${i.t.done} of ${i.t.lessons} lessons done · ★ ${i.t.stars}${i.s.totals ? ` · tickets ${i.s.totals.ticketsDone}/${i.s.totals.tickets}` : ''}</div>` : ''}
+      ${i.t ? `<div class="tv-lead">${i.t.done} of ${i.t.lessons} lessons done · ★ ${i.t.stars}${i.s.totals ? ` · tickets ${i.s.totals.ticketsDone}/${i.s.totals.tickets}` : ''}${stretchCount(i.s).done ? ` · optional ${stretchText(i.s)}` : ''}</div>` : ''}
       ${i.cur ? `<div class="tv-lead">Now: ${escHtml(i.cur.id)} ${escHtml(i.cur.title)}, on it ${i.cur.min} min</div>` : ''}</div>
       <button class="lv-btn lv-btn-sm" onclick="closeStudentDrawer()" aria-label="Close details">✕</button></div>
     <div class="t-drawer-body">${i.stuck ? `<div class="tv-banner">⚠ <span><strong>Stuck now</strong> on ${escHtml(i.stuck.id)} ${escHtml(i.stuck.title)}: ${escHtml(i.stuck.why.join(' · '))}. <button class="lv-btn lv-btn-sm" onclick="closeStudentDrawer(true); previewLesson('${escHtml(i.stuck.id)}')">Answer key</button></span></div>` : ''}${mods}
@@ -178,7 +187,7 @@ function renderLessonsPage() {
       score: stuck.length * 100 + strug.length * 10 + hints * 3 + misses };
   }).sort((a, b) => b.score - a.score || a.l.id.localeCompare(b.l.id, undefined, { numeric: true }));
   const table = rows.map(r => `<tr class="tv-row" tabindex="0" aria-expanded="${TV.open === r.l.id}" onclick="tvOpenLesson('${r.l.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); tvOpenLesson('${r.l.id}')}">
-      <td><div class="tv-name">${r.l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(r.l.id)} ${escHtml(r.l.title)}</div><div class="tv-user">Module ${escHtml(String(r.l.module.num))} · ${r.l.minutes} min</div></td>
+      <td><div class="tv-name">${r.l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(r.l.id)} ${escHtml(r.l.title)}</div><div class="tv-user">${escHtml(tvModName(r.l.module))}${r.l.module.stretch ? ' · optional' : ''} · ${r.l.minutes} min</div></td>
       <td><span class="tv-bar" aria-hidden="true"><i style="width:${n ? Math.round(100 * r.done / n) : 0}%"></i></span>${r.done} / ${n}</td>
       <td class="num hide-sm">${r.done ? Math.round(100 * r.stars / r.done) + '%' : '–'}</td>
       <td class="num">${r.started ? r.hints.toFixed(1) : '–'}</td>

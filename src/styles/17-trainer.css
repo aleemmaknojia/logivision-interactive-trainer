@@ -24,6 +24,8 @@ body[data-role="trainer"]:not(.previewing) #comms-pill, body[data-role="admin"] 
 .tv-quiet { margin: 0; padding: 14px 0 4px; font-size: 13.5px; color: var(--text-2); }
 .tv-banner { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; background: var(--warn-soft); color: var(--text); border: 1px solid var(--warn); }
 .tv-banner strong { color: var(--warn); }
+.tv-banner.ok { background: var(--ok-soft); border-color: var(--ok); }
+.tv-banner.ok strong { color: var(--ok); }
 .tv-stale { opacity: .55; }
 
 /* ---------- Filter chips ---------- */
@@ -63,6 +65,7 @@ body[data-role="trainer"]:not(.previewing) #comms-pill, body[data-role="admin"] 
 .tv-flag.stuck { background: var(--warn-soft); color: var(--warn); }
 .tv-flag.look { background: var(--accent-soft); color: var(--accent); }
 .tv-flag.pw { background: var(--surface-3); color: var(--text-2); }
+.tv-flag.cap { background: var(--ok-soft); color: var(--ok); }
 
 /* Progress: one segment per module, plus done / total in text */
 .tv-prog { display: flex; align-items: center; gap: 8px; min-width: 150px; }
@@ -89,6 +92,7 @@ body[data-role="trainer"]:not(.previewing) #comms-pill, body[data-role="admin"] 
 .t-drawer-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .t-mod { margin-top: 14px; }
 .t-mod h3 { margin: 0 0 4px; font-size: 13px; color: var(--text-2); font-weight: 600; }
+.t-opt-head { margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; }
 .t-mod .wz-table td:first-child { width: 22px; }
 
 /* ---------- Preview course ---------- */
