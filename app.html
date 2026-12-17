@@ -2946,7 +2946,7 @@
     const LPOS_TENDER = [
       { l: 'Pickup', c: 'c-red', act: () => toggleDrawerOp('pickup') }, { l: 'Loan', c: 'c-red', act: () => toggleDrawerOp('loan') },
       { l: 'Rcpt On-Off', c: 'c-blue', act: () => { state.receiptOn = !state.receiptOn; saveState(); renderLposAll(); } },
-      { l: 'Print Invoice', c: 'c-blue', act: reprintReceipt }, { l: 'Rcpt Copy', c: 'c-blue', act: reprintReceipt }, { l: 'Dept Menu', c: 'c-silver', act: () => { pos.screen = 'main'; renderPosButtons(); } },
+      { l: 'Print Invoice', c: 'c-blue', act: printInvoice }, { l: 'Rcpt Copy', c: 'c-blue', act: reprintReceipt }, { l: 'Dept Menu', c: 'c-silver', act: () => { pos.screen = 'main'; renderPosButtons(); } },
       { l: 'Disc Senior', c: 'c-red', act: applySeniorDiscount }, { l: 'Refund', c: 'c-red', act: () => { pos.mode = 'refund'; pos.screen = 'main'; renderPosButtons(); renderLposAll(); } },
       { l: 'P/O', c: 'c-red', act: () => ringCredit('Paid Out (P/O)') }, { l: 'Cancel Sale', c: 'c-red', act: cancelEntireSale },
       { l: 'Training', c: 'c-red', act: toggleTrainingMode }, { l: 'Media Swap', c: 'c-red', act: startMediaSwap },
@@ -3512,6 +3512,8 @@
       const linesText = pos.receipt.filter(r => !r.voided).map(r => `${r.desc.padEnd(28,' ').slice(0,28)} ${fmtMoney(r.total).padStart(8,' ')}`).join('\n');
       const rcptStr = [`===== LOGIVISION L-POS RECEIPT =====`, `Store: 001  Term: ${state.activeLane}  Inv#: ${inv}`, `Cashier: ${pos.cashier.printName}  ${new Date().toLocaleString()}`, pos.customer ? `Account: ${pos.customer.id} (${pos.customer.selectedContact})` : '', `------------------------------------`, linesText, `------------------------------------`, `SUBTOTAL: ${fmtMoney(tots.sub)}`, `${taxProfile().t1.name}: ${fmtMoney(tots.tax1)}` + (taxProfile().t2.rate ? `  ${taxProfile().t2.name}: ${fmtMoney(tots.tax2)}` : ''), `TOTAL:    ${fmtMoney(tots.total)}`, `PAID:     ${fmtMoney(tots.paid)}  CHANGE: ${fmtMoney(change)}`, changeNote, pos.trainingMode ? `*** TRAINING MODE (NOT POSTED) ***` : `Thank you for shopping!`].filter(Boolean).join('\n');
       pos.lastReceiptText = rcptStr; document.getElementById('pos-last-receipt').textContent = rcptStr;
+      // Kept for [Print Invoice] (DG §3.9), training-mode sales included.
+      pos.lastSale = { inv, date: new Date().toISOString().slice(0, 10), time: new Date().toLocaleTimeString(), lane: state.activeLane, cashier: pos.cashier.printName, customer: pos.customer ? { id: pos.customer.id, name: pos.customer.name, contact: pos.customer.selectedContact } : null, lines: clone(pos.receipt.filter(r => !r.voided)), sub: tots.sub, tax1: tots.tax1, tax2: tots.tax2, total: tots.total, paid: tots.paid, change, training: pos.trainingMode };
       if (!pos.trainingMode) {
         const silRec = { offline: !!state.networkDown, inv, date: new Date().toISOString().slice(0, 10), cashier: pos.cashier.name, total: tots.total, tax: +(tots.tax1 + tots.tax2).toFixed(2), items: JSON.parse(JSON.stringify(pos.receipt.filter(r => !r.voided))), receiptText: rcptStr, reversed: false };
         const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
@@ -3617,6 +3619,44 @@
     function openSubDeptList() { if (!requireCashier()) return; const depts = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco', 'Lotto Ticket']; openModal('Sub-Department List', `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${depts.map((d, i) => `<button class="lv-btn" style="justify-content:flex-start;" onclick="pickSubDept('${d}')">${i + 1} — ${d}</button>`).join('')}</div>`); }
     const DEPT_TAX = { 'Grocery Taxable': [true, true], 'Confectionary': [true, false], 'Cigarette Tobacco': [true, true] };
     window.pickSubDept = function(d) { closeModal(); const ring = (amt) => { if (amt && !isNaN(parseFloat(amt))) { pos.buffer = String(amt); const t = DEPT_TAX[d] || [false, false]; ringSubDept(d, t[0], !t[0], t[1]); } }; if (parseFloat(pos.buffer) > 0) ring(pos.buffer); else uiPrompt(`Sub-Dept: ${d}`, 'Dollar amount', '2.50', ring); };
+    // DG §2.2 / §3.9 [Print Invoice] (Alt-I): a formatted, full-page invoice of the last transaction, printed on the
+    // Windows default printer. The trainer shows the page on screen; the layout is the trainer's own (the format is customisable).
+    function printInvoice() {
+      if (!requireCashier()) return;
+      const s = pos.lastSale; if (!s) { posAlert('Print Invoice', 'No previous transaction. Finish a sale first, then press [Print Invoice].'); return; }
+      const tp = taxProfile(), row = (a, b, strong) => `<tr${strong ? ' style="font-weight:700;"' : ''}><td colspan="3" style="text-align:right; padding:3px 8px;">${a}</td><td style="text-align:right; padding:3px 8px;">${b}</td></tr>`;
+      const sold = s.lines.filter(r => r.type !== 'tender'), paid = s.lines.filter(r => r.type === 'tender');
+      emit('print_invoice', { inv: s.inv });
+      openModal('Print Invoice (Alt-I)', `<div class="lv-invoice" style="background:#fff; color:#111; border:1px solid #bbb; padding:22px 26px; font-family:Arial,Helvetica,sans-serif; font-size:12.5px; max-height:60vh; overflow:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:10px;">
+          <div><div style="font-size:18px; font-weight:700;">Store 001</div><div>Register ${escHtml(s.lane)} · Cashier ${escHtml(s.cashier)}</div></div>
+          <div style="text-align:right;"><div style="font-size:18px; font-weight:700;">INVOICE${s.training ? ' (TRAINING)' : ''}</div><div>No. ${s.inv}</div><div>${s.date} ${escHtml(s.time)}</div></div>
+        </div>
+        ${s.customer ? `<div style="margin-bottom:10px;"><strong>Bill to:</strong> Account ${escHtml(s.customer.id)} — ${escHtml(s.customer.name || '')}${s.customer.contact && s.customer.contact !== s.customer.name ? ` (${escHtml(s.customer.contact)})` : ''}</div>` : ''}
+        <table style="width:100%; border-collapse:collapse;"><thead><tr style="border-bottom:1px solid #111; text-align:left;"><th style="padding:3px 8px;">Description</th><th style="padding:3px 8px; text-align:right;">Qty</th><th style="padding:3px 8px; text-align:right;">Unit</th><th style="padding:3px 8px; text-align:right;">Amount</th></tr></thead><tbody>
+        ${sold.map(r => `<tr style="border-bottom:1px solid #e3e3e3;"><td style="padding:3px 8px;">${escHtml(r.desc)}${r.tax1 || r.tax2 ? ` <span style="color:#666; font-size:11px;">${[r.tax1 ? 'T1' : '', r.tax2 ? 'T2' : ''].filter(Boolean).join(' ')}${r.exempt ? ' exempt' : ''}</span>` : ''}</td><td style="padding:3px 8px; text-align:right;">${r.qty}</td><td style="padding:3px 8px; text-align:right;">${fmtMoney(r.unitPrice)}</td><td style="padding:3px 8px; text-align:right;">${fmtMoney(r.total)}</td></tr>`).join('')}
+        ${row('Subtotal', fmtMoney(s.sub))}${s.tax1 ? row(escHtml(tp.t1.name), fmtMoney(s.tax1)) : ''}${s.tax2 ? row(escHtml(tp.t2.name), fmtMoney(s.tax2)) : ''}${row('Total', fmtMoney(s.total), true)}
+        ${paid.map(r => row(escHtml(r.desc.replace('TENDER: ', 'Paid: ')), fmtMoney(r.total))).join('')}${s.change > 0 ? row('Change', fmtMoney(s.change)) : ''}
+        </tbody></table></div>
+        <div class="trainer-note" style="margin-top:10px;"><span class="trainer-tag">Trainer</span><span>On a lane this prints on the Windows default printer set in the printer set-up (DG §3.9). The layout here is an example; stores can customise it.</span></div>
+        <div style="text-align:right; margin-top:8px;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">Close</button></div>`);
+    }
+    // PG §16.1 F9 "Function Menu list" / DG §1 [FUNCTION MENUS]: the functions used rarely or only by management.
+    // Each one runs as if its key were pressed, so a typed amount is used as usual.
+    const LPOS_FUNCTION_MENU = [
+      ['Reports', 'Ctrl-F5', () => openLaneReports('menu')], ['Cashier report (today)', 'Alt-F2', () => laneReport('cashier', 'menu')],
+      ['Set-up menu (PosSetup)', 'Shift-F5', () => openPosMenuModal()], ['Training mode on / off', 'Ctrl-T', () => toggleTrainingMode()],
+      ['Price verify', 'Ctrl-F12', () => pressPriceCheck()], ['Lock keyboard', '', () => lockKeyboard()], ['Password change', '', () => startPasswordChange()],
+      ['Subtotal discount', 'Ctrl-F6', () => applySubtotalDiscount()], ['Department coupon', 'Shift-F12', () => startDeptCoupon()],
+      ['Double coupon shift', 'Alt-2', () => toggleDoubleCoupon()], ['Print invoice', 'Alt-I', () => printInvoice()],
+      ['Transaction reversal', 'Shift-F11', () => startTransReversal()],
+      ['Cleanup (disk space)', '', () => posAlert('Cleanup', 'Cleanup is a store-manager task on the real lane; it is not part of this trainer.')]
+    ];
+    function openFunctionMenu() {
+      if (!requireCashier()) return;
+      openModal('Function Menu (F9)', `<div style="margin-bottom:8px; font-size:12.5px;">Functions used rarely or by management. Pick one${pos.buffer ? ` (amount entered: <strong>${escHtml(pos.buffer)}</strong>)` : ''}.</div><div style="display:flex; flex-direction:column; gap:6px; max-height:55vh; overflow:auto;">${LPOS_FUNCTION_MENU.map(([name, key], i) => `<button class="lv-btn" id="fn-menu-${i}" onclick="runFunctionMenu(${i})" style="justify-content:flex-start;">${i + 1} — ${name}${key ? ` <span class="tv-user" style="margin-left:auto;">${key}</span>` : ''}</button>`).join('')}</div><div style="text-align:right; margin-top:8px;"><button class="lv-btn" onclick="closeModal()">Close</button></div>`);
+    }
+    window.runFunctionMenu = function(i) { const f = LPOS_FUNCTION_MENU[i]; if (!f) return; closeModal(); emit('key', { label: f[0], via: 'function_menu' }); f[2](); };
     function reprintReceipt() { if (!pos.lastReceiptText) { posAlert('Rcpt Copy', 'No previous receipt.'); return; } posAlert('Receipt Copy (F11)', `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${pos.lastReceiptText}</pre>`); }
     function startPasswordChange() { if (!requireCashier()) return; uiPrompt('Password Change', `New password for ${escHtml(pos.cashier.name)}`, '', (np) => { pos.cashier.pass = np; const op = state.posDb.ops.find(o => o.id === pos.cashier.id); if (op) op.pass = np; saveState(); posAlert('Password Changed', 'Updated on L-POS.'); }, 'password'); }
     document.getElementById('lpos-top-menu-btn').addEventListener('click', openPosMenuModal);
@@ -3624,7 +3664,7 @@
 
     // PC keyboard shortcuts from PG §16.1, each mapped to the touch-screen key that does the same job.
     // Left out on purpose: Alt-F4 (Windows closes the browser), Ctrl-PgUp/PgDn (the browser switches tabs),
-    // and functions the trainer has no key for (F9 Function menu, Sh-F6, Ctrl-F4, Alt-F5, Sh-F5). Ctrl-F6, Alt-2 and Shift-F12 are in LPOS_KEY_ONLY below..
+    // and functions the trainer has no key for (Sh-F6, Ctrl-F4, Alt-F5). Keys with no touch-screen button (Ctrl-F6, Alt-2, Shift-F12, F9, Shift-F5, Ctrl-F12) are in LPOS_KEY_ONLY below..
     const LPOS_SHORTCUTS = {
       'Shift-F1': '$ Foreign', 'Alt-F1': 'No Sale', 'Shift-F2': 'Managr ID#', 'F3': 'Check', 'Alt-F3': 'Sbtl Foreign',
       'Shift-F3': 'Tax 1 Shift', 'Ctrl-F3': 'Rcpt On-Off', 'F4': 'House Charge', 'Shift-F4': 'Price Modify', 'F5': 'MC Visa',
@@ -3634,7 +3674,8 @@
       'Alt-I': 'Print Invoice', 'Alt-R': 'R/A', 'Alt-S': 'Scale', 'Ctrl-F': 'Food Stamp'
     };
     // Keys the default touch screen does not have (PG §16.1 and DG §3.5–3.6). Shift-F12 is the trainer's choice: PG leaves it free.
-    const LPOS_KEY_ONLY = { 'Ctrl-F6': ['Subtl Discount', applySubtotalDiscount], 'Alt-2': ['Double Cpn', toggleDoubleCoupon], 'Shift-F12': ['Dept Coupon', startDeptCoupon] };
+    const LPOS_KEY_ONLY = { 'Ctrl-F6': ['Subtl Discount', applySubtotalDiscount], 'Alt-2': ['Double Cpn', toggleDoubleCoupon], 'Shift-F12': ['Dept Coupon', startDeptCoupon],
+      'F9': ['Function Menu', openFunctionMenu], 'Shift-F5': ['Set-up Menu', openPosMenuModal], 'Ctrl-F12': ['Price Verify', pressPriceCheck] };
     // Runs a register key by its label, as a click would, and logs it as a keyboard press. False if the key is not on this lane.
     function pressKeyByLabel(label) {
       const def = visibleKeys([...LPOS_TOP_MAIN, ...LPOS_BOT_MAIN, ...LPOS_TENDER]).find(b => b.l === label);
