@@ -111,7 +111,132 @@ const QUESTION_BANK = [
   { id: 'q5.5', module: 'M5a', type: 'case', stem: 'The store says "our sales are lost". What do you check before agreeing?', source: 'Ticket T1', options: [
     { text: 'View Log → Status: the sales are probably waiting in the register Outbox.', correct: true, why: 'Lanes keep selling offline and keep every sale.' },
     { text: 'Nothing; tell them to ring the sales again.', correct: false, why: 'That would count every sale twice once polling collects them.' },
-    { text: 'The L-BOSS Journal only.', correct: false, why: 'The Journal shows what was collected, not what is waiting.' } ] }
+    { text: 'The L-BOSS Journal only.', correct: false, why: 'The Journal shows what was collected, not what is waiting.' } ] },
+  // ---- Question-bank pass (17 Dec 2026): more questions for the thin modules, drafted from the lessons ----
+  // ---- Module 0: Orientation ----
+  { id: 'q0.1', module: 'M0', type: 'mcq', stem: 'A store calls: "L-BOSS will not open; it shows an error and closes". Which kind of support work is it?', source: 'Lesson 0.1', options: [
+    { text: 'Software: a program that is closed, stuck or showing an error.', correct: true, why: 'Products are items and prices; connectivity is a lane that cannot reach the office.' },
+    { text: 'Products.', correct: false, why: 'Product work is adding items and changing prices.' },
+    { text: 'Connectivity.', correct: false, why: 'Nothing here says the lane cannot reach the back office.' } ] },
+  { id: 'q0.2', module: 'M0', type: 'mcq', stem: 'On every support call, what is the first thing worth asking?', source: 'Lesson 0.1', options: [
+    { text: '"Is it on a lane or on the back office PC?"', correct: true, why: 'It tells you whether to look in L-POS or L-BOSS, and saves time on every call.' },
+    { text: '"When was the last time you restarted everything?"', correct: false, why: 'Restarting first can lose sales that have not reached the office yet.' },
+    { text: '"Which version of Windows is it?"', correct: false, why: 'Useful later, but it does not tell you where the problem is.' } ] },
+
+  // ---- Module 1: Register basics ----
+  { id: 'q1.7', module: 'M1', type: 'mcq', stem: 'Bananas are "5 for $3.00" and the customer takes 2. What does the lane charge?', source: 'Lesson 1.3', options: [
+    { text: '$1.20: 2 @/for 5 @/for, then 3.00 and the department.', correct: true, why: 'Split pricing divides the deal price: $3.00 ÷ 5 × 2.' },
+    { text: '$3.00: the deal price is always charged in full.', correct: false, why: 'Split pricing charges only the part the customer takes.' },
+    { text: '$6.00.', correct: false, why: 'That would be two full deals, ten bananas.' } ] },
+  { id: 'q1.8', module: 'M1', type: 'mcq', stem: 'You typed 99 by mistake and have not pressed a key after it. What fixes it?', source: 'Lesson 1.4', options: [
+    { text: '[Clear]: it empties what you typed.', correct: true, why: 'Nothing was rung yet, so there is no line to void.' },
+    { text: '[Error Correc].', correct: false, why: 'That voids a line that is already rung.' },
+    { text: '[Cancel Sale].', correct: false, why: 'That voids the whole sale.' } ] },
+  { id: 'q1.9', module: 'M1', type: 'mcq', stem: 'A cashier rings bananas on the [Produce] key with a typed price. The manager then changes the bananas PLU price in L-BOSS. What does the next [Produce] sale charge?', source: 'Lesson 1.2', options: [
+    { text: 'The price the cashier types: a department sale does not use the item file.', correct: true, why: 'Only scanned and keyed PLUs read the item file.' },
+    { text: 'The new L-BOSS price.', correct: false, why: 'Department keys do not look up an item.' },
+    { text: 'The lane refuses the department key.', correct: false, why: 'Department keys keep working; they just do not use the item file.' } ] },
+  { id: 'q1.10', module: 'M1', type: 'mcq', stem: 'On a lane keyboard, which keys ring PLU 10?', source: 'Lesson 1.7 (PG §16.1)', options: [
+    { text: 'Type 10, then Enter.', correct: true, why: 'Enter is the PLU key on the keyboard.' },
+    { text: 'Type 10, then F1.', correct: false, why: 'F1 pays the balance in cash.' },
+    { text: 'Type 10, then F8.', correct: false, why: 'F8 voids the last item.' } ] },
+
+  // ---- Module 2: Exceptions and the drawer ----
+  { id: 'q2.6', module: 'M2', type: 'mcq', stem: 'Two items are on the screen and you press [Hold & Recall]. What happens?', source: 'Lesson 2.1', options: [
+    { text: 'The current sale is parked.', correct: true, why: 'With items on screen it holds; with the screen empty it recalls.' },
+    { text: 'The last held sale comes back.', correct: false, why: 'Recall only happens when the screen is empty.' },
+    { text: 'The two items are voided.', correct: false, why: 'Hold & Recall never voids anything.' } ] },
+  { id: 'q2.7', module: 'M2', type: 'mcq', stem: 'A new cashier practises on a live lane in Training mode. What must happen before the next real customer?', source: 'Lesson 2.4', options: [
+    { text: 'Turn Training mode off (Tender Menu → Training) and check the status line.', correct: true, why: 'Sales rung in Training mode are not saved to the sales files.' },
+    { text: 'Nothing: the lane leaves Training mode after each sale.', correct: false, why: 'It stays on until someone turns it off.' },
+    { text: 'Restart the lane.', correct: false, why: 'Not needed, and it wastes time; just turn the mode off.' } ] },
+  { id: 'q2.8', module: 'M2', type: 'mcq', stem: 'The cashier is running out of coins and the office brings $50 in change. Which key records it?', source: 'Lesson 2.5', options: [
+    { text: '[Loan]: type 50 first, then the key.', correct: true, why: 'A loan adds money to the drawer; a pickup takes it out.' },
+    { text: '[Pickup].', correct: false, why: 'A pickup takes cash out of the drawer to the office.' },
+    { text: '[No Sale], then put the coins in.', correct: false, why: 'The drawer total would be wrong at the end of the day.' } ] },
+  { id: 'q2.9', module: 'M2', type: 'mcq', stem: 'A customer brings back an item and the cashier hands back the money from the till without ringing anything. What goes wrong?', source: 'Lesson 2.2', options: [
+    { text: 'The drawer is short at the end of the day, with nothing to explain it.', correct: true, why: 'A rung refund is what lets the count and the reports agree.' },
+    { text: 'Nothing, as long as the receipt is kept.', correct: false, why: 'The lane does not know about the money that left the drawer.' },
+    { text: 'The item comes off the stock automatically.', correct: false, why: 'Nothing was rung, so nothing is recorded.' } ] },
+
+  // ---- Module 5b: Communication ----
+  { id: 'q5b.1', module: 'M5b', type: 'case', stem: 'Lane 1 rings the new price and Lane 2 still rings the old one. Where do you look first?', source: 'Ticket 5b.1', options: [
+    { text: 'At what is different about Lane 2: its link and its files in View Log → Status.', correct: true, why: 'One lane right and one wrong means the change was sent.' },
+    { text: 'At the item in L-BOSS: the price must be wrong there.', correct: false, why: 'Lane 1 rings the new price, so the item file is right.' },
+    { text: 'Send the price again from L-BOSS.', correct: false, why: 'It only adds another copy to the Local Outbox until Lane 2 is reachable.' } ] },
+  { id: 'q5b.2', module: 'M5b', type: 'case', stem: 'Both lanes are ringing fine, but no sales have reached the office since this morning. Where is the fault most likely?', source: 'Ticket 5b.2', options: [
+    { text: 'On the office side: polling or L-BOSS.', correct: true, why: 'Every lane stuck at once points at the one thing they share.' },
+    { text: 'On both lane PCs.', correct: false, why: 'Two lanes failing the same way at the same time is unlikely; restarting them loses time.' },
+    { text: 'In the receipt printers.', correct: false, why: 'Printers do not move sales to the office.' } ] },
+  { id: 'q5b.3', module: 'M5b', type: 'case', stem: 'Unprocessed is flashing. You reprocess, and one file comes back again because it has a bad line. What do you do?', source: 'Ticket 5b.3', options: [
+    { text: 'Escalate it to whoever sends that file, so it is fixed at the source.', correct: true, why: 'Reprocess fixes timing problems, not a bad file.' },
+    { text: 'Open the file and fix the line yourself.', correct: false, why: 'The file belongs to whoever sends it; the next file would bring the problem back.' },
+    { text: 'Delete the file.', correct: false, why: 'Its good lines would never be imported either.' } ] },
+  { id: 'q5b.4', module: 'M5b', type: 'case', stem: 'In View Log, what should the Ck (check) difference be when every sale has posted?', source: 'Ticket 5b.4', options: [
+    { text: 'Zero.', correct: true, why: 'Any other number means sales are waiting (S) or were missed (reprocess the day).' },
+    { text: 'The day\'s total.', correct: false, why: 'Ck shows the difference between the lanes and the office, not a total.' },
+    { text: 'Whatever it was yesterday.', correct: false, why: 'Each day is checked on its own.' } ] },
+
+  // ---- Module 6: Configuration ----
+  { id: 'q6.1', module: 'M6', type: 'mcq', stem: 'You tick a property in PosSetup. When do the lanes start working the new way?', source: 'Lesson 6.1', options: [
+    { text: 'After you deploy it (Deploy all changes).', correct: true, why: 'Until then the lanes keep the old setting.' },
+    { text: 'Straight away, on every lane.', correct: false, why: 'The change stays in PosSetup until it is sent.' },
+    { text: 'At midnight.', correct: false, why: 'Nothing sends it by itself.' } ] },
+  { id: 'q6.2', module: 'M6', type: 'mcq', stem: 'What does Apply Immediately do in PosSetup?', source: 'Lesson 6.1, ticket 6.4', options: [
+    { text: 'Updates only the lane you are on.', correct: true, why: 'Use Deploy all changes for the whole store.' },
+    { text: 'Updates every lane at once.', correct: false, why: 'That is Deploy all changes.' },
+    { text: 'Saves the change without sending it.', correct: false, why: 'It does send it, but to one lane only.' } ] },
+  { id: 'q6.3', module: 'M6', type: 'mcq', stem: 'With Compulsory tender on Cash, the cashier presses [Cash] with nothing typed. What happens?', source: 'Lesson 6.1', options: [
+    { text: 'The lane refuses it: the amount handed over must be entered.', correct: true, why: 'A cash amount key such as [$5] enters the amount and the tender together.' },
+    { text: 'It pays the exact balance.', correct: false, why: 'That is how it works with Compulsory tender off.' },
+    { text: 'It opens the drawer with no sale.', correct: false, why: 'That is [No Sale].' } ] },
+  { id: 'q6.4', module: 'M6', type: 'mcq', stem: '"It rings when I type the number, but not when I scan it." What do you check first?', source: 'Lesson 6.2', options: [
+    { text: 'The Scanner Definition Table.', correct: true, why: 'The item is on file, so the scanner is sending something the lane does not expect.' },
+    { text: 'The item\'s price in L-BOSS.', correct: false, why: 'Typing the number works, so the item and its price are fine.' },
+    { text: 'Add a second item with the scanned number.', correct: false, why: 'It rings, but sales and prices are split across two items.' } ] },
+  { id: 'q6.5', module: 'M6', type: 'mcq', stem: 'In the Scanner Definition Table, what do 1-Key (black) and 2-PLU (red) mean?', source: 'Lesson 6.2', options: [
+    { text: '1-Key is thrown away; 2-PLU is the item number.', correct: true, why: 'Marking the prefix 1-Key strips it before the lane looks the item up.' },
+    { text: '1-Key is the item number; 2-PLU is thrown away.', correct: false, why: 'It is the other way round.' },
+    { text: 'Both are kept and joined.', correct: false, why: 'Then the prefix would still stop the lookup.' } ] },
+  { id: 'q6.6', module: 'M6', type: 'mcq', stem: 'You raised Items → Modify to 6. How do you prove it works?', source: 'Lesson 6.3', options: [
+    { text: 'Sign in as a lower level (for example 5, Manager) and try to change an item.', correct: true, why: 'A security change is only done when a user who should be blocked is blocked.' },
+    { text: 'Change an item while signed in as Programmer.', correct: false, why: 'Level 7 passes every rule, so the test proves nothing.' },
+    { text: 'Look at the setting again.', correct: false, why: 'That shows what you typed, not what a user can do.' } ] },
+  { id: 'q6.7', module: 'M6', type: 'case', stem: 'A store says cash suddenly needs an amount and "we did not change anything". Before you turn Compulsory tender off, what do you do?', source: 'Ticket 6.4', options: [
+    { text: 'Ask the manager whether someone wanted it on.', correct: true, why: 'Some stores use it on purpose; the Mailslot and View Log show what was deployed and when.' },
+    { text: 'Turn it off with Apply Immediately on the lane that called.', correct: false, why: 'The other lane would still refuse cash with no amount.' },
+    { text: 'Nothing: turn it off straight away.', correct: false, why: 'Someone may have changed it on purpose.' } ] },
+
+  // ---- Module 7: Reports and maintenance ----
+  { id: 'q7.1', module: 'M7', type: 'mcq', stem: 'A manager wants a default report changed a little. What do you do?', source: 'Lesson 7.1', options: [
+    { text: 'Right-click → New and change the copy.', correct: true, why: 'Never edit a default report: the next update replaces it, or the store loses a report it relied on.' },
+    { text: 'Edit the default report.', correct: false, why: 'That is the golden rule this lesson warns against.' },
+    { text: 'Write the query again each time.', correct: false, why: 'It works, but the manager cannot run it.' } ] },
+  { id: 'q7.2', module: 'M7', type: 'mcq', stem: 'Which L-BOSS table holds the items and their prices?', source: 'Lesson 7.1', options: [
+    { text: 'POS_TAB.', correct: true, why: 'CLK_TAB holds the cashiers and RPT_ITM_S the item movement.' },
+    { text: 'CLK_TAB.', correct: false, why: 'That is the cashiers.' },
+    { text: 'RPT_ITM_S.', correct: false, why: 'That is item movement: what sold.' } ] },
+  { id: 'q7.3', module: 'M7', type: 'mcq', stem: 'Does Test Query in the Report & SQL editor change the store\'s data?', source: 'Lesson 7.1', options: [
+    { text: 'No: it only reads the tables.', correct: true, why: 'A quick query answers "did it sell?" without changing anything.' },
+    { text: 'Yes: it saves the query results into the table.', correct: false, why: 'Testing a query only reads.' },
+    { text: 'Only on a demo install.', correct: false, why: 'It reads on every install.' } ] },
+  { id: 'q7.4', module: 'M7', type: 'case', stem: 'A live store with a real licence shows a "$100" demo-limit message. What do you do?', source: 'Lesson 7.2', options: [
+    { text: 'Escalate: it is a licence problem.', correct: true, why: 'The reset is for demo and training installs only.' },
+    { text: 'Run Report_Blank.sql and deploy.', correct: false, why: 'At a live store that wipes its report history.' },
+    { text: 'Ask the cashiers to ring the sales again.', correct: false, why: 'The sales were never lost, and they would count twice.' } ] },
+  { id: 'q7.5', module: 'M7', type: 'mcq', stem: 'On a demo install, what comes after running Report_Blank.sql?', source: 'Lesson 7.2 (DG §6.1)', options: [
+    { text: 'Deploy all changes, then let polling bring the waiting sales in.', correct: true, why: 'That is the full reset, and Ck then proves nothing is missing.' },
+    { text: 'Nothing: the reset is finished.', correct: false, why: 'Without the deploy and polling the waiting sales do not post.' },
+    { text: 'Restart every lane.', correct: false, why: 'Not part of the reset.' } ] },
+  { id: 'q7.6', module: 'M7', type: 'mcq', stem: 'Before Re-Index, Pack or Restore in FileMaint, what must you do?', source: 'Lesson 7.3', options: [
+    { text: 'Back up, then close L-BOSS.', correct: true, why: 'Maintenance needs the tables free, and the backup is your way back.' },
+    { text: 'Nothing: FileMaint works while L-BOSS runs.', correct: false, why: 'Maintenance on open tables fails or damages them.' },
+    { text: 'Close the lanes.', correct: false, why: 'The lanes do not hold the L-BOSS tables.' } ] },
+  { id: 'q7.7', module: 'M7', type: 'mcq', stem: 'You finished a Pack in FileMaint. What must you do before you leave?', source: 'Lesson 7.3', options: [
+    { text: 'Launch L-BOSS again so polling starts.', correct: true, why: 'A closed L-BOSS collects no sales: the next morning nothing has polled (ticket 5b.2).' },
+    { text: 'Nothing: L-BOSS starts by itself.', correct: false, why: 'It stays closed until someone launches it.' },
+    { text: 'Run Report_Blank.sql.', correct: false, why: 'That is the demo-limit reset, not part of maintenance.' } ] }
+
 ];
 
 // Lesson quick checks join the bank, in the same format.

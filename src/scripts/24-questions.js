@@ -22,7 +22,7 @@ const qsWhy = t => String(t || '').replace(/^\s*(Right|Correct|Yes)[.!,]\s*/i, '
 function qsFeedback(q, chosen) {
   if (chosen.correct) return '✓ Right. ' + escHtml(qsWhy(chosen.why));
   const ok = q.options.find(o => o.correct) || {};
-  return '✗ Not quite. ' + escHtml(chosen.why || '') + `<div style="margin-top:6px;"><strong>Answer:</strong> ${escHtml(ok.text || '')}. ${escHtml(qsWhy(ok.why))}</div>`;
+  return '✗ Not quite. ' + escHtml(chosen.why || '') + `<div style="margin-top:6px;"><strong>Answer:</strong> ${escHtml(String(ok.text || '').replace(/\s+$/, ''))}${/[.!?]["')]?$/.test(String(ok.text || '').trim()) ? '' : '.'} ${escHtml(qsWhy(ok.why))}</div>`;
 }
 function runQuestionSet(opts) {
   if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
