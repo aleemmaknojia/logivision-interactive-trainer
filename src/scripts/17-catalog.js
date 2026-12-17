@@ -455,7 +455,8 @@ window.saveLbossExport = function() {
 
 // ---------- Settings block + switching + removing (UX2) ----------
 function catalogSettingsHtml() {
-  if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div class="u-muted">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
+  // Students see plain text, not a field (design review F21); loading a catalog is a trainer task.
+  if (!CAT) return `<p class="u-muted-sm u-mt0">Practice items: the demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). Your trainer can load a real store's items for free practice.</p>`;
   const on = state.catalogOn !== false;
   return `<fieldset class="wz-mode compact"><legend>Practice catalog <span class="trainer-tag">Trainer</span></legend>
     <label><input type="radio" name="set-cat" ${on ? '' : 'checked'} onchange="setCatalogOn(false)"/> Demo store</label>

@@ -71,7 +71,7 @@ details.module-card[open] > summary::before { transform: rotate(90deg); }
 details.module-card > .warmup-btn, details.module-card > .lesson-list { margin-left: 24px; }
 details.module-card > .warmup-btn { margin-top: 10px; }
 .lesson-list li.is-next { background: var(--accent-soft); }
-.next-tag { font-size: 11.5px; font-weight: 700; color: var(--accent); margin-left: 4px; }
+.next-tag { font-size: 12px; font-weight: 700; color: var(--accent); margin-left: 4px; }
 .module-card.side { border-left: 1px solid var(--border); }
 @media (prefers-reduced-motion: reduce) { details.module-card > summary::before { transition: none; } }
 
@@ -83,3 +83,34 @@ body.lesson-active .device-caption { display: none; }
 body.lesson-active:not(.lesson-scan) #view-lpos > .scanner-bar { display: none; }
 .rail-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rail-scan { font-weight: 600; color: var(--text-2); }
+
+/* ---------- Design review Phase 4 (Dec 2026) ---------- */
+/* Settings (F21): grouped actions, Save and Cancel last. */
+.set-group { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.set-h { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.set-save { border-top: 1px solid var(--border); padding-top: 12px; }
+.field-label > .u-muted-sm { font-weight: 400; }
+/* Guide (F19): the switch for legacy and Module 7 words. */
+.ref-adv { margin: 0 0 10px; color: var(--text-2); }
+/* Sign-in (F30): the class server's state above the fields; a problem is a clear box, not small grey text. */
+.gate-server { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 4px; align-items: start; font-size: 13px; line-height: 1.45; color: var(--g-muted); }
+.gate-server .gate-dot { margin-top: 5px; }
+.gate-server.is-warn { padding: 9px 11px; border-radius: 7px; background: var(--g-err-bg); border: 1px solid var(--g-err-line); color: var(--g-err); }
+.gate-server .gate-retry { grid-column: 2; justify-self: start; margin: 0; padding: 0; color: inherit; text-decoration: underline; }
+.gate-card-bar h2 { letter-spacing: 0; }
+
+/* ---------- Type scale (design review F28) ----------
+   14 px body text, 12 px for the smallest labels, and titles that stand apart from the body.
+   Only the app's own panels (the same ones Text size zooms). The L-POS, L-BOSS and PosSetup screens,
+   and dialogs opened from them, keep the sizes of the real programs. :where() adds no specificity,
+   so every rule below is a plain one-class rule that a component's own size can still override. */
+:root { --fs-label: 12px; --fs-small: 13px; --fs-body: 14px; --fs-title: 16px; --fs-dialog: 17px; }
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { font-size: var(--fs-body); }
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(button, input, select, textarea) { font-size: var(--fs-body); }
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .lv-btn { font-size: 13.5px; }
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .lv-btn-sm { font-size: var(--fs-small); }
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .card-title { font-size: var(--fs-title); }
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(.card-desc, .field-label, table.lv-table, .seg-tab) { font-size: var(--fs-small); }
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(.badge, table.lv-table th, .u-muted-sm) { font-size: var(--fs-label); }
+#sim-modal:not(.from-sim) #modal-title { font-size: var(--fs-dialog); }
+.nav-item { font-size: var(--fs-body); }

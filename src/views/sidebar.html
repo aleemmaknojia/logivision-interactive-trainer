@@ -101,7 +101,7 @@
   </div>
 
   <div class="nav-group nav-student">
-    <div class="nav-group-label">Side quest &amp; reference</div>
+    <div class="nav-group-label">Staging &amp; reference</div>
     <button class="nav-item" data-view="staging">
       <span class="nav-item-left">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -116,20 +116,11 @@
     </button>
   </div>
 
+  <!-- Footer = your account + Settings (design review F24). The store's state and the ⚙ Trainer switches are in
+       the store bar; Reset store and About are in Settings. -->
   <div class="sidebar-footer">
-    <div class="lab-toggles nav-student">
-      <button class="status-toggle trainer-toggle" id="btn-trainer" onclick="openTrainerTools()" title="Trainer tools: network, licence and test faults">
-        <span class="status-left"><span class="trainer-tag">Trainer</span><span id="txt-trainer">Store normal</span></span>
-        <span class="u-muted-sm">Open</span>
-      </button>
-    </div>
-
-    <div class="util-row">
-      <button class="util-btn" id="btn-settings" onclick="openSettings()">Settings</button>
-      <button class="util-btn" id="btn-about">About</button>
-      <button class="util-btn nav-student" id="btn-reset-sim" title="Reset store (keeps your progress)">Reset store</button>
-    </div>
     <button class="profile-card" id="btn-class" onclick="openClassMenu()" title="Your account: change password or sign out">Sign in</button>
+    <button class="util-btn util-btn-wide" id="btn-settings" onclick="openSettings()">Settings</button>
     <div class="author-foot">Created by <strong>Aleem Maknojia</strong></div>
   </div>
 </aside>

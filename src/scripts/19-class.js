@@ -80,34 +80,39 @@ function gateCard(head, inner, submit) {
   return `<form class="gate-card" onsubmit="event.preventDefault(); ${submit}" autocomplete="on" novalidate>
     <div class="gate-card-bar"><h2>${head}</h2></div><div class="gate-card-body">${inner}</div></form>`;
 }
+// Design review F30: the server's state sits above the fields, and Log in stays off (with the reason) while the server cannot be reached.
+function gateCanSignIn() { return !!classServer() && gate.reach !== false; }
+function gateServerState() { return !classServer() ? 'warn' : gate.reach === null ? 'wait' : gate.reach ? 'ok' : 'warn'; }
 function gateStatusHtml() {
-  if (!classServer()) return '<span class="gate-dot warn"></span>Open LogiVision from the class address IT gave you, for example http://trainingsrv:7400.';
-  if (gate.reach === null) return '<span class="gate-dot"></span>Checking the class server…';
-  return gate.reach ? '<span class="gate-dot ok"></span>Connected to the class server' : '<span class="gate-dot warn"></span>Cannot reach the class server. Check the network, then reload.';
+  if (!classServer()) return '<span class="gate-dot warn"></span><span>You can\'t log in here. Open LogiVision from the class address your trainer gave you, for example http://trainingsrv:7400.</span>';
+  if (gate.reach === null) return '<span class="gate-dot"></span><span>Checking the class server…</span>';
+  return gate.reach ? '<span class="gate-dot ok"></span><span>Connected to the class server</span>'
+    : '<span class="gate-dot warn"></span><span>Can\'t reach the class server, so you can\'t log in yet. Check the network cable or Wi-Fi.</span> <button type="button" class="gate-text-btn gate-retry" onclick="gateCheckServer()">Try again</button>';
 }
+function gateServerBox() { return `<div class="gate-server is-${gateServerState()}" id="g-server" role="status">${gateStatusHtml()}</div>`; }
 function gateRender() {
   const el = gateEl(); let top = '', card = '', foot = '';
   const side = gate.side || 'student', off = !classServer();
   if (gate.mode === 'change') {
-    card = gateCard('NEW PASSWORD', `<p class="gate-intro">Welcome, <strong>${escHtml(CLS.name)}</strong>. You signed in with a temporary password. Choose your own before you continue.</p>
+    card = gateCard('New password', `<p class="gate-intro">Welcome, <strong>${escHtml(CLS.name)}</strong>. You signed in with a temporary password. Choose your own before you continue.</p>
       <input type="text" autocomplete="username" value="${escHtml(CLS.username)}" class="hidden" readonly/>
       <label class="gate-label">New password (at least 8 characters)${gatePass('g-pw-new', 'new-password')}</label>
       <label class="gate-label">New password again${gatePass('g-pw-new2', 'new-password')}</label>
       ${gateMsg('change')}<button type="submit" class="gate-go">Save and continue</button>
       <button type="button" class="gate-text-btn" onclick="gateCancelChange()">Cancel</button>`, 'gateChangePassword()');
   } else if (gate.mode === 'busy') {
-    card = `<div class="gate-card"><div class="gate-card-bar"><h2>PLEASE WAIT</h2></div><div class="gate-card-body gate-busy"><div class="gate-spinner" aria-hidden="true"></div><p>${escHtml(gate.busy || 'Loading your progress…')}</p></div></div>`;
+    card = `<div class="gate-card"><div class="gate-card-bar"><h2>Please wait</h2></div><div class="gate-card-body gate-busy"><div class="gate-spinner" aria-hidden="true"></div><p>${escHtml(gate.busy || 'Loading your progress…')}</p></div></div>`;
   } else {
     top = `<div class="gate-switch" role="group" aria-label="Sign in as">
       <button type="button" class="${side === 'student' ? 'on' : ''}" aria-pressed="${side === 'student'}" onclick="gateSide('student')">Student</button>
       <button type="button" class="${side === 'trainer' ? 'on' : ''}" aria-pressed="${side === 'trainer'}" onclick="gateSide('trainer')">Trainer</button></div>`;
-    card = gateCard('LOG IN', `
+    card = gateCard('Log in', `
+      ${gateServerBox()}
       <label class="gate-label">Username<input id="g-user" class="gate-input" autocomplete="username" autocapitalize="none" spellcheck="false" ${off ? 'disabled' : ''}/></label>
       <label class="gate-label">Password<span class="gate-pass"><input id="g-pass" class="gate-input" type="password" autocomplete="current-password" ${off ? 'disabled' : ''}/><button type="button" class="gate-eye" onclick="gateTogglePass('g-pass', this)" aria-label="Show password" aria-pressed="false" ${off ? 'disabled' : ''}>${GATE_EYE}</button></span></label>
       <button type="button" class="gate-forgot" onclick="gateForgot()">Forgot password?</button>
       ${gateMsg('signin')}
-      <button type="submit" class="gate-go" id="g-go" ${off ? 'disabled' : ''}>Log in as ${side}</button>`, `gateSignIn(gate.side || 'student')`);
-    foot = `<div class="gate-foot"><span class="gate-status">${gateStatusHtml()}</span></div>`;
+      <button type="submit" class="gate-go" id="g-go" aria-describedby="g-server" ${gateCanSignIn() ? '' : 'disabled'}>Log in as ${side}</button>`, `gateSignIn(gate.side || 'student')`);
   }
   el.innerHTML = `<div class="gate-stage">
     <div class="gate-scene"><div class="gate-brand"><span class="gate-word">LogiVision<span class="brand-dot">.</span></span><span class="gate-tag">Training Studio</span></div>${GATE_SCENE}</div>
@@ -131,13 +136,17 @@ window.gateShow = function(mode) { gate.mode = mode; gate.msg = {}; gateRender()
 // While the sign-in screen is up, the app behind it cannot be reached by keyboard or screen reader.
 function setAppInert(on) { [...document.body.children].forEach(c => { if (c.id !== 'lv-gate' && c.tagName !== 'SCRIPT') c.inert = on; }); }
 function gateHide() { const el = document.getElementById('lv-gate'); if (el) { el.classList.add('hidden'); el.innerHTML = ''; } document.body.classList.remove('gate-open'); setAppInert(false); }
-async function gateCheckServer() {
-  if (!classServer()) return;
-  gate.reach = null;
-  const r = await classApi('info', 'GET', null, classServer(), null);
-  gate.reach = r.ok;
-  const s = document.querySelector('#lv-gate .gate-status'); if (s) s.innerHTML = gateStatusHtml();
+// Updates the status box and the Log in button in place, so anything typed is kept.
+function gateShowServer() {
+  const s = document.getElementById('g-server'); if (s) { s.className = `gate-server is-${gateServerState()}`; s.innerHTML = gateStatusHtml(); }
+  const b = document.getElementById('g-go'); if (b) b.disabled = !gateCanSignIn();
 }
+window.gateCheckServer = async function() {
+  if (!classServer()) return;
+  gate.reach = null; gateShowServer();
+  const r = await classApi('info', 'GET', null, classServer(), null);
+  gate.reach = r.ok; gateShowServer();
+};
 function gateFail(key, text) { gate.msg = { [key]: text }; const keep = {}; ['g-user'].forEach(id => { const f = document.getElementById(id); if (f) keep[id] = f.value; }); gateRender(); Object.keys(keep).forEach(id => { const f = document.getElementById(id); if (f) f.value = keep[id]; }); const p = document.getElementById({ signin: 'g-pass', change: 'g-pw-new' }[key]); if (p) setTimeout(() => p.focus(), 40); }
 
 window.gateSignIn = async function(panel) {
@@ -148,13 +157,9 @@ window.gateSignIn = async function(panel) {
   if (btn) { btn.disabled = false; btn.textContent = `Log in as ${panel}`; }
   if (!r.ok) return gateFail('signin', r.data.error || 'Sign-in failed.');
   const role = r.data.role, isStudentAcct = role === 'student';
-  if ((panel === 'student') !== isStudentAcct) {
-    classApi('logout', 'POST', null, server, r.data.token);
-    gate.side = isStudentAcct ? 'student' : 'trainer';   // switch the tab for them; the fields are kept
-    gateFail('signin', isStudentAcct ? 'This is a student account. Switched to Student: press Log in again.' : 'This is a trainer account. Switched to Trainer: press Log in again.');
-    const pp = document.getElementById('g-pass'); if (pp) pp.value = password;
-    return;
-  }
+  // The account decides the role. If the other tab was chosen, carry on as the account's real role (design review F30).
+  gate.side = isStudentAcct ? 'student' : 'trainer';
+  if ((panel === 'student') !== isStudentAcct) showToast(isStudentAcct ? 'This is a student account, so you are signed in as a student.' : 'This is a trainer account, so you are signed in as a trainer.');
   CLS = { server, token: r.data.token, username: r.data.username, name: r.data.name, role, mustChange: !!r.data.mustChange };
   saveClassSession();
   if (CLS.mustChange) { gate.temp = password; return gateShow('change'); }

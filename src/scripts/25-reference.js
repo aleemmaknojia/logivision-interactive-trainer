@@ -71,7 +71,7 @@ const tagHtml = t => t ? `<span class="ref-tag ${TAG_CLASS[t] || ''}">${escHtml(
 function moduleLabel(mid) { const m = COURSE.find(x => x.id === mid); return m ? `Module ${m.num}` : ''; }
 function refMatches(q, words) { const ql = q.toLowerCase(); return !ql || words.some(w => String(w).toLowerCase().includes(ql)); }
 
-let refTab = 'glossary';
+let refTab = 'glossary', refShowAdvanced = false;
 window.setRefTab = function(t) { refTab = t; renderReference(); if (t === 'manual') renderGuide(); };
 function renderReference() {
   const box = document.getElementById('ref-panel'); if (!box) return;
@@ -81,10 +81,15 @@ function renderReference() {
   if (manual) manual.classList.toggle('hidden', refTab !== 'manual');
   box.classList.toggle('hidden', refTab === 'manual');
   if (refTab === 'glossary') {
-    const rows = GLOSSARY.filter(g => refMatches(q, [g.term, g.def, g.tag || '', ...g.aka])).sort((a, b) => a.term.localeCompare(b.term));
-    box.innerHTML = rows.length ? `<dl class="ref-gloss">${rows.map(g => `<div class="ref-item"><dt>${escHtml(g.term)} ${tagHtml(g.tag)} <span class="ref-mod">${moduleLabel(g.module)}</span></dt>
+    // Design review F19: Legacy words and the Module 7 stretch words stay out of the A to Z until asked for; a search finds them all.
+    const advanced = g => g.tag === 'Legacy' || g.module === 'M7';
+    const nAdv = GLOSSARY.filter(advanced).length;
+    const rows = GLOSSARY.filter(g => refMatches(q, [g.term, g.def, g.tag || '', ...g.aka]) && (q || refShowAdvanced || !advanced(g)))
+      .sort((a, b) => a.term.replace(/^\W+/, '').localeCompare(b.term.replace(/^\W+/, '')));
+    const toggle = q ? '' : `<label class="lv-check-line ref-adv"><input type="checkbox" ${refShowAdvanced ? 'checked' : ''} onchange="refShowAdvanced = this.checked; renderReference();"/> Also show legacy and Module 7 words (${nAdv})</label>`;
+    box.innerHTML = toggle + (rows.length ? `<dl class="ref-gloss">${rows.map(g => `<div class="ref-item"><dt>${escHtml(g.term)} ${tagHtml(g.tag)} <span class="ref-mod">${moduleLabel(g.module)}</span></dt>
       <dd>${escHtml(g.def)}${g.aka.length ? `<div class="ref-aka">Also called: ${g.aka.map(escHtml).join(', ')}</div>` : ''}</dd></div>`).join('')}</dl>`
-      : `<p class="card-desc">No glossary words match "<strong>${escHtml(q)}</strong>". Try the How-to cards or the Manual tab.</p>`;
+      : `<p class="card-desc">No glossary words match "<strong>${escHtml(q)}</strong>". Try the How-to cards or the Manual tab.</p>`);
   } else if (refTab === 'howto') {
     const rows = HOWTO.filter(h => refMatches(q, [h.title, ...h.steps]));
     box.innerHTML = rows.length ? `<div class="ref-howto">${rows.map(h => `<div class="ref-card"><div class="ref-card-head"><strong>${escHtml(h.title)}</strong><span class="ref-mod">${moduleLabel(h.module)}</span></div>
@@ -92,7 +97,7 @@ function renderReference() {
       : `<p class="card-desc">No how-to cards match "<strong>${escHtml(q)}</strong>".</p>`;
   }
   const count = document.getElementById('guide-match-count');
-  if (count && refTab !== 'manual') count.textContent = q ? `Searching "${q}", including the words people use for each term.` : (refTab === 'glossary' ? `${GLOSSARY.length} words, A to Z.` : `${HOWTO.length} how-to cards.`);
+  if (count && refTab !== 'manual') count.textContent = q ? `Searching "${q}", including the words people use for each term.` : (refTab === 'glossary' ? `${refShowAdvanced ? GLOSSARY.length : GLOSSARY.filter(g => g.tag !== 'Legacy' && g.module !== 'M7').length} words, A to Z.` : `${HOWTO.length} how-to cards.`);
 }
 // The one search box serves all three tabs; synonyms find the glossary term.
 (function hookGuideSearch() {

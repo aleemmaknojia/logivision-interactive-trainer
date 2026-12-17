@@ -141,25 +141,34 @@ window.openSettings = function() {
   const l = state.learner || {};
   if (signedRole() === 'trainer' || signedRole() === 'admin') return openStaffSettings();
   const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}: ${p.t1.name} ${(p.t1.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%${p.t2.rate ? ` + ${p.t2.name} ${(p.t2.rate * 100).toFixed(3).replace(/\.?0+$/, '')}%` : ''}</option>`).join('');
+  // Design review F21: your settings first, store and help actions in their own groups, Save and Cancel last.
   openModal('Settings', `<div class="lv-stack-lg">
-    <label class="field-label">Your name (for your printed report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
+    <label class="field-label">Your name (for your printed report)<input id="set-name" class="lv-input" value="${escHtml(l.name || (typeof CLS !== 'undefined' && CLS && CLS.name) || '')}"/></label>
+    ${trackField(l.track)}
     <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
-    ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
     <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
     ${textSizeField(l)}
-    <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
-    <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;"/>
-    <div class="lv-toolbar">
-      <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span class="u-muted-sm">Store back to normal; keeps your progress.</span>
-    </div>
-    <div class="trainer-only lv-toolbar">
-      <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span class="u-muted-sm">Also deletes your name and course progress.</span>
-    </div>
-    <div class="lv-toolbar">
-      <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm trainer-only" onclick="closeModal(); openClassResults()">Trainer: class results</button>
-    </div>
+    ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
+    <section class="set-group" aria-labelledby="set-h-store">
+      <h3 class="set-h" id="set-h-store">Store and progress</h3>
+      <div class="lv-toolbar"><button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span class="u-muted-sm">Puts the store back to normal. Your progress is kept.</span></div>
+      <div class="trainer-only lv-toolbar"><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span class="u-muted-sm">Also deletes your name and course progress.</span></div>
+    </section>
+    <section class="set-group" aria-labelledby="set-h-help">
+      <h3 class="set-h" id="set-h-help">Help</h3>
+      <div class="lv-toolbar"><button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm" onclick="openAbout()">About this trainer</button></div>
+    </section>
+    <div class="lv-actions set-save"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
   </div>`);
 };
+// Course track (Welcome and Settings). "Stretch" is explained where it is chosen (design review F23).
+function trackField(track) {
+  const t = track === 'core+support' ? 'core+support' : 'core';
+  return `<label class="field-label">Course track<select id="set-track" class="lv-select">
+      <option value="core" ${t === 'core' ? 'selected' : ''}>Core: register, back office, staging and basic troubleshooting</option>
+      <option value="core+support" ${t === 'core+support' ? 'selected' : ''}>Core + support stretch: also the optional modules on store communication and logs</option>
+    </select><span class="u-muted-sm">Not sure? Choose Core. Your trainer will tell you if you should add the stretch modules; you can change this any time.</span></label>`;
+}
 // Trainers and the admin: display only (the store province matters only in the preview store).
 function openStaffSettings() {
   const l = state.learner || {}, trainer = signedRole() === 'trainer';
@@ -176,7 +185,7 @@ window.saveStaffSettings = function() {
   closeModal(); applyTheme(); saveState(); renderLposAll(); showToast('Settings saved.');
 };
 window.saveSettings = function() {
-  state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), theme: document.getElementById('set-theme').value, textSize: document.getElementById('set-text').value });
+  state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), track: document.getElementById('set-track').value, theme: document.getElementById('set-theme').value, textSize: document.getElementById('set-text').value });
   state.taxProvince = document.getElementById('set-prov').value;
   closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
 };
@@ -193,7 +202,7 @@ window.confirmResetEverything = function(step) {
   if (step === 1) { openModal('Reset everything?', `<p class="u-mt0">This deletes your name and <strong>all course progress</strong>, and resets the store.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
   openModal('Are you sure?', `<p class="u-mt0">Your progress cannot be recovered after this.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Keep my progress</button><button class="lv-btn lv-btn-danger" onclick="closeModal(); state = createInitialState(); resetStoreData(); applyTheme(); showWelcome();">Delete everything</button></div>`);
 };
-document.getElementById('btn-about').addEventListener('click', () => {
+window.openAbout = function() {
   openModal('About LogiVision Training Studio', `
     <div class="lv-stack">
       <div style="display:flex; align-items:center; gap:12px;">
@@ -210,8 +219,7 @@ document.getElementById('btn-about').addEventListener('click', () => {
       <div class="u-muted-sm">Designed to help new practicum students learn L-POS, L-BOSS, PosSetup, troubleshooting, and store staging interactively.</div>
     </div>
   `);
-});
-document.getElementById('btn-reset-sim').addEventListener('click', () => confirmResetStore());
+};
 
 function refreshGlobalChrome() {
   const faults = [];

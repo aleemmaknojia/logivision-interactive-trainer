@@ -131,7 +131,8 @@ const GUIDE_SECTIONS = [
   }
 ];
 
-const QUICK_GUIDE_CHIPS = ['Report_Blank', 'Staging', 'Archive bit', 'A06489057600', 'PAL', '@EXEC', 'Clk_tab', 'FileMaint'];
+// Everyday words first (design review F19); raw codes and legacy terms are still found by search.
+const QUICK_GUIDE_CHIPS = ['Deploy all changes', 'View Log', 'Local Outbox', 'Price Modify', 'cashier report', 'PLU'];
 
 function renderGuide() {
   const toc = document.getElementById('guide-toc');

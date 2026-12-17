@@ -148,7 +148,7 @@
 
     .nav-group { display: flex; flex-direction: column; gap: 3px; }
     .nav-group-label {
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -182,7 +182,7 @@
     }
     .nav-item.active svg { opacity: 1; }
     .nav-badge {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       padding: 1px 7px;
       border-radius: 999px;
@@ -240,15 +240,16 @@
       color: var(--text-2);
       border-radius: var(--radius-sm);
       padding: 6px 4px;
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 600;
       text-align: center;
       transition: all 0.12s ease;
     }
     .util-btn:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface-3); }
+    .util-btn-wide { width: 100%; padding: 8px 10px; }
     .author-foot {
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--muted);
       padding-top: 2px;
     }
@@ -977,8 +978,8 @@
     .ref-item dt { font-weight: 700; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .ref-item dd { margin: 2px 0 0; line-height: 1.5; color: var(--text-2); }
     .ref-aka { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .ref-mod { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: auto; }
-    .ref-tag { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--border-strong); color: var(--text-2); }
+    .ref-mod { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: auto; }
+    .ref-tag { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--border-strong); color: var(--text-2); }
     .ref-tag.tag-demo { border-color: var(--warn); color: var(--warn); }
     .ref-tag.tag-us, .ref-tag.tag-paradox, .ref-tag.tag-legacy { border-style: dashed; }
     .ref-howto { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -1099,7 +1100,7 @@
     /* ================== PHASE 0: TRAINER AIDS, DEVICE CAPTION, ACCESSIBILITY, COMPACT REGISTER ================== */
     /* Trainer aids use a dashed style and a "Trainer" tag so they never look like part of LogiVision. */
     .trainer-tag {
-      display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+      display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
       color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 4px; padding: 0 5px; margin-right: 6px;
     }
     .trainer-note {
@@ -1112,7 +1113,7 @@
     }
     .trainer-row:last-child { border-bottom: none; }
     .trainer-toggle { border-style: dashed !important; }
-    .device-caption { font-size: 11.5px; color: var(--muted); margin: 0 0 4px 2px; }
+    .device-caption { font-size: 12px; color: var(--muted); margin: 0 0 4px 2px; }
     .device-caption::before { content: "ⓘ "; }
 
     /* Focus: visible ring on every control, including register keys. */
@@ -1172,20 +1173,20 @@
     }
     .rail-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--border); }
     .rail-back { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 12.5px; padding: 2px 0; cursor: pointer; }
-    .rail-module { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
+    .rail-module { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
     .rail-title { font-size: 15px; margin: 2px 0 6px; color: var(--text); line-height: 1.3; }
     .rail-dots { display: flex; align-items: center; gap: 5px; }
     .rail-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); }
     .rail-dot.progress { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); border-color: var(--accent); }
     .rail-dot.done, .rail-dot.star { background: var(--ok); border-color: var(--ok); }
     .rail-dot.current { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .rail-count { font-size: 11px; color: var(--muted); margin-left: 6px; }
+    .rail-count { font-size: 12px; color: var(--muted); margin-left: 6px; }
     .rail-body { flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-2); }
-    .rail-phase { align-self: flex-start; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 10px; }
+    .rail-phase { align-self: flex-start; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 10px; }
     .rail-phase.solo { color: var(--warn); background: var(--warn-soft); }
     .rail-phase.done { color: var(--ok); background: var(--ok-soft); }
     .rail-why { margin: 0; line-height: 1.45; }
-    .rail-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .rail-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .rail-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     .rail-steps li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; padding: 6px 8px; border-radius: 8px; color: var(--muted); }
     .rail-steps li.current { background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); }
@@ -1194,7 +1195,7 @@
     .rail-tick { flex: 0 0 14px; font-weight: 800; color: var(--accent); }
     .rail-steps li.done .rail-tick { color: var(--ok); }
     .rail-steps kbd, .rail-read kbd, .rail-feedback kbd {
-      font-family: inherit; font-size: 11.5px; font-weight: 700; background: var(--surface-3); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--text);
+      font-family: inherit; font-size: 12px; font-weight: 700; background: var(--surface-3); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--text);
     }
     .rail-goal { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text); line-height: 1.45; }
     .rail-feedback { background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 8px 10px; line-height: 1.45; color: var(--text); }
@@ -1212,7 +1213,7 @@
     .quiz-opt.wrong { border-color: var(--err); background: var(--err-soft); }
     .quiz-opt[disabled] { cursor: default; }
     .rail-list { margin: 0; padding-left: 18px; line-height: 1.45; }
-    .draft-tag { font-size: 9.5px; font-weight: 800; text-transform: uppercase; border: 1px dashed var(--muted); color: var(--muted); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+    .draft-tag { font-size: 12px; font-weight: 800; text-transform: uppercase; border: 1px dashed var(--muted); color: var(--muted); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
 
     /* Below 1100 px the rail becomes a bottom sheet. */
     @media (max-width: 1100px) {
@@ -1250,7 +1251,7 @@
     .module-card.soon { border-style: dashed; background: var(--surface-2); }
     .module-card.side { border-left: 3px solid var(--warn); }
     .module-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .module-num { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+    .module-num { font-size: 12px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
     .module-title { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 2px; }
     .module-blurb { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
     .lesson-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
@@ -1260,11 +1261,11 @@
     .lesson-pill.progress { color: var(--accent); }
     .lesson-pill.done { color: var(--ok); }
     .lesson-pill.star { color: #eab308; }
-    .lesson-min { font-size: 11.5px; color: var(--muted); }
+    .lesson-min { font-size: 12px; color: var(--muted); }
     .mission-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .mission-chip { font-size: 12px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text-2); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
     .mission-chip.done { border-color: var(--ok); color: var(--ok); }
-    .course-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .course-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
     .course-divider::before, .course-divider::after { content: ""; flex: 1; border-top: 1px dashed var(--border-strong); }
     .stretch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 
@@ -1272,7 +1273,7 @@
     .ticket-card { border: 1px solid var(--border-strong); border-left: 4px solid var(--warn); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: var(--surface); }
     .ticket-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
     .ticket-no { font-weight: 800; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--warn); }
-    .ticket-from { font-size: 11.5px; color: var(--muted); }
+    .ticket-from { font-size: 12px; color: var(--muted); }
     .ticket-text { font-size: 13.5px; margin-top: 4px; font-style: italic; }
     .rail-steps.ticket li .rail-tick { font-weight: 700; }
 
@@ -1369,14 +1370,14 @@
     .wz-card { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--ok); border-radius: 8px; font-size: 13px; }
     .wz-error { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--err); border-radius: 8px; color: var(--err); font-size: 13px; }
     .wz-tip { font-size: 12px; color: var(--muted); }
-    .wz-label { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; text-align: left; }
+    .wz-label { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; text-align: left; }
     .wz-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     .wz-table th, .wz-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    .wz-table thead th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .wz-table thead th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
     .wz-table .lv-select, .wz-table .lv-input { padding: 3px 6px; font-size: 12.5px; }
     .wz-need th, .wz-need td { background: var(--warn-soft); }
     .wz-unset td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
-    .wz-flag { font-size: 11px; color: var(--warn); font-weight: 700; white-space: nowrap; }
+    .wz-flag { font-size: 12px; color: var(--warn); font-weight: 700; white-space: nowrap; }
     .wz-name { width: 150px; }
     .wz-scroll { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
     .wz-scroll.tall { max-height: 300px; }
@@ -1387,7 +1388,7 @@
     .wz-mode span { font-size: 12px; color: var(--muted); }
     .wz-mode.compact { gap: 6px; margin: 0; }
     .wz-list { margin: 4px 0 10px; padding-left: 20px; font-size: 13px; }
-    .wz-codes { display: inline; font-size: 11.5px; color: var(--muted); }
+    .wz-codes { display: inline; font-size: 12px; color: var(--muted); }
     .wz-codes summary { display: inline; cursor: pointer; color: var(--accent); }
     /* L-BOSS PLU list Find + pages */
     .plu-find { display: flex; gap: 4px; margin-bottom: 4px; }
@@ -1403,7 +1404,7 @@
     .cls-cell { text-align: center; font-variant-numeric: tabular-nums; }
     .cls-cell.part { background: color-mix(in srgb, var(--warning, #d9a400) 18%, transparent); }
     .cls-cell.full { background: color-mix(in srgb, var(--success, #22a06b) 22%, transparent); font-weight: 700; }
-    .cls-warn { color: var(--danger, #d9534f); font-size: 11.5px; }
+    .cls-warn { color: var(--danger, #d9534f); font-size: 12px; }
 
     /* ---------- Class accounts ---------- */
     .class-toggle { width: 100%; justify-content: flex-start; font-size: 12px; margin-bottom: 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1477,7 +1478,7 @@
     .gate-status { display: inline-flex; align-items: center; gap: 7px; }
     .gate-dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; flex: none; }
     .gate-dot.ok { background: #16a34a; } .gate-dot.warn { background: #d97706; }
-    .gate-credit { text-align: center; margin: 0; font-size: 11.5px; color: var(--g-muted); }
+    .gate-credit { text-align: center; margin: 0; font-size: 12px; color: var(--g-muted); }
     .gate-busy { align-items: center; text-align: center; color: var(--g-muted); }
     .gate-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--g-line); border-top-color: var(--g-acc); animation: gate-spin 0.9s linear infinite; }
     @keyframes gate-spin { to { transform: rotate(360deg); } }
@@ -1546,7 +1547,7 @@
     .brand-dot { color: #fb6340; }
     .brand-sub { margin-top: 3px; }
     .nav-group { gap: 4px; }
-    .nav-group-label { font-size: 11.5px; letter-spacing: 0.08em; padding: 2px 12px; }
+    .nav-group-label { font-size: 12px; letter-spacing: 0.08em; padding: 2px 12px; }
     .nav-item { padding: 10px 12px; border-radius: 10px; color: var(--muted); border: none; }
     .nav-item:hover { background: var(--surface); color: var(--text); }
     .nav-item.active { background: var(--accent-fill); color: #ffffff; border: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); }
@@ -1572,7 +1573,7 @@
     .pc-avatar.none { background: var(--surface-3); color: var(--muted); }
     .pc-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
     .pc-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pc-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pc-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pc-sub.warn { color: var(--warn); }
     .pc-chev { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
 
@@ -1602,9 +1603,9 @@
       background: transparent; border: none; border-radius: 10px; padding: 8px 10px; color: var(--text);
     }
     .search-item.active, .search-item:hover { background: var(--surface-2); }
-    .search-kind { grid-row: span 2; align-self: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; }
+    .search-kind { grid-row: span 2; align-self: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; }
     .search-label { font-weight: 600; font-size: 12.5px; }
-    .search-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .search-empty { padding: 10px; color: var(--muted); font-size: 12.5px; }
     @media (max-width: 1120px) { .search-box input { width: 150px; } }
     @media (max-width: 700px) { .search-box { display: none; } }
@@ -1651,7 +1652,7 @@
     }
     .hero-art svg { width: 100%; height: auto; max-height: 220px; display: block; }
     .hero-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .hero-kicker { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff; }
+    .hero-kicker { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff; }
     .hero-title { margin: 0; font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
     .hero-text { margin: 0; font-size: 13px; line-height: 1.55; color: #ffffff; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
@@ -1678,7 +1679,7 @@
     .module-ico svg { width: 20px; height: 20px; }
     .module-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
     .module-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .module-sub { font-size: 11.5px; color: var(--muted); }
+    .module-sub { font-size: 12px; color: var(--muted); }
     .module-bar { height: 3px; border-radius: 999px; background: var(--surface-3); margin-top: 5px; overflow: hidden; }
     .module-bar > span { display: block; height: 100%; background: var(--accent-fill); border-radius: 999px; }
     .module-chev { width: 16px; height: 16px; color: var(--text-2); flex-shrink: 0; }
@@ -1691,8 +1692,8 @@
     }
     .path-card:hover { transform: translateY(-2px); border-color: var(--accent); }
     .path-title { font-weight: 600; font-size: 13.5px; }
-    .path-blurb { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
-    .path-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); }
+    .path-blurb { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .path-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
     .path-star svg { width: 16px; height: 16px; fill: var(--surface-3); }
     .path-star.on svg { fill: #facc15; }
     .path-bar { height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
@@ -1708,7 +1709,7 @@
     .ch-x { fill: rgba(255, 255, 255, 0.7); font-size: 9px; }
     .ch-drop { stroke: rgba(255, 255, 255, 0.5); stroke-dasharray: 3 3; }
     .ch-tip { fill: #4c3bb5; font-size: 10.5px; font-weight: 700; text-anchor: middle; }
-    .points-cap { font-size: 11.5px; color: rgba(255, 255, 255, 0.92); text-align: right; margin-top: 2px; }
+    .points-cap { font-size: 12px; color: rgba(255, 255, 255, 0.92); text-align: right; margin-top: 2px; }
 
     /* The trainer cards around the real screens (scanner bar, receipt panel, captions) use the app's own colours.
        The real L-POS and L-BOSS screens set their own colours, so they keep their look. */
@@ -1722,10 +1723,10 @@
     .pg-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
     .pg-num { font-size: 22px; font-weight: 800; color: var(--text); }
     .pg-label { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
-    .pg-sub { font-size: 11.5px; color: var(--muted); }
+    .pg-sub { font-size: 12px; color: var(--muted); }
     .pg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .pg-table th, .pg-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
-    .pg-table th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    .pg-table th { font-size: 12px; text-transform: uppercase; color: var(--muted); }
     .pg-muted { color: var(--muted); }
     .pg-mods { display: grid; gap: 8px; }
     .pg-mod summary { cursor: pointer; }
@@ -1780,7 +1781,7 @@
 
     /* ---------- Roster ---------- */
     .tv-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
-    .tv-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+    .tv-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
     .tv-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; height: 40px; }
     .tv-table tbody tr.tv-row { cursor: pointer; }
     .tv-table tbody tr.tv-row:hover { background: var(--surface-2); }
@@ -1788,7 +1789,7 @@
     .tv-table .num { text-align: right; white-space: nowrap; }
     .tv-table td:first-child { min-width: 170px; }
     .tv-name { font-weight: 600; color: var(--text); }
-    .tv-user { font-size: 11.5px; color: var(--text-2); }
+    .tv-user { font-size: 12px; color: var(--text-2); }
     .tv-st { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-2); }
     .tv-st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
     .tv-st.on { color: var(--ok); font-weight: 600; }
@@ -1852,7 +1853,7 @@
     /* ---------- Admin ---------- */
     .ta-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
     .ta-fact { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 12px; }
-    .ta-fact .k { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); }
+    .ta-fact .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); }
     .ta-fact .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
 
     @media (max-width: 760px) {
@@ -1933,7 +1934,7 @@
     details.module-card > .warmup-btn, details.module-card > .lesson-list { margin-left: 24px; }
     details.module-card > .warmup-btn { margin-top: 10px; }
     .lesson-list li.is-next { background: var(--accent-soft); }
-    .next-tag { font-size: 11.5px; font-weight: 700; color: var(--accent); margin-left: 4px; }
+    .next-tag { font-size: 12px; font-weight: 700; color: var(--accent); margin-left: 4px; }
     .module-card.side { border-left: 1px solid var(--border); }
     @media (prefers-reduced-motion: reduce) { details.module-card > summary::before { transition: none; } }
 
@@ -1945,6 +1946,37 @@
     body.lesson-active:not(.lesson-scan) #view-lpos > .scanner-bar { display: none; }
     .rail-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .rail-scan { font-weight: 600; color: var(--text-2); }
+
+    /* ---------- Design review Phase 4 (Dec 2026) ---------- */
+    /* Settings (F21): grouped actions, Save and Cancel last. */
+    .set-group { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .set-h { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
+    .set-save { border-top: 1px solid var(--border); padding-top: 12px; }
+    .field-label > .u-muted-sm { font-weight: 400; }
+    /* Guide (F19): the switch for legacy and Module 7 words. */
+    .ref-adv { margin: 0 0 10px; color: var(--text-2); }
+    /* Sign-in (F30): the class server's state above the fields; a problem is a clear box, not small grey text. */
+    .gate-server { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 4px; align-items: start; font-size: 13px; line-height: 1.45; color: var(--g-muted); }
+    .gate-server .gate-dot { margin-top: 5px; }
+    .gate-server.is-warn { padding: 9px 11px; border-radius: 7px; background: var(--g-err-bg); border: 1px solid var(--g-err-line); color: var(--g-err); }
+    .gate-server .gate-retry { grid-column: 2; justify-self: start; margin: 0; padding: 0; color: inherit; text-decoration: underline; }
+    .gate-card-bar h2 { letter-spacing: 0; }
+
+    /* ---------- Type scale (design review F28) ----------
+       14 px body text, 12 px for the smallest labels, and titles that stand apart from the body.
+       Only the app's own panels (the same ones Text size zooms). The L-POS, L-BOSS and PosSetup screens,
+       and dialogs opened from them, keep the sizes of the real programs. :where() adds no specificity,
+       so every rule below is a plain one-class rule that a component's own size can still override. */
+    :root { --fs-label: 12px; --fs-small: 13px; --fs-body: 14px; --fs-title: 16px; --fs-dialog: 17px; }
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { font-size: var(--fs-body); }
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(button, input, select, textarea) { font-size: var(--fs-body); }
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .lv-btn { font-size: 13.5px; }
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .lv-btn-sm { font-size: var(--fs-small); }
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .card-title { font-size: var(--fs-title); }
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(.card-desc, .field-label, table.lv-table, .seg-tab) { font-size: var(--fs-small); }
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(.badge, table.lv-table th, .u-muted-sm) { font-size: var(--fs-label); }
+    #sim-modal:not(.from-sim) #modal-title { font-size: var(--fs-dialog); }
+    .nav-item { font-size: var(--fs-body); }
   </style>
 </head>
 <body>
@@ -2052,7 +2084,7 @@
       </div>
 
       <div class="nav-group nav-student">
-        <div class="nav-group-label">Side quest &amp; reference</div>
+        <div class="nav-group-label">Staging &amp; reference</div>
         <button class="nav-item" data-view="staging">
           <span class="nav-item-left">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -2067,20 +2099,11 @@
         </button>
       </div>
 
+      <!-- Footer = your account + Settings (design review F24). The store's state and the ⚙ Trainer switches are in
+           the store bar; Reset store and About are in Settings. -->
       <div class="sidebar-footer">
-        <div class="lab-toggles nav-student">
-          <button class="status-toggle trainer-toggle" id="btn-trainer" onclick="openTrainerTools()" title="Trainer tools: network, licence and test faults">
-            <span class="status-left"><span class="trainer-tag">Trainer</span><span id="txt-trainer">Store normal</span></span>
-            <span class="u-muted-sm">Open</span>
-          </button>
-        </div>
-
-        <div class="util-row">
-          <button class="util-btn" id="btn-settings" onclick="openSettings()">Settings</button>
-          <button class="util-btn" id="btn-about">About</button>
-          <button class="util-btn nav-student" id="btn-reset-sim" title="Reset store (keeps your progress)">Reset store</button>
-        </div>
         <button class="profile-card" id="btn-class" onclick="openClassMenu()" title="Your account: change password or sign out">Sign in</button>
+        <button class="util-btn util-btn-wide" id="btn-settings" onclick="openSettings()">Settings</button>
         <div class="author-foot">Created by <strong>Aleem Maknojia</strong></div>
       </div>
     </aside>
@@ -2397,7 +2420,7 @@
                   <p class="card-desc u-mt0">Glossary, how-to cards and the manual notes. Search with the words you would use: "void" finds the <strong>[Error Correc]</strong> key.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
-                  <input id="guide-search" class="lv-input" placeholder="Search keyword (e.g. A06489057600, Archive bit, @EXEC, Deploy)..." style="width:100%;" oninput="filterGuide()"/>
+                  <input id="guide-search" class="lv-input" placeholder="Search (e.g. void, Deploy all changes, View Log)" style="width:100%;" oninput="filterGuide()"/>
                   <button class="lv-btn lv-btn-sm" onclick="document.getElementById('guide-search').value=''; filterGuide();">Clear</button>
                 </div>
               </div>
@@ -2887,25 +2910,34 @@
       const l = state.learner || {};
       if (signedRole() === 'trainer' || signedRole() === 'admin') return openStaffSettings();
       const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}: ${p.t1.name} ${(p.t1.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%${p.t2.rate ? ` + ${p.t2.name} ${(p.t2.rate * 100).toFixed(3).replace(/\.?0+$/, '')}%` : ''}</option>`).join('');
+      // Design review F21: your settings first, store and help actions in their own groups, Save and Cancel last.
       openModal('Settings', `<div class="lv-stack-lg">
-        <label class="field-label">Your name (for your printed report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
+        <label class="field-label">Your name (for your printed report)<input id="set-name" class="lv-input" value="${escHtml(l.name || (typeof CLS !== 'undefined' && CLS && CLS.name) || '')}"/></label>
+        ${trackField(l.track)}
         <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
-        ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
         <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
         ${textSizeField(l)}
-        <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
-        <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;"/>
-        <div class="lv-toolbar">
-          <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span class="u-muted-sm">Store back to normal; keeps your progress.</span>
-        </div>
-        <div class="trainer-only lv-toolbar">
-          <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span class="u-muted-sm">Also deletes your name and course progress.</span>
-        </div>
-        <div class="lv-toolbar">
-          <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm trainer-only" onclick="closeModal(); openClassResults()">Trainer: class results</button>
-        </div>
+        ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
+        <section class="set-group" aria-labelledby="set-h-store">
+          <h3 class="set-h" id="set-h-store">Store and progress</h3>
+          <div class="lv-toolbar"><button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span class="u-muted-sm">Puts the store back to normal. Your progress is kept.</span></div>
+          <div class="trainer-only lv-toolbar"><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span class="u-muted-sm">Also deletes your name and course progress.</span></div>
+        </section>
+        <section class="set-group" aria-labelledby="set-h-help">
+          <h3 class="set-h" id="set-h-help">Help</h3>
+          <div class="lv-toolbar"><button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm" onclick="openAbout()">About this trainer</button></div>
+        </section>
+        <div class="lv-actions set-save"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveSettings()">Save</button></div>
       </div>`);
     };
+    // Course track (Welcome and Settings). "Stretch" is explained where it is chosen (design review F23).
+    function trackField(track) {
+      const t = track === 'core+support' ? 'core+support' : 'core';
+      return `<label class="field-label">Course track<select id="set-track" class="lv-select">
+          <option value="core" ${t === 'core' ? 'selected' : ''}>Core: register, back office, staging and basic troubleshooting</option>
+          <option value="core+support" ${t === 'core+support' ? 'selected' : ''}>Core + support stretch: also the optional modules on store communication and logs</option>
+        </select><span class="u-muted-sm">Not sure? Choose Core. Your trainer will tell you if you should add the stretch modules; you can change this any time.</span></label>`;
+    }
     // Trainers and the admin: display only (the store province matters only in the preview store).
     function openStaffSettings() {
       const l = state.learner || {}, trainer = signedRole() === 'trainer';
@@ -2922,7 +2954,7 @@
       closeModal(); applyTheme(); saveState(); renderLposAll(); showToast('Settings saved.');
     };
     window.saveSettings = function() {
-      state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), theme: document.getElementById('set-theme').value, textSize: document.getElementById('set-text').value });
+      state.learner = Object.assign({}, state.learner || {}, { name: document.getElementById('set-name').value.trim(), track: document.getElementById('set-track').value, theme: document.getElementById('set-theme').value, textSize: document.getElementById('set-text').value });
       state.taxProvince = document.getElementById('set-prov').value;
       closeModal(); applyTheme(); saveState(); renderLposAll(); showToast(`Settings saved. Taxes: ${taxProfile().label}.`);
     };
@@ -2939,7 +2971,7 @@
       if (step === 1) { openModal('Reset everything?', `<p class="u-mt0">This deletes your name and <strong>all course progress</strong>, and resets the store.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
       openModal('Are you sure?', `<p class="u-mt0">Your progress cannot be recovered after this.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Keep my progress</button><button class="lv-btn lv-btn-danger" onclick="closeModal(); state = createInitialState(); resetStoreData(); applyTheme(); showWelcome();">Delete everything</button></div>`);
     };
-    document.getElementById('btn-about').addEventListener('click', () => {
+    window.openAbout = function() {
       openModal('About LogiVision Training Studio', `
         <div class="lv-stack">
           <div style="display:flex; align-items:center; gap:12px;">
@@ -2956,8 +2988,7 @@
           <div class="u-muted-sm">Designed to help new practicum students learn L-POS, L-BOSS, PosSetup, troubleshooting, and store staging interactively.</div>
         </div>
       `);
-    });
-    document.getElementById('btn-reset-sim').addEventListener('click', () => confirmResetStore());
+    };
 
     function refreshGlobalChrome() {
       const faults = [];
@@ -4557,7 +4588,8 @@
       }
     ];
 
-    const QUICK_GUIDE_CHIPS = ['Report_Blank', 'Staging', 'Archive bit', 'A06489057600', 'PAL', '@EXEC', 'Clk_tab', 'FileMaint'];
+    // Everyday words first (design review F19); raw codes and legacy terms are still found by search.
+    const QUICK_GUIDE_CHIPS = ['Deploy all changes', 'View Log', 'Local Outbox', 'Price Modify', 'cashier report', 'PLU'];
 
     function renderGuide() {
       const toc = document.getElementById('guide-toc');
@@ -4654,7 +4686,7 @@
     const ORIENTATION_STEPS = [
       { title: '1. Your next step', view: 'home', target: '#home-continue', body: 'This card always shows what to do next. Press <strong>Continue</strong> to open the right screen for your current mission.' },
       { title: '2. The store you practise on', view: 'home', target: '#nav-simulators', body: '<strong>L-POS</strong> is the register (front end). <strong>L-BOSS</strong> is the back office. <strong>PosSetup &amp; Tools</strong> configures them. They are one store: changes in L-BOSS reach the register when you send them.' },
-      { title: '3. Stuck?', view: 'home', target: '.sidebar-footer', body: '<strong>Guide</strong> has demo logins and every key explained. <strong>Settings</strong> has the province, theme and <strong>Reset store</strong>, which puts the store back to normal without losing your progress.' }
+      { title: '3. Stuck?', view: 'home', target: '.sidebar-footer', body: '<strong>Guide &amp; Reference</strong> has demo logins and every key explained. <strong>Settings</strong> (bottom left) has the province, theme and <strong>Reset store</strong>, which puts the store back to normal without losing your progress.' }
     ];
     let tourSteps = null;
     const TOUR_STEPS = [
@@ -4665,8 +4697,8 @@
       },
       {
         title: '2. Trainer Tools (Network, Licence, Faults)',
-        view: 'home', target: '#btn-trainer',
-        body: 'The dashed <strong>Trainer</strong> button opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
+        view: 'lpos', target: '.sb-chip.sb-keep',
+        body: 'The <strong>⚙ Trainer</strong> button in the store bar opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
       },
       {
         title: '3. Barcode Reader & Visual Barcode Shelf',
@@ -7660,7 +7692,8 @@
 
     // ---------- Settings block + switching + removing (UX2) ----------
     function catalogSettingsHtml() {
-      if (!CAT) return `<div class="field-label">Practice catalog <span class="trainer-tag">Trainer</span></div><div class="u-muted">Demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). A supervisor can load a store catalog from Trainer tools.</div>`;
+      // Students see plain text, not a field (design review F21); loading a catalog is a trainer task.
+      if (!CAT) return `<p class="u-muted-sm u-mt0">Practice items: the demo store (${state.posDb.plus.filter(p => p.cat !== 1).length} items). Your trainer can load a real store's items for free practice.</p>`;
       const on = state.catalogOn !== false;
       return `<fieldset class="wz-mode compact"><legend>Practice catalog <span class="trainer-tag">Trainer</span></legend>
         <label><input type="radio" name="set-cat" ${on ? '' : 'checked'} onchange="setCatalogOn(false)"/> Demo store</label>
@@ -7981,34 +8014,39 @@
       return `<form class="gate-card" onsubmit="event.preventDefault(); ${submit}" autocomplete="on" novalidate>
         <div class="gate-card-bar"><h2>${head}</h2></div><div class="gate-card-body">${inner}</div></form>`;
     }
+    // Design review F30: the server's state sits above the fields, and Log in stays off (with the reason) while the server cannot be reached.
+    function gateCanSignIn() { return !!classServer() && gate.reach !== false; }
+    function gateServerState() { return !classServer() ? 'warn' : gate.reach === null ? 'wait' : gate.reach ? 'ok' : 'warn'; }
     function gateStatusHtml() {
-      if (!classServer()) return '<span class="gate-dot warn"></span>Open LogiVision from the class address IT gave you, for example http://trainingsrv:7400.';
-      if (gate.reach === null) return '<span class="gate-dot"></span>Checking the class server…';
-      return gate.reach ? '<span class="gate-dot ok"></span>Connected to the class server' : '<span class="gate-dot warn"></span>Cannot reach the class server. Check the network, then reload.';
+      if (!classServer()) return '<span class="gate-dot warn"></span><span>You can\'t log in here. Open LogiVision from the class address your trainer gave you, for example http://trainingsrv:7400.</span>';
+      if (gate.reach === null) return '<span class="gate-dot"></span><span>Checking the class server…</span>';
+      return gate.reach ? '<span class="gate-dot ok"></span><span>Connected to the class server</span>'
+        : '<span class="gate-dot warn"></span><span>Can\'t reach the class server, so you can\'t log in yet. Check the network cable or Wi-Fi.</span> <button type="button" class="gate-text-btn gate-retry" onclick="gateCheckServer()">Try again</button>';
     }
+    function gateServerBox() { return `<div class="gate-server is-${gateServerState()}" id="g-server" role="status">${gateStatusHtml()}</div>`; }
     function gateRender() {
       const el = gateEl(); let top = '', card = '', foot = '';
       const side = gate.side || 'student', off = !classServer();
       if (gate.mode === 'change') {
-        card = gateCard('NEW PASSWORD', `<p class="gate-intro">Welcome, <strong>${escHtml(CLS.name)}</strong>. You signed in with a temporary password. Choose your own before you continue.</p>
+        card = gateCard('New password', `<p class="gate-intro">Welcome, <strong>${escHtml(CLS.name)}</strong>. You signed in with a temporary password. Choose your own before you continue.</p>
           <input type="text" autocomplete="username" value="${escHtml(CLS.username)}" class="hidden" readonly/>
           <label class="gate-label">New password (at least 8 characters)${gatePass('g-pw-new', 'new-password')}</label>
           <label class="gate-label">New password again${gatePass('g-pw-new2', 'new-password')}</label>
           ${gateMsg('change')}<button type="submit" class="gate-go">Save and continue</button>
           <button type="button" class="gate-text-btn" onclick="gateCancelChange()">Cancel</button>`, 'gateChangePassword()');
       } else if (gate.mode === 'busy') {
-        card = `<div class="gate-card"><div class="gate-card-bar"><h2>PLEASE WAIT</h2></div><div class="gate-card-body gate-busy"><div class="gate-spinner" aria-hidden="true"></div><p>${escHtml(gate.busy || 'Loading your progress…')}</p></div></div>`;
+        card = `<div class="gate-card"><div class="gate-card-bar"><h2>Please wait</h2></div><div class="gate-card-body gate-busy"><div class="gate-spinner" aria-hidden="true"></div><p>${escHtml(gate.busy || 'Loading your progress…')}</p></div></div>`;
       } else {
         top = `<div class="gate-switch" role="group" aria-label="Sign in as">
           <button type="button" class="${side === 'student' ? 'on' : ''}" aria-pressed="${side === 'student'}" onclick="gateSide('student')">Student</button>
           <button type="button" class="${side === 'trainer' ? 'on' : ''}" aria-pressed="${side === 'trainer'}" onclick="gateSide('trainer')">Trainer</button></div>`;
-        card = gateCard('LOG IN', `
+        card = gateCard('Log in', `
+          ${gateServerBox()}
           <label class="gate-label">Username<input id="g-user" class="gate-input" autocomplete="username" autocapitalize="none" spellcheck="false" ${off ? 'disabled' : ''}/></label>
           <label class="gate-label">Password<span class="gate-pass"><input id="g-pass" class="gate-input" type="password" autocomplete="current-password" ${off ? 'disabled' : ''}/><button type="button" class="gate-eye" onclick="gateTogglePass('g-pass', this)" aria-label="Show password" aria-pressed="false" ${off ? 'disabled' : ''}>${GATE_EYE}</button></span></label>
           <button type="button" class="gate-forgot" onclick="gateForgot()">Forgot password?</button>
           ${gateMsg('signin')}
-          <button type="submit" class="gate-go" id="g-go" ${off ? 'disabled' : ''}>Log in as ${side}</button>`, `gateSignIn(gate.side || 'student')`);
-        foot = `<div class="gate-foot"><span class="gate-status">${gateStatusHtml()}</span></div>`;
+          <button type="submit" class="gate-go" id="g-go" aria-describedby="g-server" ${gateCanSignIn() ? '' : 'disabled'}>Log in as ${side}</button>`, `gateSignIn(gate.side || 'student')`);
       }
       el.innerHTML = `<div class="gate-stage">
         <div class="gate-scene"><div class="gate-brand"><span class="gate-word">LogiVision<span class="brand-dot">.</span></span><span class="gate-tag">Training Studio</span></div>${GATE_SCENE}</div>
@@ -8032,13 +8070,17 @@
     // While the sign-in screen is up, the app behind it cannot be reached by keyboard or screen reader.
     function setAppInert(on) { [...document.body.children].forEach(c => { if (c.id !== 'lv-gate' && c.tagName !== 'SCRIPT') c.inert = on; }); }
     function gateHide() { const el = document.getElementById('lv-gate'); if (el) { el.classList.add('hidden'); el.innerHTML = ''; } document.body.classList.remove('gate-open'); setAppInert(false); }
-    async function gateCheckServer() {
-      if (!classServer()) return;
-      gate.reach = null;
-      const r = await classApi('info', 'GET', null, classServer(), null);
-      gate.reach = r.ok;
-      const s = document.querySelector('#lv-gate .gate-status'); if (s) s.innerHTML = gateStatusHtml();
+    // Updates the status box and the Log in button in place, so anything typed is kept.
+    function gateShowServer() {
+      const s = document.getElementById('g-server'); if (s) { s.className = `gate-server is-${gateServerState()}`; s.innerHTML = gateStatusHtml(); }
+      const b = document.getElementById('g-go'); if (b) b.disabled = !gateCanSignIn();
     }
+    window.gateCheckServer = async function() {
+      if (!classServer()) return;
+      gate.reach = null; gateShowServer();
+      const r = await classApi('info', 'GET', null, classServer(), null);
+      gate.reach = r.ok; gateShowServer();
+    };
     function gateFail(key, text) { gate.msg = { [key]: text }; const keep = {}; ['g-user'].forEach(id => { const f = document.getElementById(id); if (f) keep[id] = f.value; }); gateRender(); Object.keys(keep).forEach(id => { const f = document.getElementById(id); if (f) f.value = keep[id]; }); const p = document.getElementById({ signin: 'g-pass', change: 'g-pw-new' }[key]); if (p) setTimeout(() => p.focus(), 40); }
 
     window.gateSignIn = async function(panel) {
@@ -8049,13 +8091,9 @@
       if (btn) { btn.disabled = false; btn.textContent = `Log in as ${panel}`; }
       if (!r.ok) return gateFail('signin', r.data.error || 'Sign-in failed.');
       const role = r.data.role, isStudentAcct = role === 'student';
-      if ((panel === 'student') !== isStudentAcct) {
-        classApi('logout', 'POST', null, server, r.data.token);
-        gate.side = isStudentAcct ? 'student' : 'trainer';   // switch the tab for them; the fields are kept
-        gateFail('signin', isStudentAcct ? 'This is a student account. Switched to Student: press Log in again.' : 'This is a trainer account. Switched to Trainer: press Log in again.');
-        const pp = document.getElementById('g-pass'); if (pp) pp.value = password;
-        return;
-      }
+      // The account decides the role. If the other tab was chosen, carry on as the account's real role (design review F30).
+      gate.side = isStudentAcct ? 'student' : 'trainer';
+      if ((panel === 'student') !== isStudentAcct) showToast(isStudentAcct ? 'This is a student account, so you are signed in as a student.' : 'This is a trainer account, so you are signed in as a trainer.');
       CLS = { server, token: r.data.token, username: r.data.username, name: r.data.name, role, mustChange: !!r.data.mustChange };
       saveClassSession();
       if (CLS.mustChange) { gate.temp = password; return gateShow('change'); }
@@ -8440,7 +8478,7 @@
         const ds = dailyState(), done = dailyDoneToday();
         out.push({ kicker: 'Daily 5', title: done ? 'Done for today ✓' : 'Five minutes to keep it fresh',
           text: done ? `Today: ${escHtml(ds.lastScore || '')} right${ds.streak > 1 ? ` · ${ds.streak} days in a row` : ''}. Come back tomorrow: what you miss comes back.` : 'Two quiz questions, one "what would you check first?", one glossary card and one register task, from what you have already learnt.',
-          actions: `<button class="hero-btn" onclick="startDaily5()">${done ? 'Do another' : 'Start Daily 5'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` });
+          actions: `<button class="hero-btn" onclick="startDaily5()">${done ? 'Do another' : 'Start Daily 5'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Redo the practicals</button>' : ''}` });
       }
       out.push(flow, challenge);
       return out;
@@ -8451,7 +8489,7 @@
       const slides = heroSlides(), s = slides[heroIdx] || slides[0];
       // Daily 5 and the refresher stay one click away on the first card, not only behind the dots.
       const daily = heroIdx === 0 && typeof dailyAvailable === 'function' && dailyAvailable()
-        ? `<button class="hero-link" onclick="startDaily5()">${dailyDoneToday() ? 'Daily 5 done ✓' : 'Daily 5 (5 min)'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` : '';
+        ? `<button class="hero-link" onclick="startDaily5()">${dailyDoneToday() ? 'Daily 5 done ✓' : 'Daily 5 (5 min)'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Redo the practicals</button>' : ''}` : '';
       box.innerHTML = `<div class="hero-art" aria-hidden="${heroIdx ? 'true' : 'false'}">${HERO_ART}</div>
         <div class="hero-body">
           <div class="hero-kicker">${s.kicker}</div>
@@ -8474,7 +8512,7 @@
     const PATHS = [
       { view: 'lpos', title: 'L-POS Register', blurb: 'Ring sales, tenders, refunds and the drawer.', views: ['lpos'] },
       { view: 'lboss', title: 'L-BOSS Back Office', blurb: 'Items, prices, batches, polling and security.', views: ['lboss'] },
-      { view: 'tools', title: 'Setup & Staging', blurb: 'PosSetup, scanner rules and the staging check.', views: ['tools', 'staging'] }
+      { view: 'tools', title: 'PosSetup & Staging Lab', blurb: 'PosSetup & Tools, scanner rules and the Staging Lab.', views: ['tools', 'staging'] }
     ];
     const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15 9 22 9 16.5 13.5 18.5 21 12 16.5 5.5 21 7.5 13.5 2 9 9 9"/></svg>';
     function renderHomeDash() {
@@ -9185,7 +9223,7 @@
       const rows = Object.keys(MODULE_CHECKS).map(mid => { const c = MODULE_CHECKS[mid], r = lessonResult(c.id);
         return `<li style="display:flex; gap:10px; align-items:center; margin:6px 0;"><span style="flex:1;"><strong>${escHtml(c.title)}</strong>: ${escHtml(c.ticket.text.slice(0, 90))}…</span>
           <button class="lv-btn lv-btn-sm" ${r.examPassed ? '' : 'disabled title="Pass this check once first"'} onclick="closeModal(); startLesson('${c.id}')">${r.done ? 'Run again' : 'Not passed yet'}</button></li>`; }).join('');
-      openModal('Refresher: the core practicals again', `<p class="u-mt0">Before the stretch modules and the capstone, run each core practical again with no hints and the trainer aids off. Your quiz pass is kept; go straight to the practical.</p><ul style="list-style:none; padding:0; margin:0;">${rows}</ul>`);
+      openModal('Redo the core practicals', `<p class="u-mt0">Before the stretch modules and the capstone, run each core practical again with no hints and the trainer aids off. Your quiz pass is kept; go straight to the practical.</p><ul style="list-style:none; padding:0; margin:0;">${rows}</ul>`);
     };
     // ================== REFERENCE: glossary, how-to cards, synonym search (plan P3.7) ==================
     // Tags: Legacy (old versions or procedures), Paradox only (the old Paradox database tools),
@@ -9260,7 +9298,7 @@
     function moduleLabel(mid) { const m = COURSE.find(x => x.id === mid); return m ? `Module ${m.num}` : ''; }
     function refMatches(q, words) { const ql = q.toLowerCase(); return !ql || words.some(w => String(w).toLowerCase().includes(ql)); }
 
-    let refTab = 'glossary';
+    let refTab = 'glossary', refShowAdvanced = false;
     window.setRefTab = function(t) { refTab = t; renderReference(); if (t === 'manual') renderGuide(); };
     function renderReference() {
       const box = document.getElementById('ref-panel'); if (!box) return;
@@ -9270,10 +9308,15 @@
       if (manual) manual.classList.toggle('hidden', refTab !== 'manual');
       box.classList.toggle('hidden', refTab === 'manual');
       if (refTab === 'glossary') {
-        const rows = GLOSSARY.filter(g => refMatches(q, [g.term, g.def, g.tag || '', ...g.aka])).sort((a, b) => a.term.localeCompare(b.term));
-        box.innerHTML = rows.length ? `<dl class="ref-gloss">${rows.map(g => `<div class="ref-item"><dt>${escHtml(g.term)} ${tagHtml(g.tag)} <span class="ref-mod">${moduleLabel(g.module)}</span></dt>
+        // Design review F19: Legacy words and the Module 7 stretch words stay out of the A to Z until asked for; a search finds them all.
+        const advanced = g => g.tag === 'Legacy' || g.module === 'M7';
+        const nAdv = GLOSSARY.filter(advanced).length;
+        const rows = GLOSSARY.filter(g => refMatches(q, [g.term, g.def, g.tag || '', ...g.aka]) && (q || refShowAdvanced || !advanced(g)))
+          .sort((a, b) => a.term.replace(/^\W+/, '').localeCompare(b.term.replace(/^\W+/, '')));
+        const toggle = q ? '' : `<label class="lv-check-line ref-adv"><input type="checkbox" ${refShowAdvanced ? 'checked' : ''} onchange="refShowAdvanced = this.checked; renderReference();"/> Also show legacy and Module 7 words (${nAdv})</label>`;
+        box.innerHTML = toggle + (rows.length ? `<dl class="ref-gloss">${rows.map(g => `<div class="ref-item"><dt>${escHtml(g.term)} ${tagHtml(g.tag)} <span class="ref-mod">${moduleLabel(g.module)}</span></dt>
           <dd>${escHtml(g.def)}${g.aka.length ? `<div class="ref-aka">Also called: ${g.aka.map(escHtml).join(', ')}</div>` : ''}</dd></div>`).join('')}</dl>`
-          : `<p class="card-desc">No glossary words match "<strong>${escHtml(q)}</strong>". Try the How-to cards or the Manual tab.</p>`;
+          : `<p class="card-desc">No glossary words match "<strong>${escHtml(q)}</strong>". Try the How-to cards or the Manual tab.</p>`);
       } else if (refTab === 'howto') {
         const rows = HOWTO.filter(h => refMatches(q, [h.title, ...h.steps]));
         box.innerHTML = rows.length ? `<div class="ref-howto">${rows.map(h => `<div class="ref-card"><div class="ref-card-head"><strong>${escHtml(h.title)}</strong><span class="ref-mod">${moduleLabel(h.module)}</span></div>
@@ -9281,7 +9324,7 @@
           : `<p class="card-desc">No how-to cards match "<strong>${escHtml(q)}</strong>".</p>`;
       }
       const count = document.getElementById('guide-match-count');
-      if (count && refTab !== 'manual') count.textContent = q ? `Searching "${q}", including the words people use for each term.` : (refTab === 'glossary' ? `${GLOSSARY.length} words, A to Z.` : `${HOWTO.length} how-to cards.`);
+      if (count && refTab !== 'manual') count.textContent = q ? `Searching "${q}", including the words people use for each term.` : (refTab === 'glossary' ? `${refShowAdvanced ? GLOSSARY.length : GLOSSARY.filter(g => g.tag !== 'Legacy' && g.module !== 'M7').length} words, A to Z.` : `${HOWTO.length} how-to cards.`);
     }
     // The one search box serves all three tabs; synonyms find the glossary term.
     (function hookGuideSearch() {
@@ -9384,20 +9427,19 @@
     guardLbossActions();
     guardSoftLocks();
     function isWelcomeOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Welcome'; }
+    // Design review F23: the name comes from the class account when there is one; Core is the default and "stretch" is explained.
     window.showWelcome = function() {
+      const known = (typeof CLS !== 'undefined' && CLS && CLS.name) || '';
       openModal('Welcome', `<div class="lv-stack-lg">
-        <p style="margin:0; font-size:14px; line-height:1.5;">This trainer helps you become familiar with <strong>LogiVision</strong>: the <strong>L-POS</strong> register (front end) and the <strong>L-BOSS</strong> back office. Plan on about one module a week during your practicum.</p>
-        <label class="field-label">Your name (shown on your progress report)<input id="wel-name" class="lv-input" placeholder="First and last name" onkeydown="if(event.key==='Enter'){event.preventDefault();finishWelcome();}"/></label>
-        <fieldset style="border:1px solid var(--border); border-radius:8px; padding:8px 12px;"><legend style="font-size:12.5px; font-weight:700; padding:0 4px;">Track</legend>
-          <label class="lv-check-line"><input type="radio" name="wel-track" value="core" checked/> Core: register, back office, staging and basic troubleshooting</label>
-          <label class="lv-check-line"><input type="radio" name="wel-track" value="core+support"/> Core + support stretch: adds communication and log troubleshooting</label>
-        </fieldset>
+        <p style="margin:0; line-height:1.5;">This trainer helps you become familiar with <strong>LogiVision</strong>: the <strong>L-POS</strong> register (front end) and the <strong>L-BOSS</strong> back office. Plan on about one module a week during your practicum.</p>
+        <label class="field-label">Your name (shown on your progress report)<input id="wel-name" class="lv-input" placeholder="First and last name" value="${escHtml(known)}" onkeydown="if(event.key==='Enter'){event.preventDefault();finishWelcome();}"/></label>
+        ${trackField('core')}
         <div class="u-muted">Store taxes are set for <strong>Manitoba</strong> (GST 5% + RST 7%). You can change this later in Settings.</div>
         <div style="display:flex; justify-content:flex-end; gap:8px;"><button class="lv-btn lv-btn-primary" onclick="finishWelcome()">Start →</button></div>
       </div>`);
     };
     window.finishWelcome = function() {
-      const track = (document.querySelector('input[name="wel-track"]:checked') || {}).value || 'core';
+      const track = (document.getElementById('set-track') || {}).value || 'core';
       state.learner = { name: document.getElementById('wel-name').value.trim(), track, theme: 'dark', startedAt: new Date().toISOString().slice(0, 10) };
       closeModal(); saveState(); evaluateMissions();
       startGuidedTour(0);

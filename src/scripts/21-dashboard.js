@@ -108,7 +108,7 @@ function heroSlides() {
     const ds = dailyState(), done = dailyDoneToday();
     out.push({ kicker: 'Daily 5', title: done ? 'Done for today ✓' : 'Five minutes to keep it fresh',
       text: done ? `Today: ${escHtml(ds.lastScore || '')} right${ds.streak > 1 ? ` · ${ds.streak} days in a row` : ''}. Come back tomorrow: what you miss comes back.` : 'Two quiz questions, one "what would you check first?", one glossary card and one register task, from what you have already learnt.',
-      actions: `<button class="hero-btn" onclick="startDaily5()">${done ? 'Do another' : 'Start Daily 5'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` });
+      actions: `<button class="hero-btn" onclick="startDaily5()">${done ? 'Do another' : 'Start Daily 5'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Redo the practicals</button>' : ''}` });
   }
   out.push(flow, challenge);
   return out;
@@ -119,7 +119,7 @@ function renderHomeHero(data) {
   const slides = heroSlides(), s = slides[heroIdx] || slides[0];
   // Daily 5 and the refresher stay one click away on the first card, not only behind the dots.
   const daily = heroIdx === 0 && typeof dailyAvailable === 'function' && dailyAvailable()
-    ? `<button class="hero-link" onclick="startDaily5()">${dailyDoneToday() ? 'Daily 5 done ✓' : 'Daily 5 (5 min)'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` : '';
+    ? `<button class="hero-link" onclick="startDaily5()">${dailyDoneToday() ? 'Daily 5 done ✓' : 'Daily 5 (5 min)'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Redo the practicals</button>' : ''}` : '';
   box.innerHTML = `<div class="hero-art" aria-hidden="${heroIdx ? 'true' : 'false'}">${HERO_ART}</div>
     <div class="hero-body">
       <div class="hero-kicker">${s.kicker}</div>
@@ -142,7 +142,7 @@ const MODULE_ICONS = [
 const PATHS = [
   { view: 'lpos', title: 'L-POS Register', blurb: 'Ring sales, tenders, refunds and the drawer.', views: ['lpos'] },
   { view: 'lboss', title: 'L-BOSS Back Office', blurb: 'Items, prices, batches, polling and security.', views: ['lboss'] },
-  { view: 'tools', title: 'Setup & Staging', blurb: 'PosSetup, scanner rules and the staging check.', views: ['tools', 'staging'] }
+  { view: 'tools', title: 'PosSetup & Staging Lab', blurb: 'PosSetup & Tools, scanner rules and the Staging Lab.', views: ['tools', 'staging'] }
 ];
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15 9 22 9 16.5 13.5 18.5 21 12 16.5 5.5 21 7.5 13.5 2 9 9 9"/></svg>';
 function renderHomeDash() {

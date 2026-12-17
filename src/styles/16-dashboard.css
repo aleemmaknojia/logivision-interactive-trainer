@@ -55,7 +55,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .brand-dot { color: #fb6340; }
 .brand-sub { margin-top: 3px; }
 .nav-group { gap: 4px; }
-.nav-group-label { font-size: 11.5px; letter-spacing: 0.08em; padding: 2px 12px; }
+.nav-group-label { font-size: 12px; letter-spacing: 0.08em; padding: 2px 12px; }
 .nav-item { padding: 10px 12px; border-radius: 10px; color: var(--muted); border: none; }
 .nav-item:hover { background: var(--surface); color: var(--text); }
 .nav-item.active { background: var(--accent-fill); color: #ffffff; border: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); }
@@ -81,7 +81,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .pc-avatar.none { background: var(--surface-3); color: var(--muted); }
 .pc-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .pc-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-sub.warn { color: var(--warn); }
 .pc-chev { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
 
@@ -111,9 +111,9 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
   background: transparent; border: none; border-radius: 10px; padding: 8px 10px; color: var(--text);
 }
 .search-item.active, .search-item:hover { background: var(--surface-2); }
-.search-kind { grid-row: span 2; align-self: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; }
+.search-kind { grid-row: span 2; align-self: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; }
 .search-label { font-weight: 600; font-size: 12.5px; }
-.search-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search-empty { padding: 10px; color: var(--muted); font-size: 12.5px; }
 @media (max-width: 1120px) { .search-box input { width: 150px; } }
 @media (max-width: 700px) { .search-box { display: none; } }
@@ -160,7 +160,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 }
 .hero-art svg { width: 100%; height: auto; max-height: 220px; display: block; }
 .hero-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.hero-kicker { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff; }
+.hero-kicker { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff; }
 .hero-title { margin: 0; font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
 .hero-text { margin: 0; font-size: 13px; line-height: 1.55; color: #ffffff; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
@@ -187,7 +187,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .module-ico svg { width: 20px; height: 20px; }
 .module-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
 .module-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.module-sub { font-size: 11.5px; color: var(--muted); }
+.module-sub { font-size: 12px; color: var(--muted); }
 .module-bar { height: 3px; border-radius: 999px; background: var(--surface-3); margin-top: 5px; overflow: hidden; }
 .module-bar > span { display: block; height: 100%; background: var(--accent-fill); border-radius: 999px; }
 .module-chev { width: 16px; height: 16px; color: var(--text-2); flex-shrink: 0; }
@@ -200,8 +200,8 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 }
 .path-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .path-title { font-weight: 600; font-size: 13.5px; }
-.path-blurb { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
-.path-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); }
+.path-blurb { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.path-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
 .path-star svg { width: 16px; height: 16px; fill: var(--surface-3); }
 .path-star.on svg { fill: #facc15; }
 .path-bar { height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
@@ -217,7 +217,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .ch-x { fill: rgba(255, 255, 255, 0.7); font-size: 9px; }
 .ch-drop { stroke: rgba(255, 255, 255, 0.5); stroke-dasharray: 3 3; }
 .ch-tip { fill: #4c3bb5; font-size: 10.5px; font-weight: 700; text-anchor: middle; }
-.points-cap { font-size: 11.5px; color: rgba(255, 255, 255, 0.92); text-align: right; margin-top: 2px; }
+.points-cap { font-size: 12px; color: rgba(255, 255, 255, 0.92); text-align: right; margin-top: 2px; }
 
 /* The trainer cards around the real screens (scanner bar, receipt panel, captions) use the app's own colours.
    The real L-POS and L-BOSS screens set their own colours, so they keep their look. */
@@ -231,10 +231,10 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .pg-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
 .pg-num { font-size: 22px; font-weight: 800; color: var(--text); }
 .pg-label { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
-.pg-sub { font-size: 11.5px; color: var(--muted); }
+.pg-sub { font-size: 12px; color: var(--muted); }
 .pg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .pg-table th, .pg-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
-.pg-table th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+.pg-table th { font-size: 12px; text-transform: uppercase; color: var(--muted); }
 .pg-muted { color: var(--muted); }
 .pg-mods { display: grid; gap: 8px; }
 .pg-mod summary { cursor: pointer; }

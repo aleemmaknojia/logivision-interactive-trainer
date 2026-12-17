@@ -3,7 +3,7 @@
 const ORIENTATION_STEPS = [
   { title: '1. Your next step', view: 'home', target: '#home-continue', body: 'This card always shows what to do next. Press <strong>Continue</strong> to open the right screen for your current mission.' },
   { title: '2. The store you practise on', view: 'home', target: '#nav-simulators', body: '<strong>L-POS</strong> is the register (front end). <strong>L-BOSS</strong> is the back office. <strong>PosSetup &amp; Tools</strong> configures them. They are one store: changes in L-BOSS reach the register when you send them.' },
-  { title: '3. Stuck?', view: 'home', target: '.sidebar-footer', body: '<strong>Guide</strong> has demo logins and every key explained. <strong>Settings</strong> has the province, theme and <strong>Reset store</strong>, which puts the store back to normal without losing your progress.' }
+  { title: '3. Stuck?', view: 'home', target: '.sidebar-footer', body: '<strong>Guide &amp; Reference</strong> has demo logins and every key explained. <strong>Settings</strong> (bottom left) has the province, theme and <strong>Reset store</strong>, which puts the store back to normal without losing your progress.' }
 ];
 let tourSteps = null;
 const TOUR_STEPS = [
@@ -14,8 +14,8 @@ const TOUR_STEPS = [
   },
   {
     title: '2. Trainer Tools (Network, Licence, Faults)',
-    view: 'home', target: '#btn-trainer',
-    body: 'The dashed <strong>Trainer</strong> button opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
+    view: 'lpos', target: '.sb-chip.sb-keep',
+    body: 'The <strong>⚙ Trainer</strong> button in the store bar opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
   },
   {
     title: '3. Barcode Reader & Visual Barcode Shelf',
