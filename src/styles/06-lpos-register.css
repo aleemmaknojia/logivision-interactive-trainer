@@ -68,6 +68,9 @@
   background: #ffffff;
   border-radius: 6px;
   padding: 6px 8px;
-  width: 100%;
+  /* Drawn at 2 px per bar module; never stretched, only shrunk to fit, so a scanner can read it off the screen. */
+  width: auto;
+  max-width: 100%;
   height: auto;
+  align-self: center;
 }

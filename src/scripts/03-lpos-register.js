@@ -223,26 +223,75 @@ window.processBarcodeScan = function(rawBarcode) {
 };
 window.simScanRaw = function(rawBarcode) { processBarcodeScan(rawBarcode); };
 
-function renderBarcodeSvg(code) {
-  const s = String(code || '000000000000');
-  let x = 8, bars = '';
-  // Guard bars + encoded digits for authentic visual barcode preview
-  bars += `<rect x="${x}" y="4" width="2" height="36" fill="#111"/><rect x="${x+4}" y="4" width="2" height="36" fill="#111"/>`;
-  x += 8;
-  for (let i = 0; i < s.length; i++) {
-    const v = s.charCodeAt(i);
-    const w1 = ((v % 3) + 1), w2 = (((v >> 2) % 2) + 1), g1 = (((v >> 3) % 2) + 1);
-    bars += `<rect x="${x}" y="4" width="${w1}" height="32" fill="#111"/>`; x += w1 + g1;
-    bars += `<rect x="${x}" y="4" width="${w2}" height="32" fill="#111"/>`; x += w2 + 2;
-  }
-  bars += `<rect x="${x}" y="4" width="2" height="36" fill="#111"/><rect x="${x+4}" y="4" width="2" height="36" fill="#111"/>`;
-  const totalW = x + 14;
-  return `<svg viewBox="0 0 ${totalW} 54" xmlns="http://www.w3.org/2000/svg">${bars}<text x="${totalW/2}" y="51" font-family="Consolas,monospace" font-size="10" text-anchor="middle" fill="#111">${s}</text></svg>`;
+// Real Code 128 bar codes, so a USB scanner pointed at the screen reads exactly the code shown
+// (UPC-A would not do: demo codes like 000000000001 have no valid check digit, and A06489057600 has a letter).
+// Each pattern is bar, space, bar, space, bar, space widths in modules; 103-105 start A/B/C, 106 stop.
+const CODE128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 ' +
+  '123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 ' +
+  '131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 ' +
+  '213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 ' +
+  '112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 ' +
+  '421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112').split(' ');
+// Symbol values for a code: set B for text, switching to set C (digit pairs) for a trailing even run of 4+ digits.
+function code128Values(s) {
+  const m = /^(.*?)((?:\d\d){2,})$/.exec(s);
+  const head = m ? m[1] : s, digits = m ? m[2] : '';
+  const vals = [];
+  if (!head) vals.push(105);                                   // Start C
+  else { vals.push(104); for (const ch of head) vals.push(Math.min(Math.max(ch.charCodeAt(0) - 32, 0), 95)); if (digits) vals.push(99); }  // Start B, Code C
+  for (let i = 0; i < digits.length; i += 2) vals.push(parseInt(digits.substr(i, 2), 10));
+  let sum = vals[0];
+  for (let i = 1; i < vals.length; i++) sum += vals[i] * i;
+  vals.push(sum % 103, 106);                                   // check symbol, stop
+  return vals;
 }
+function renderBarcodeSvg(code, mod) {
+  const s = String(code || '000000000000');
+  const MOD = mod || 2, QUIET = 10, H = 28 * MOD;              // 2 px per module on screen, 10-module white margins
+  let x = QUIET * MOD, bars = '';
+  for (const v of code128Values(s)) {
+    const w = CODE128[v];
+    for (let i = 0; i < w.length; i++) {
+      const width = +w[i] * MOD;
+      if (i % 2 === 0) bars += `<rect x="${x}" y="0" width="${width}" height="${H}"/>`;
+      x += width;
+    }
+  }
+  const totalW = x + QUIET * MOD;
+  return `<svg class="barcode-svg" width="${totalW}" height="${H + 14}" viewBox="0 0 ${totalW} ${H + 14}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="${totalW}" height="${H + 14}" fill="#fff"/><g fill="#000">${bars}</g><text x="${totalW / 2}" y="${H + 11}" font-family="Consolas,monospace" font-size="11" text-anchor="middle" fill="#111">${escHtml(s)}</text></svg>`;
+}
+// The code the shelf shows for an item: the meat item as its UPC-2 price label, the prefixed item as its raw scanner code.
+function shelfBarcode(p) { return p.plu === '54900' ? '20549000399' : (p.plu === '6489057600' ? 'A06489057600' : (p.upc || p.plu)); }
+
+// Printed shelf: many USB scanners (laser ones) cannot read a screen, but read paper well.
+// Prints from a hidden frame, so no pop-up is needed; bars are 3 px wide per module (about 0.8 mm on paper).
+window.printBarcodeSheet = function() {
+  const cards = state.posDb.plus.map(p => `<div class="c"><div class="n">${escHtml(p.desc)}</div>${renderBarcodeSvg(shelfBarcode(p), 3)}<div class="p">PLU ${escHtml(p.plu)}</div></div>`).join('');
+  const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>LogiVision barcode sheet</title><style>
+    @page { margin: 12mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; }
+    h1 { font-size: 16pt; margin: 0 0 2mm; } .i { font-size: 10pt; margin: 0 0 6mm; }
+    .g { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+    .c { border: 1px solid #999; padding: 3mm; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+    .n { font-weight: bold; font-size: 10pt; margin-bottom: 2mm; } .p { font-size: 9pt; margin-top: 1mm; }
+    svg { max-width: 100%; height: auto; }
+  </style></head><body><h1>LogiVision Training Studio: barcode sheet</h1>
+  <div class="i">Practice items for the L-POS register (made-up demo items). Sign on, then scan a bar code to ring the item up. Prices come from L-BOSS, so they are not printed here.</div>
+  <div class="g">${cards}</div></body></html>`;
+  let f = document.getElementById('barcode-print-frame');
+  if (f) f.remove();
+  f = document.createElement('iframe');
+  f.id = 'barcode-print-frame';
+  f.setAttribute('aria-hidden', 'true');
+  f.style.cssText = 'position:fixed; right:0; bottom:0; width:0; height:0; border:0; visibility:hidden;';
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { showToast('Could not open printing: ' + e.message); } };
+  f.srcdoc = doc;
+  document.body.appendChild(f);
+};
 
 window.openBarcodeCatalogModal = function() {
   const cards = state.posDb.plus.map(p => {
-    const bc = p.plu === '54900' ? '20549000399' : (p.plu === '6489057600' ? 'A06489057600' : (p.upc || p.plu));
+    const bc = shelfBarcode(p);
     const activePrice = p.salePrice !== null ? p.salePrice : p.price;
     return `<div class="barcode-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -257,7 +306,10 @@ window.openBarcodeCatalogModal = function() {
     </div>`;
   }).join('');
   openModal('Visual Product Barcode Shelf (Synced from L-BOSS)', `
-    <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Every item synced from <strong>L-BOSS</strong> appears here with its live barcode and price. Click <strong>Scan</strong> to fire the laser scanner on L-POS.</div>
+    <div id="barcode-shelf" class="lv-spread" style="font-size:12.5px; color:var(--muted); margin-bottom:12px; gap:12px; align-items:flex-start;">
+      <div>Every item synced from <strong>L-BOSS</strong> appears here with its live barcode and price. Click <strong>Scan</strong>, or point a USB scanner at a bar code to ring it up on L-POS. If your scanner can't read the screen, print the bar codes and scan the paper.</div>
+      <button class="lv-btn lv-btn-sm" style="flex-shrink:0;" onclick="printBarcodeSheet()">Print barcodes</button>
+    </div>
     <div class="barcode-grid">${cards}</div>
   `);
 };
@@ -807,37 +859,47 @@ function pressKeyByLabel(label) {
   emit('key', { label, via: 'keyboard' }); def.act(); return true;
 }
 // Global keyboard + USB HID Barcode Scanner Wedge capture on L-POS
+// A scanner types each character a few ms apart and ends with Enter; people take 100 ms or more per key.
+// Every printable key is timed: a gap over WEDGE_GAP_MS starts a new burst, so wedgeBuf holds the last fast burst.
 let wedgeBuf = '', wedgeLastTs = 0;
+const WEDGE_GAP_MS = 60;
 document.addEventListener('keydown', (e) => {
-  if (currentView !== 'lpos' || document.getElementById('view-lpos').classList.contains('hidden') || !document.getElementById('sim-modal').classList.contains('hidden')) return;
+  if (currentView !== 'lpos' || document.getElementById('view-lpos').classList.contains('hidden')) return;
+  const modalOpen = !document.getElementById('sim-modal').classList.contains('hidden');
+  const shelfOpen = modalOpen && !!document.getElementById('barcode-shelf');   // scanning a bar code shown on the shelf
+  if (modalOpen && !shelfOpen) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
   if (!state.lane.posRunning) return;
-  if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
   const now = Date.now();
-  if (now - wedgeLastTs > 90) wedgeBuf = '';
+  const fast = now - wedgeLastTs <= WEDGE_GAP_MS;
   if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    wedgeBuf = fast ? wedgeBuf + e.key : e.key;
+    wedgeLastTs = now;
+    if (shelfOpen) { e.preventDefault(); return; }             // only collect the scan while the shelf is open
     if (e.key === '`') { e.preventDefault(); wedgeBuf = ''; emit('key', { label: 'Sub Total', via: 'keyboard' }); pressSubtotal(); return; }
-    if (now - wedgeLastTs <= 50 || /^[A-Za-z]$/.test(e.key)) {
-      wedgeBuf += e.key;
-      wedgeLastTs = now;
-    }
     if (/^[0-9.]$/.test(e.key)) { emit('key', { label: e.key, via: 'keyboard' }); pressDigit(e.key); }
     return;
   }
+  // The scanner's Enter: ring the burst up, even when a register button still has focus from a mouse click
+  // (before, that Enter "clicked" the focused button and the scan was lost).
+  if (e.key === 'Enter' && fast && wedgeBuf.length >= 4) {
+    e.preventDefault();
+    const scanned = wedgeBuf;
+    wedgeBuf = ''; wedgeLastTs = 0; pos.buffer = '';
+    if (shelfOpen) closeModal();
+    processBarcodeScan(scanned);
+    return;
+  }
+  if (shelfOpen) return;
+  if (e.key === 'Enter' && document.activeElement && document.activeElement !== document.body) return; // let focused buttons work
   const combo = (e.ctrlKey ? 'Ctrl-' : '') + (e.altKey ? 'Alt-' : '') + (e.shiftKey ? 'Shift-' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
   if (LPOS_SHORTCUTS[combo] && pressKeyByLabel(LPOS_SHORTCUTS[combo])) { e.preventDefault(); wedgeBuf = ''; return; }
   if (LPOS_KEY_ONLY[combo]) { e.preventDefault(); wedgeBuf = ''; const [label, fn] = LPOS_KEY_ONLY[combo]; if (!keyBlockedByFocus(label)) { emit('key', { label, via: 'keyboard' }); fn(); } return; }
   if (e.key === 'Enter') {
     e.preventDefault();
-    if (wedgeBuf.length >= 6 || /[A-Za-z]/.test(wedgeBuf)) {
-      const scanned = wedgeBuf;
-      wedgeBuf = ''; pos.buffer = '';
-      processBarcodeScan(scanned);
-    } else {
-      wedgeBuf = '';
-      if (pos.buffer.length >= 6) processBarcodeScan(pos.buffer);
-      else { emit('key', { label: 'PLU', via: 'keyboard' }); pressPLU(false); }
-    }
+    wedgeBuf = '';
+    if (pos.buffer.length >= 6) processBarcodeScan(pos.buffer);
+    else { emit('key', { label: 'PLU', via: 'keyboard' }); pressPLU(false); }
   }
   else if (e.key === 'Escape') { wedgeBuf = ''; emit('key', { label: 'Clear', via: 'keyboard' }); pressClear(); }
   else if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); emit('key', { label: 'Cshr ID #', via: 'keyboard' }); pressCashierId(); }
