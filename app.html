@@ -1216,6 +1216,8 @@
       body.lesson-active .app-shell { grid-template-columns: 1fr; }
       body.lesson-active .lesson-rail { position: fixed; left: 0; right: 0; bottom: 0; height: 42vh; z-index: 60; border-right: none; border-top: 2px solid var(--accent); box-shadow: var(--shadow-md); }
       body.lesson-active .content-scroll { padding-bottom: 44vh; }
+      /* The highlighted key stays under the sheet, and scrolls into the part of the screen the sheet leaves open. */
+      body.lesson-active .content-scroll .lesson-spot { z-index: 3 !important; scroll-margin-bottom: 46vh; }
     }
 
     /* Focus mode: keys outside the lesson are dimmed and hatched, never removed (plan §4.1). */
@@ -4882,7 +4884,7 @@
               { text: 'Open <strong>[Tender Menu]</strong> and press <strong>[Training]</strong>. (On a real keyboard: <kbd>Ctrl</kbd>+<kbd>T</kbd>; this browser keeps that key for a new tab.)', target: 'key:Training', allow: ['Tender Menu'], on: e => e.type === 'training_mode' && e.on, show: ['key:Tender Menu', 'key:Training'], tick: 'TRAINING shows in the status line.' },
               { text: 'Go back with <strong>[Dept Menu]</strong> and ring PLU <strong>10</strong>, then pay with <strong>[Sub Total]</strong>, <strong>[Cash]</strong>.', target: 'key:Dept Menu', allow: ['PLU', 'Sub Total', 'Cash', 'Tender Menu'], on: e => e.type === 'sale_complete' && e.training, show: ['key:Dept Menu', 'key:1', 'key:0', 'key:PLU', 'key:Sub Total', 'key:Cash'] },
               { text: 'Turn Training mode off: <strong>[Tender Menu]</strong> → <strong>[Training]</strong>.', target: 'key:Training', allow: ['Tender Menu'], on: e => e.type === 'training_mode' && !e.on, show: ['key:Tender Menu', 'key:Training'] },
-              { text: 'Check the office: open <strong>L-BOSS</strong> → <strong>EJ</strong>. The training sale is not there. Then press the button below.', target: '#lesson-screen-lboss', confirm: 'I checked: it is not in the journal', on: e => e.type === 'lesson_confirm' }
+              { text: 'Check the office: open <strong>L-BOSS</strong> → <strong>EJ</strong>. The training sale is not there. Then press the button below.', target: '#lesson-screen-lboss', show: ['#lesson-screen-lboss', '[data-lboss="ej"]', '#lesson-confirm'], confirm: 'I checked: it is not in the journal', on: e => e.type === 'lesson_confirm' }
             ],
             solo: { goal: 'In Training mode, ring and pay PLU 2, then turn Training mode off.', setup: () => presetStore({ signedIn: true }),
               steps: [ { text: 'Training mode on', on: e => e.type === 'training_mode' && e.on }, { text: 'A training sale', on: e => e.type === 'sale_complete' && e.training }, { text: 'Training mode off', on: e => e.type === 'training_mode' && !e.on } ] },
@@ -8096,13 +8098,16 @@
       const box = document.getElementById('home-chart'); if (!box) return;
       const DAYS = 14, today = new Date(), days = [];
       for (let i = DAYS - 1; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); days.push(isoDay(d)); }
-      const dates = ALL_LESSONS.map(l => lessonResult(l.id)).filter(r => r.done).map(r => r.doneAt || days[DAYS - 1]);
+      // Core lessons only, the same count as the 'n / N lessons' bar above the chart.
+      const dates = ALL_LESSONS.filter(coreLesson).map(l => lessonResult(l.id)).filter(r => r.done).map(r => r.doneAt || days[DAYS - 1]);
       const vals = days.map(day => dates.filter(x => x <= day).length);
       const W = 320, H = 130, L = 26, R = 10, T = 26, B = 22, max = Math.max(4, Math.ceil(Math.max(...vals) / 4) * 4);
       const X = i => L + i * (W - L - R) / (DAYS - 1), Y = v => T + (H - T - B) * (1 - v / max);
       const pts = vals.map((v, i) => [X(i), Y(v)]);
       let d = `M${pts[0][0]},${pts[0][1]}`;
-      for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p2 = pts[i], p3 = pts[i + 1] || p2; d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`; }
+      // A running total never goes down: keep each curve segment's control points between its two ends, so the line cannot dip.
+      const between = (v, a, b) => Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
+      for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p2 = pts[i], p3 = pts[i + 1] || p2; d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${between(p1[1] + (p2[1] - p0[1]) / 6, p1[1], p2[1])} ${p2[0] - (p3[0] - p1[0]) / 6},${between(p2[1] - (p3[1] - p1[1]) / 6, p1[1], p2[1])} ${p2[0]},${p2[1]}`; }
       const last = pts[pts.length - 1], label = vals[vals.length - 1];
       const fmt = s => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       const grid = [0, max / 2, max].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="ch-grid"/><text x="${L - 6}" y="${Y(v) + 3}" class="ch-y">${v}</text>`).join('');
@@ -8919,8 +8924,8 @@
           ${tile(p.daily.count, 'Daily 5 done', p.daily.streak > 1 ? `${p.daily.streak} days in a row` : '')}
         </div>
         <div class="card"><table class="pg-table"><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Module check</th><th>Status</th></tr></thead><tbody>
-          ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${m.done} / ${m.lessons}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
-            <td>${m.complete ? '<span class="badge badge-ok">Complete</span>' : m.done ? '<span class="badge badge-blue">In progress</span>' : '<span class="badge">Not started</span>'}</td></tr>`).join('')}
+          ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${m.lessons ? m.done + " / " + m.lessons : "<span class=\"pg-muted\">-</span>"}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
+            <td>${m.complete ? '<span class="badge badge-ok">Complete</span>' : m.done || (m.check && (m.check.tries || m.check.quizPassed)) ? '<span class="badge badge-blue">In progress</span>' : '<span class="badge">Not started</span>'}</td></tr>`).join('')}
         </tbody></table></div>
         <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>
         <div class="pg-mods">${p.mods.filter(m => REAL_DIFFERS[m.id]).map(m => `<details class="card pg-mod"${m.done ? '' : ''}>

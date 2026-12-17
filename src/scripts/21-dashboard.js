@@ -167,13 +167,16 @@ function renderActivityChart() {
   const box = document.getElementById('home-chart'); if (!box) return;
   const DAYS = 14, today = new Date(), days = [];
   for (let i = DAYS - 1; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); days.push(isoDay(d)); }
-  const dates = ALL_LESSONS.map(l => lessonResult(l.id)).filter(r => r.done).map(r => r.doneAt || days[DAYS - 1]);
+  // Core lessons only, the same count as the 'n / N lessons' bar above the chart.
+  const dates = ALL_LESSONS.filter(coreLesson).map(l => lessonResult(l.id)).filter(r => r.done).map(r => r.doneAt || days[DAYS - 1]);
   const vals = days.map(day => dates.filter(x => x <= day).length);
   const W = 320, H = 130, L = 26, R = 10, T = 26, B = 22, max = Math.max(4, Math.ceil(Math.max(...vals) / 4) * 4);
   const X = i => L + i * (W - L - R) / (DAYS - 1), Y = v => T + (H - T - B) * (1 - v / max);
   const pts = vals.map((v, i) => [X(i), Y(v)]);
   let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p2 = pts[i], p3 = pts[i + 1] || p2; d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`; }
+  // A running total never goes down: keep each curve segment's control points between its two ends, so the line cannot dip.
+  const between = (v, a, b) => Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
+  for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p2 = pts[i], p3 = pts[i + 1] || p2; d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${between(p1[1] + (p2[1] - p0[1]) / 6, p1[1], p2[1])} ${p2[0] - (p3[0] - p1[0]) / 6},${between(p2[1] - (p3[1] - p1[1]) / 6, p1[1], p2[1])} ${p2[0]},${p2[1]}`; }
   const last = pts[pts.length - 1], label = vals[vals.length - 1];
   const fmt = s => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const grid = [0, max / 2, max].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="ch-grid"/><text x="${L - 6}" y="${Y(v) + 3}" class="ch-y">${v}</text>`).join('');

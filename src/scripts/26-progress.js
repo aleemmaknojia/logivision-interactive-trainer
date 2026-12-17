@@ -63,8 +63,8 @@ function renderProgressPage() {
       ${tile(p.daily.count, 'Daily 5 done', p.daily.streak > 1 ? `${p.daily.streak} days in a row` : '')}
     </div>
     <div class="card"><table class="pg-table"><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Module check</th><th>Status</th></tr></thead><tbody>
-      ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${m.done} / ${m.lessons}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
-        <td>${m.complete ? '<span class="badge badge-ok">Complete</span>' : m.done ? '<span class="badge badge-blue">In progress</span>' : '<span class="badge">Not started</span>'}</td></tr>`).join('')}
+      ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${m.lessons ? m.done + " / " + m.lessons : "<span class=\"pg-muted\">-</span>"}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
+        <td>${m.complete ? '<span class="badge badge-ok">Complete</span>' : m.done || (m.check && (m.check.tries || m.check.quizPassed)) ? '<span class="badge badge-blue">In progress</span>' : '<span class="badge">Not started</span>'}</td></tr>`).join('')}
     </tbody></table></div>
     <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>
     <div class="pg-mods">${p.mods.filter(m => REAL_DIFFERS[m.id]).map(m => `<details class="card pg-mod"${m.done ? '' : ''}>

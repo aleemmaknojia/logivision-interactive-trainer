@@ -56,6 +56,8 @@ body.lesson-active .lesson-rail {
   body.lesson-active .app-shell { grid-template-columns: 1fr; }
   body.lesson-active .lesson-rail { position: fixed; left: 0; right: 0; bottom: 0; height: 42vh; z-index: 60; border-right: none; border-top: 2px solid var(--accent); box-shadow: var(--shadow-md); }
   body.lesson-active .content-scroll { padding-bottom: 44vh; }
+  /* The highlighted key stays under the sheet, and scrolls into the part of the screen the sheet leaves open. */
+  body.lesson-active .content-scroll .lesson-spot { z-index: 3 !important; scroll-margin-bottom: 46vh; }
 }
 
 /* Focus mode: keys outside the lesson are dimmed and hatched, never removed (plan §4.1). */
