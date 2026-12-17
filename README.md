@@ -125,22 +125,22 @@ The full build prints green "smoke test passed" and "Built LogiVisionServerSetup
 
 **Every time you switch PCs**
 
-- Before you leave a PC:
+- Before you leave a PC (saves the chats and memory, commits everything, pushes):
   ```powershell
-  .\claude-chat\sync-chat.ps1 -Save
-  git add -A
-  git commit -m "Save the Claude chats"
-  git push
+  .\claude-chat\sync-chat.ps1 -Leave
   ```
-- On the other PC:
+- On the other PC (pulls, then puts the chats where Claude looks for them):
   ```powershell
-  git pull
-  .\claude-chat\sync-chat.ps1 -Restore
+  .\claude-chat\sync-chat.ps1 -Arrive
   ```
   Then open the chat again. A chat that is already open does not pick up the restored messages: close it and open it again.
+- `-Arrive` stops if this PC has changes that are not committed, so nothing is overwritten by accident.
+- To do the git steps yourself instead: `-Save`, then `git add -A`, `git commit`, `git push`; on the other PC `git pull`, then `-Restore`.
 
 **Good to know**
 
 - Use one PC at a time. The chat files don't merge: if you chat on both PCs between syncs, the last save wins.
 - If the repo is in a different folder on each PC, `-Restore` changes the old folder path inside the chats to this PC's, so the chat's file links still work. `claude-chat/saved-from.txt` records which folder the last save came from.
+- Building: `build.ps1 -HtmlOnly` (just `app.html`) works on any Windows PC. The full build also needs the .NET Framework 4 C# compiler (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, part of Windows). Updating the class server only works on the PC that runs it (aleem-pc).
+- Claude plugins (such as Impeccable) are installed per PC: add them on the work PC too if you want them there.
 - `-Save` copies the chats as they are. To blank passwords or other secrets first, create `claude-chat/redact.txt` (never committed) with one secret per line.
