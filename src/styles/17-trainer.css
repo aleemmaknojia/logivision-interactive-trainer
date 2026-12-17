@@ -33,7 +33,7 @@ body[data-role="trainer"]:not(.previewing) #comms-pill, body[data-role="admin"] 
 .tv-chip { border: 1px solid var(--border-strong); background: transparent; color: var(--text-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
 .tv-chip b { margin-left: 4px; font-weight: 700; color: var(--text); }
 .tv-chip:hover { background: var(--surface-2); }
-.tv-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tv-chip[aria-pressed="true"] { background: var(--accent-fill, var(--accent)); border-color: var(--accent-fill, var(--accent)); color: #fff; }
 .tv-chip[aria-pressed="true"] b { color: #fff; }
 
 /* ---------- Stuck now strip ---------- */

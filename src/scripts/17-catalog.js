@@ -266,7 +266,7 @@ function renderCatalogWizard() {
   let body = '', next = '';
   if (st === 0) {
     body = `<h3>1 · Choose the item file</h3>
-      <p class="wz-lead">This is a supervisor task. Students: ask your supervisor before loading a file.</p>
+      <p class="wz-lead">This is a trainer task. Trainees: ask your trainer before loading a file.</p>
       <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop an .xlsx or .csv file here</strong>, or click to choose a file'}<br><span>Accepted: L-BOSS report export (.xlsx), CSV or text. Not accepted: old .xls.</span></button>
       <input type="file" id="wz-file" accept=".xlsx,.csv,.txt" hidden onchange="wzFileChosen(this)"/>
       ${err}

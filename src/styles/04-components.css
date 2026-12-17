@@ -35,11 +35,11 @@
 .lv-btn:hover { background: var(--surface-3); border-color: var(--muted); }
 .lv-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .lv-btn-primary {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   color: var(--accent-fg);
-  border-color: var(--accent);
+  border-color: var(--accent-fill, var(--accent));
 }
-.lv-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.lv-btn-primary:hover { background: var(--accent-fill-hover, var(--accent-hover)); border-color: var(--accent-fill-hover, var(--accent-hover)); }
 .lv-btn-ok {
   background: var(--ok);
   color: #ffffff;
@@ -96,7 +96,7 @@
   transition: all 0.12s ease;
 }
 .seg-tab:hover { color: var(--text); }
-.seg-tab.active { background: var(--accent); color: var(--accent-fg); }
+.seg-tab.active { background: var(--accent-fill, var(--accent)); color: var(--accent-fg); }
 
 .badge {
   display: inline-flex;

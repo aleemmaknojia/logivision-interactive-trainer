@@ -117,12 +117,15 @@ function renderHomeHero(data) {
   if (data) heroData = data;
   const box = document.getElementById('home-continue'); if (!box || !heroData) return;
   const slides = heroSlides(), s = slides[heroIdx] || slides[0];
+  // Daily 5 and the refresher stay one click away on the first card, not only behind the dots.
+  const daily = heroIdx === 0 && typeof dailyAvailable === 'function' && dailyAvailable()
+    ? `<button class="hero-link" onclick="startDaily5()">${dailyDoneToday() ? 'Daily 5 done ✓' : 'Daily 5 (5 min)'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` : '';
   box.innerHTML = `<div class="hero-art" aria-hidden="${heroIdx ? 'true' : 'false'}">${HERO_ART}</div>
     <div class="hero-body">
       <div class="hero-kicker">${s.kicker}</div>
       <h2 class="hero-title">${s.title}</h2>
       <p class="hero-text">${s.text}</p>
-      <div class="hero-actions">${s.actions}</div>
+      <div class="hero-actions">${s.actions}${daily}</div>
       <div class="hero-dots" role="group" aria-label="Cards">${slides.map((x, i) => `<button type="button" class="hero-dot${i === heroIdx ? ' active' : ''}" aria-label="${escHtml(String(x.kicker || 'Next lesson').replace(/<[^>]+>/g, ''))}" aria-pressed="${i === heroIdx}" onclick="setHero(${i})"></button>`).join('')}</div>
     </div>`;
 }
@@ -148,7 +151,7 @@ function renderHomeDash() {
     const p = moduleProgress(m), ic = MODULE_ICONS[i % MODULE_ICONS.length], pct = p.total ? Math.round(p.done / p.total * 100) : 0;
     return `<button class="module-row" onclick="switchView('learn')" aria-label="Module ${m.num}: ${escHtml(m.title)}, ${p.done} of ${p.total} lessons done">
       <span class="module-ico" style="background:${ic[0]}; color:${ic[1]};"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${ic[2]}</svg></span>
-      <span class="module-txt"><span class="module-name">${escHtml(m.title)}</span><span class="module-sub">Module ${m.num} · ${p.done} / ${p.total} lessons</span>
+      <span class="module-txt"><span class="module-name">${escHtml(m.title)}</span><span class="module-sub">Module ${m.num} · ${p.done} / ${p.total} ${p.total === 1 ? 'lesson' : 'lessons'}</span>
         <span class="module-bar"><span style="width:${pct}%"></span></span></span>
       <svg class="module-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>`;
   }).join('');

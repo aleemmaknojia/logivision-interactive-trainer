@@ -144,7 +144,7 @@
       flex-shrink: 0;
     }
     .brand-title { font-weight: 700; font-size: 14px; line-height: 1.2; color: var(--text); }
-    .brand-sub { font-size: 11px; color: var(--muted); }
+    .brand-sub { font-size: 12px; color: var(--muted); }
 
     .nav-group { display: flex; flex-direction: column; gap: 3px; }
     .nav-group-label {
@@ -189,7 +189,7 @@
       background: var(--surface-3);
       color: var(--text-2);
     }
-    .nav-item.active .nav-badge { background: var(--accent); color: var(--accent-fg); }
+    .nav-item.active .nav-badge { background: var(--accent-fill, var(--accent)); color: var(--accent-fg); }
 
     .sidebar-footer {
       margin-top: auto;
@@ -354,11 +354,11 @@
     .lv-btn:hover { background: var(--surface-3); border-color: var(--muted); }
     .lv-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .lv-btn-primary {
-      background: var(--accent);
+      background: var(--accent-fill, var(--accent));
       color: var(--accent-fg);
-      border-color: var(--accent);
+      border-color: var(--accent-fill, var(--accent));
     }
-    .lv-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .lv-btn-primary:hover { background: var(--accent-fill-hover, var(--accent-hover)); border-color: var(--accent-fill-hover, var(--accent-hover)); }
     .lv-btn-ok {
       background: var(--ok);
       color: #ffffff;
@@ -415,7 +415,7 @@
       transition: all 0.12s ease;
     }
     .seg-tab:hover { color: var(--text); }
-    .seg-tab.active { background: var(--accent); color: var(--accent-fg); }
+    .seg-tab.active { background: var(--accent-fill, var(--accent)); color: var(--accent-fg); }
 
     .badge {
       display: inline-flex;
@@ -975,7 +975,7 @@
     .ref-item dd { margin: 2px 0 0; line-height: 1.5; color: var(--text-2); }
     .ref-aka { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .ref-mod { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: auto; }
-    .ref-tag { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--border-strong); color: var(--text-2); }
+    .ref-tag { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--border-strong); color: var(--text-2); }
     .ref-tag.tag-demo { border-color: var(--warn); color: var(--warn); }
     .ref-tag.tag-us, .ref-tag.tag-paradox, .ref-tag.tag-legacy { border-style: dashed; }
     .ref-howto { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -1096,7 +1096,7 @@
     /* ================== PHASE 0: TRAINER AIDS, DEVICE CAPTION, ACCESSIBILITY, COMPACT REGISTER ================== */
     /* Trainer aids use a dashed style and a "Trainer" tag so they never look like part of LogiVision. */
     .trainer-tag {
-      display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+      display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
       color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 4px; padding: 0 5px; margin-right: 6px;
     }
     .trainer-note {
@@ -1326,7 +1326,7 @@
     .sb-mode { display: inline-flex; }
     .sb-mode .sb-chip:first-child { border-radius: 999px 0 0 999px; }
     .sb-mode .sb-chip:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
-    .sb-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+    .sb-chip.on { background: var(--accent-fill, var(--accent)); border-color: var(--accent-fill, var(--accent)); color: #fff; font-weight: 700; }
     .sb-chip:disabled { opacity: .55; cursor: not-allowed; }
 
     /* Program tabs: one program at a time at full size (plan §5.4). */
@@ -1343,7 +1343,7 @@
     .lane-switch .ls-label { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 0 8px; }
     .lane-switch .ls-btn { border: 0; border-left: 1px solid var(--border-strong); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; cursor: pointer; }
     .lane-switch .ls-btn:hover { background: var(--surface); }
-    .lane-switch .ls-btn.on { background: var(--accent); color: #fff; }
+    .lane-switch .ls-btn.on { background: var(--accent-fill, var(--accent)); color: #fff; }
     .lane-switch .ls-btn.on .sb-bad { color: #fff; }
     .lane-switch .ls-btn.lesson-spot { outline: 3px solid var(--accent); outline-offset: -3px; }
 
@@ -1500,9 +1500,13 @@
       --border-strong: rgba(255, 255, 255, 0.13);
       --text: #f4f4f5;
       --text-2: #d4d4d8;
-      --muted: #8e8e98;
-      --accent: #3d8bfd;
-      --accent-hover: #2f7af0;
+      --muted: #9a9aa3;
+      /* --accent is for blue text, links and thin marks; --accent-fill is for filled controls with white text.
+         Both pass 4.5:1 (P4.4 contrast pass, Dec 2026). */
+      --accent: #6aa8ff;
+      --accent-hover: #8dbcff;
+      --accent-fill: #2563eb;
+      --accent-fill-hover: #1d4ed8;
       --accent-soft: rgba(61, 139, 253, 0.15);
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
       --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.38);
@@ -1520,10 +1524,14 @@
       --border-strong: #d4d4da;
       --text: #18181b;
       --text-2: #3f3f46;
-      --muted: #71717a;
-      --accent: #2f7af0;
-      --accent-hover: #1f66d8;
-      --accent-soft: rgba(47, 122, 240, 0.1);
+      --muted: #63636b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-fill: #2563eb;
+      --accent-fill-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --warn: #b45309;
+      --ok: #15803d;
     }
     body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -1535,11 +1543,11 @@
     .brand-dot { color: #fb6340; }
     .brand-sub { margin-top: 3px; }
     .nav-group { gap: 4px; }
-    .nav-group-label { font-size: 10px; letter-spacing: 0.1em; padding: 2px 12px; opacity: 0.8; }
+    .nav-group-label { font-size: 11.5px; letter-spacing: 0.08em; padding: 2px 12px; }
     .nav-item { padding: 10px 12px; border-radius: 10px; color: var(--muted); border: none; }
     .nav-item:hover { background: var(--surface); color: var(--text); }
-    .nav-item.active { background: var(--accent); color: #ffffff; border: none; box-shadow: 0 6px 18px rgba(61, 139, 253, 0.35); }
-    .nav-item.active .nav-badge { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .nav-item.active { background: var(--accent-fill); color: #ffffff; border: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); }
+    .nav-item.active .nav-badge { background: rgba(0, 0, 0, 0.25); color: #ffffff; }
     .sidebar-footer { border-top: none; gap: 10px; }
     .lab-toggles { background: transparent; border: 1px dashed var(--border-strong); border-radius: 10px; }
     .util-btn { background: transparent; border-color: var(--border); border-radius: 8px; color: var(--muted); }
@@ -1580,6 +1588,7 @@
       width: 230px; background: transparent; border: none; border-bottom: 1px solid transparent; color: var(--text); padding: 6px 2px; outline: none; font-size: 12.5px;
     }
     .search-box input:focus { border-bottom-color: var(--accent); }
+    .search-box input:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; border-radius: 4px; }
     .search-box input::placeholder { color: var(--muted); }
     .search-results {
       position: absolute; top: 38px; right: 0; width: 360px; max-height: 380px; overflow-y: auto; z-index: 60;
@@ -1634,14 +1643,14 @@
 
     .hero-blue {
       position: relative; display: grid; grid-template-columns: minmax(160px, 0.9fr) 1.1fr; gap: 18px; align-items: center;
-      background: linear-gradient(135deg, #4a94ff, #2f74e8); color: #ffffff; border-radius: 20px; padding: 22px 26px 18px;
-      min-height: 250px; box-shadow: 0 14px 0 -6px rgba(47, 116, 232, 0.45), 0 18px 34px rgba(37, 99, 235, 0.28);
+      background: linear-gradient(135deg, #2563eb, #1e40af); color: #ffffff; border-radius: 20px; padding: 22px 26px 18px;
+      min-height: 250px; box-shadow: 0 14px 0 -6px rgba(37, 99, 235, 0.4), 0 18px 34px rgba(0, 0, 0, 0.25);
     }
     .hero-art svg { width: 100%; height: auto; max-height: 220px; display: block; }
     .hero-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .hero-kicker { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.8); }
+    .hero-kicker { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff; }
     .hero-title { margin: 0; font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
-    .hero-text { margin: 0; font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, 0.88); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .hero-text { margin: 0; font-size: 13px; line-height: 1.55; color: #ffffff; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
     .hero-btn {
       background: #1f1f23; color: #ffffff; border: none; border-radius: 12px; padding: 11px 22px; font-weight: 600; font-size: 13px;
@@ -1650,7 +1659,7 @@
     .hero-btn:hover { background: #000000; transform: translateY(-1px); }
     .hero-link { background: transparent; border: none; color: #ffffff; font-weight: 600; font-size: 12.5px; padding: 6px 2px; text-decoration: underline; text-underline-offset: 3px; }
     .hero-dots { display: flex; gap: 8px; margin-top: 8px; }
-    .hero-dot { width: 7px; height: 7px; padding: 0; border-radius: 999px; border: none; background: rgba(255, 255, 255, 0.45); transition: width 0.2s ease, background 0.2s ease; }
+    .hero-dot { width: 10px; height: 10px; padding: 0; border-radius: 999px; border: none; background: rgba(255, 255, 255, 0.55); transition: width 0.2s ease, background 0.2s ease; }
     .hero-dot.active { width: 20px; background: #ffffff; }
     .hero-blue :focus-visible { outline-color: #ffffff; }
     @media (max-width: 640px) { .hero-blue { grid-template-columns: 1fr; } .hero-art { max-width: 240px; } }
@@ -1668,7 +1677,7 @@
     .module-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .module-sub { font-size: 11.5px; color: var(--muted); }
     .module-bar { height: 3px; border-radius: 999px; background: var(--surface-3); margin-top: 5px; overflow: hidden; }
-    .module-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+    .module-bar > span { display: block; height: 100%; background: var(--accent-fill); border-radius: 999px; }
     .module-chev { width: 16px; height: 16px; color: var(--text-2); flex-shrink: 0; }
 
     .path-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -1686,8 +1695,8 @@
     .path-bar { height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
     .path-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #22c55e); border-radius: 999px; }
 
-    .points-card { background: linear-gradient(140deg, #7563e0, #5b49c4); border-radius: 18px; padding: 14px 16px 10px; color: #ffffff; }
-    .points-head { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.9); margin-bottom: 6px; }
+    .points-card { background: linear-gradient(140deg, #5b49c4, #4c3bb5); border-radius: 18px; padding: 14px 16px 10px; color: #ffffff; }
+    .points-head { font-size: 12px; font-weight: 600; color: #ffffff; margin-bottom: 6px; }
     .points-track { background: rgba(255, 255, 255, 0.2); height: 5px; }
     .points-track .progress-fill { background: #ffffff; }
     .points-chart svg { width: 100%; height: auto; display: block; margin-top: 4px; }
@@ -1696,7 +1705,7 @@
     .ch-x { fill: rgba(255, 255, 255, 0.7); font-size: 9px; }
     .ch-drop { stroke: rgba(255, 255, 255, 0.5); stroke-dasharray: 3 3; }
     .ch-tip { fill: #4c3bb5; font-size: 10.5px; font-weight: 700; text-anchor: middle; }
-    .points-cap { font-size: 11px; color: rgba(255, 255, 255, 0.75); text-align: right; margin-top: 2px; }
+    .points-cap { font-size: 11.5px; color: rgba(255, 255, 255, 0.92); text-align: right; margin-top: 2px; }
 
     /* The trainer cards around the real screens (scanner bar, receipt panel, captions) use the app's own colours.
        The real L-POS and L-BOSS screens set their own colours, so they keep their look. */
@@ -1755,7 +1764,7 @@
     .tv-chip { border: 1px solid var(--border-strong); background: transparent; color: var(--text-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
     .tv-chip b { margin-left: 4px; font-weight: 700; color: var(--text); }
     .tv-chip:hover { background: var(--surface-2); }
-    .tv-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tv-chip[aria-pressed="true"] { background: var(--accent-fill, var(--accent)); border-color: var(--accent-fill, var(--accent)); color: #fff; }
     .tv-chip[aria-pressed="true"] b { color: #fff; }
 
     /* ---------- Stuck now strip ---------- */
@@ -1887,8 +1896,20 @@
     /* Text size (Settings → Text size). CSS zoom on the app's own panels: sidebar, topbar, lesson rail,
        dialogs and the trainee/trainer views. The L-POS, L-BOSS and PosSetup screens, and dialogs opened
        from them, are left at their real size. */
-    body.text-large  :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: 1.1; }
-    body.text-larger :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: 1.2; }
+    body.text-large  { --tz: 1.1; }
+    body.text-larger { --tz: 1.2; }
+    :is(body.text-large, body.text-larger) :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: var(--tz); }
+    /* A zoomed box measures vh in zoomed pixels, so panels sized to the screen divide by the zoom to still fit it. */
+    :is(body.text-large, body.text-larger) .sidebar { height: calc(100vh / var(--tz)); }
+    :is(body.text-large, body.text-larger) .lesson-rail { height: calc(100vh / var(--tz)); }
+    :is(body.text-large, body.text-larger) #sim-modal:not(.from-sim) .modal-box { max-height: calc(90vh / var(--tz)); }
+    @media (max-width: 1100px) {
+      :is(body.text-large, body.text-larger).lesson-active .lesson-rail { height: calc(42vh / var(--tz)); }
+    }
+
+    /* Module check: the chosen answer before "Check answer" (shown by border, tint and weight, not colour alone). */
+    .quiz-opt.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); font-weight: 600; }
+    .qs-missed li { margin-bottom: 4px; }
   </style>
 </head>
 <body>
@@ -2015,7 +2036,7 @@
         <div class="lab-toggles nav-student">
           <button class="status-toggle trainer-toggle" id="btn-trainer" onclick="openTrainerTools()" title="Trainer tools: network, licence and test faults">
             <span class="status-left"><span class="trainer-tag">Trainer</span><span id="txt-trainer">Store normal</span></span>
-            <span style="font-size:10px; color:var(--muted);">Open</span>
+            <span class="u-muted-sm">Open</span>
           </button>
         </div>
 
@@ -2340,7 +2361,7 @@
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
                 <div>
                   <h2 class="card-title u-text-lg">Guide &amp; Reference</h2>
-                  <p class="card-desc">Glossary, how-to cards and the manual notes. Search with the words you would use: "void" finds Error Correc.</p>
+                  <p class="card-desc">Glossary, how-to cards and the manual notes. Search with the words you would use: "void" finds the <strong>[Error Correc]</strong> key.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
                   <input id="guide-search" class="lv-input" placeholder="Search keyword (e.g. A06489057600, Archive bit, @EXEC, Deploy)..." style="width:100%;" oninput="filterGuide()"/>
@@ -2363,11 +2384,11 @@
           <!-- VIEW 6: LEARN (course map + practice challenges) -->
           <section id="view-learn" class="view-section hidden">
             <div class="card results-card">
-              <div><h2 class="card-title">My results</h2><p class="card-desc">Send your instructor a results file, or print a progress report (a certificate once every module is done).</p></div>
+              <div><h2 class="card-title">My results</h2><p class="card-desc">Send your trainer a results file, or print a progress report (a certificate once every module is done).</p></div>
               <div class="results-actions">
                 <button class="lv-btn lv-btn-primary" onclick="saveResultsFile()">Save my results</button>
                 <button class="lv-btn" onclick="printCertificate()">Print certificate / report</button>
-                <button class="lv-btn lv-btn-sm trainer-only" onclick="openClassResults()" title="For instructors: open many trainees' results files">Instructor: class results</button>
+                <button class="lv-btn lv-btn-sm trainer-only" onclick="openClassResults()" title="For trainers: open many trainees' results files">Trainer: class results</button>
               </div>
             </div>
             <div id="course-map"></div>
@@ -2699,7 +2720,7 @@
     // ================== NAVIGATION ==================
     const VIEW_META = {
       catalog: ['Load a store catalog', 'Trainer aid: the file stays on this PC'],
-      results: ['Class results', 'Instructor: open the trainees\' results files'],
+      results: ['Class results', 'Trainer: open the trainees\' results files'],
       home: ['What will you learn today?', ''],
       lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
       lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
@@ -2707,7 +2728,7 @@
       staging: ['POS Staging Lab', 'BackOffice & Lane configuration tester plus complete checklist'],
       guide: ['Guide & Reference', 'Demo logins, every key explained, and the full manual reference'],
       learn: ['Course', 'Modules, lessons and practice challenges'],
-      progress: ['Your progress', 'Module checks, your report for the supervisor, and notes from the job'],
+      progress: ['Your progress', 'Module checks, your printed report, and notes from the job'],
       tclass: ['Class', 'Who needs a look right now'],
       tlessons: ['Lessons', 'Where the class struggles: plan what to re-teach'],
       taccounts: ['Accounts', 'Add students and trainers, login slips, passwords'],
@@ -2801,10 +2822,10 @@
       openModal('Trainer tools', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.</span></div>
         ${LANE_IDS.map(id => { const d = laneData(id); return row(`Network: ${laneName(id)} to back office`, 'cable or switch unplugged, back-office PC off', d.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork('${id}')">${d.networkDown ? 'Restore network' : 'Take network down'}</button>`); }).join('')}
         ${row(`L-POS program on ${laneName()} (the register you are at)`, 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
-        ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
+        ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Normal (hardware key)', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
         ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
-        ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span class="u-muted-sm">Finish or leave the lesson first</span>' : '<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
-        ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>${state.unprocessed.length ? '<button class="lv-btn lv-btn-sm" onclick="state.unprocessed = []; saveState(); renderLbossSub(); openTrainerTools()">Clear</button>' : ''}</span>`)}
+        ${row('Store catalog', 'not a fault: the trainer loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span class="u-muted-sm">Finish or leave the lesson first</span>' : '<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
+        ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ Normal (none)', `<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>${state.unprocessed.length ? '<button class="lv-btn lv-btn-sm" onclick="state.unprocessed = []; saveState(); renderLbossSub(); openTrainerTools()">Clear</button>' : ''}</span>`)}
         ${row('Polling', 'someone used Quit polling in the Polling viewer', state.pollingStopped ? '⛔ Stopped' : '✓ Running', `<button class="lv-btn lv-btn-sm" onclick="togglePolling(); openTrainerTools()">${state.pollingStopped ? 'Start polling' : 'Quit polling'}</button>`)}`);
     };
     window.toggleNetwork = function(id) {
@@ -2840,7 +2861,7 @@
       if (signedRole() === 'trainer' || signedRole() === 'admin') return openStaffSettings();
       const opts = Object.entries(TAX_PRESETS).map(([k, p]) => `<option value="${k}" ${state.taxProvince === k ? 'selected' : ''}>${p.label}: ${p.t1.name} ${(p.t1.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%${p.t2.rate ? ` + ${p.t2.name} ${(p.t2.rate * 100).toFixed(3).replace(/\.?0+$/, '')}%` : ''}</option>`).join('');
       openModal('Settings', `<div class="lv-stack-lg">
-        <label class="field-label">Your name (for the supervisor report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
+        <label class="field-label">Your name (for your printed report)<input id="set-name" class="lv-input" value="${escHtml(l.name || '')}"/></label>
         <label class="field-label">Store province (sets Tax 1 / Tax 2)<select id="set-prov" class="lv-select">${opts}</select></label>
         ${typeof catalogSettingsHtml === 'function' ? catalogSettingsHtml() : ''}
         <label class="field-label">Theme<select id="set-theme" class="lv-select"><option value="dark" ${l.theme !== 'light' ? 'selected' : ''}>Dark</option><option value="light" ${l.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
@@ -2851,10 +2872,10 @@
           <button class="lv-btn" onclick="confirmResetStore()">Reset store</button><span class="u-muted-sm">Store back to normal; keeps your progress.</span>
         </div>
         <div class="trainer-only lv-toolbar">
-          <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span class="u-muted-sm">Also deletes your name and mission progress.</span>
+          <button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(1)">Reset everything</button><span class="u-muted-sm">Also deletes your name and course progress.</span>
         </div>
         <div class="lv-toolbar">
-          <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm trainer-only" onclick="closeModal(); openClassResults()">Instructor: class results</button>
+          <button class="lv-btn lv-btn-sm" onclick="closeModal(); startGuidedTour(0)">Replay orientation</button><button class="lv-btn lv-btn-sm trainer-only" onclick="closeModal(); openClassResults()">Trainer: class results</button>
         </div>
       </div>`);
     };
@@ -2885,10 +2906,10 @@
       saveState(); renderPosButtons(); renderLposAll(); renderLbossSub(); renderToolTab(); renderStagingChecklist();
     }
     window.confirmResetStore = function() {
-      openModal('Reset store?', `<p class="u-mt0">The register, back office and tools go back to their starting data. Your name and mission progress are kept. A loaded store catalog stays loaded.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
+      openModal('Reset store?', `<p class="u-mt0">The register, back office and tools go back to their starting data. Your name and course progress are kept. A loaded store catalog stays loaded.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); resetStoreData(); showToast('Store reset. Your progress is kept.');">Reset store</button></div>`);
     };
     window.confirmResetEverything = function(step) {
-      if (step === 1) { openModal('Reset everything?', `<p class="u-mt0">This deletes your name and <strong>all mission progress</strong>, and resets the store.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
+      if (step === 1) { openModal('Reset everything?', `<p class="u-mt0">This deletes your name and <strong>all course progress</strong>, and resets the store.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-danger" onclick="confirmResetEverything(2)">Continue</button></div>`); return; }
       openModal('Are you sure?', `<p class="u-mt0">Your progress cannot be recovered after this.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Keep my progress</button><button class="lv-btn lv-btn-danger" onclick="closeModal(); state = createInitialState(); resetStoreData(); applyTheme(); showWelcome();">Delete everything</button></div>`);
     };
     document.getElementById('btn-about').addEventListener('click', () => {
@@ -4900,7 +4921,7 @@
             debrief: { did: ['Followed one sale from the lane to the back office Journal.'], matters: 'If a sale is not in the Journal, it is still on the lane (Outbox). You will use this in troubleshooting.', mistake: 'Assuming a sale is lost when it simply has not been collected yet.' }
           },
           {
-            id: '1.7', title: 'Keyboard shortcuts (optional)', minutes: 6, kind: 'sim', keyboardOnly: true, optional: true, views: ['lpos'], keys: M1_KEYS,
+            id: '1.7', title: 'Keyboard shortcuts', minutes: 6, kind: 'sim', keyboardOnly: true, optional: true, views: ['lpos'], keys: M1_KEYS,
             why: 'Many real lanes have a keyboard as well as a touch screen (PG §16.1).',
             setup: () => presetStore({ signedIn: false }),
             steps: [
@@ -6096,7 +6117,15 @@
       renderPosButtons();
       afterStepChange(); saveState();
     }
-    window.restartLessonPhase = () => { if (!L) return; if (isTicket()) beginTicket(); else L.phase === 'solo' ? beginSolo() : beginGuided(); };
+    window.restartLessonPhase = (sure) => {
+      if (!L) return;
+      // Starting again wipes the steps done so far: ask first when there is something to lose.
+      if (!sure && ((L.done && L.done.length) || L.idx > 0)) {
+        openModal('Start this part again?', '<p class="u-mt0">The store goes back to the start and your ticked steps are cleared.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Keep going</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); restartLessonPhase(true)">Start again</button></div>');
+        return;
+      }
+      if (isTicket()) beginTicket(); else L.phase === 'solo' ? beginSolo() : beginGuided();
+    };
 
     function exitLessonMode(silent) {
       clearLessonSpotlight(); clearTimeout(idleTimer);
@@ -6107,7 +6136,7 @@
       if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
       if (!silent) { switchView('learn'); }
     }
-    window.leaveLesson = () => { exitLessonMode(false); saveState(); };
+    window.leaveLesson = () => { const t = L && L.lesson ? L.lesson.id : ''; exitLessonMode(false); saveState(); if (t) showToast(`Saved. Continue ${t} from Home or the Course page.`); };
 
     function currentStep() { return L && L.steps ? L.steps[L.idx] : null; }
 
@@ -6459,7 +6488,7 @@
           </div>`;
         const p = moduleProgress(m);
         return `<div class="module-card">
-          <div class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
+          <div class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} ${p.total === 1 ? 'lesson' : 'lessons'}</span></div>
           <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
           ${typeof warmupButton === 'function' ? warmupButton(m) : ''}
           <ul class="lesson-list">${m.lessons.map(l => {
@@ -7326,7 +7355,7 @@
       let body = '', next = '';
       if (st === 0) {
         body = `<h3>1 · Choose the item file</h3>
-          <p class="wz-lead">This is a supervisor task. Students: ask your supervisor before loading a file.</p>
+          <p class="wz-lead">This is a trainer task. Trainees: ask your trainer before loading a file.</p>
           <button class="wz-drop" onclick="wzPickFile()" ondragover="event.preventDefault()" ondrop="wzDrop(event)">${W.busy ? 'Reading the file…' : '<strong>Drop an .xlsx or .csv file here</strong>, or click to choose a file'}<br><span>Accepted: L-BOSS report export (.xlsx), CSV or text. Not accepted: old .xls.</span></button>
           <input type="file" id="wz-file" accept=".xlsx,.csv,.txt" hidden onchange="wzFileChosen(this)"/>
           ${err}
@@ -7628,7 +7657,7 @@
       }
       const r = buildResults();
       saveTextFile(`results-${safeFilePart(r.learner.name)}-${resultsTodayIso()}.json`, JSON.stringify(r, null, 2));
-      showToast(`Results saved to your Downloads folder: ${r.totals.done} of ${r.totals.lessons} done. Send the file to your instructor.`);
+      showToast(`Results saved to your Downloads folder: ${r.totals.done} of ${r.totals.lessons} done. Send the file to your trainer.`);
     };
 
     // ---------- Trainee: printable certificate / progress report ----------
@@ -7677,8 +7706,8 @@
       <table><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Check: quiz / practical</th><th>Status</th><th>Seen on the job (optional)</th><th>Initials</th></tr></thead><tbody>${rows}</tbody></table>
       ${capstoneLine()}
       <div class="tot"><span>Tickets solved: <strong>${r.totals.ticketsDone} / ${r.totals.tickets}</strong></span><span>Practice challenges: <strong>${r.totals.challengesDone} / ${r.totals.challenges}</strong></span><span>Started: <strong>${escHtml(r.learner.startedAt || '-')}</strong></span></div>
-      <div class="sign"><div>Instructor signature</div><div>Date</div></div>
-      <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the instructor should open the trainee's results file in Instructor: class results.</p>
+      <div class="sign"><div>Trainer signature</div><div>Date</div></div>
+      <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the trainer should open the trainee's results file in Trainer: class results.</p>
     </div></body></html>`;
       // Shown inside the app (no pop-up to block); Print sends only the certificate frame to the printer.
       openModal(complete ? 'Certificate' : 'Progress report', `<iframe id="cert-frame" title="Certificate preview" style="width:100%; height:62vh; border:1px solid var(--border); border-radius:8px; background:#fff;"></iframe>
@@ -8304,12 +8333,15 @@
       if (data) heroData = data;
       const box = document.getElementById('home-continue'); if (!box || !heroData) return;
       const slides = heroSlides(), s = slides[heroIdx] || slides[0];
+      // Daily 5 and the refresher stay one click away on the first card, not only behind the dots.
+      const daily = heroIdx === 0 && typeof dailyAvailable === 'function' && dailyAvailable()
+        ? `<button class="hero-link" onclick="startDaily5()">${dailyDoneToday() ? 'Daily 5 done ✓' : 'Daily 5 (5 min)'}</button>${refresherDue() ? '<button class="hero-link" onclick="openRefresher()">Refresher</button>' : ''}` : '';
       box.innerHTML = `<div class="hero-art" aria-hidden="${heroIdx ? 'true' : 'false'}">${HERO_ART}</div>
         <div class="hero-body">
           <div class="hero-kicker">${s.kicker}</div>
           <h2 class="hero-title">${s.title}</h2>
           <p class="hero-text">${s.text}</p>
-          <div class="hero-actions">${s.actions}</div>
+          <div class="hero-actions">${s.actions}${daily}</div>
           <div class="hero-dots" role="group" aria-label="Cards">${slides.map((x, i) => `<button type="button" class="hero-dot${i === heroIdx ? ' active' : ''}" aria-label="${escHtml(String(x.kicker || 'Next lesson').replace(/<[^>]+>/g, ''))}" aria-pressed="${i === heroIdx}" onclick="setHero(${i})"></button>`).join('')}</div>
         </div>`;
     }
@@ -8335,7 +8367,7 @@
         const p = moduleProgress(m), ic = MODULE_ICONS[i % MODULE_ICONS.length], pct = p.total ? Math.round(p.done / p.total * 100) : 0;
         return `<button class="module-row" onclick="switchView('learn')" aria-label="Module ${m.num}: ${escHtml(m.title)}, ${p.done} of ${p.total} lessons done">
           <span class="module-ico" style="background:${ic[0]}; color:${ic[1]};"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${ic[2]}</svg></span>
-          <span class="module-txt"><span class="module-name">${escHtml(m.title)}</span><span class="module-sub">Module ${m.num} · ${p.done} / ${p.total} lessons</span>
+          <span class="module-txt"><span class="module-name">${escHtml(m.title)}</span><span class="module-sub">Module ${m.num} · ${p.done} / ${p.total} ${p.total === 1 ? 'lesson' : 'lessons'}</span>
             <span class="module-bar"><span style="width:${pct}%"></span></span></span>
           <svg class="module-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>`;
       }).join('');
@@ -8882,9 +8914,21 @@
       const ok = q.options.find(o => o.correct) || {};
       return '✗ Not quite. ' + escHtml(chosen.why || '') + `<div class="u-mt6"><strong>Answer:</strong> ${escHtml(String(ok.text || '').replace(/\s+$/, ''))}${/[.!?]["')]?$/.test(String(ok.text || '').trim()) ? '' : '.'} ${escHtml(qsWhy(ok.why))}</div>`;
     }
+    // The lessons a question comes from: a lesson quiz id ("T3#0"), or lesson ids named in its source ("Lesson 1.7 (PG §16.1)").
+    function qSourceLessons(q) {
+      if (q.id.includes('#')) { const l = lessonById(q.id.split('#')[0]); return l ? [l] : []; }
+      const src = ' ' + String(q.source || '').replace(/[(),]/g, ' ') + ' ';
+      return ALL_LESSONS.filter(l => l.kind !== 'check' && src.includes(' ' + l.id + ' '));
+    }
+    // Module checks and the capstone only ask about required lessons.
+    const requiredOnly = qs => qs.filter(q => { const ls = qSourceLessons(q); return !ls.length || ls.some(l => !l.optional); });
+    // Graded sets (module checks) take two clicks: choose, then Check answer, so a slip of the mouse is not an answer.
+    const qsGraded = () => QS && QS.kind === 'check';
+    // The draft tag is for trainers; trainees see the questions as they are.
+    const qsShowDraft = () => typeof signedRole === 'function' && (signedRole() === 'trainer' || signedRole() === 'admin');
     function runQuestionSet(opts) {
       if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
-      QS = Object.assign({ i: 0, right: 0, answered: null }, opts);
+      QS = Object.assign({ i: 0, right: 0, answered: null, sel: null, missed: [] }, opts);
       QS.questions = QS.questions.map(q => Object.assign({}, q, { options: shuffled(q.options) }));
       renderQuestionSet();
     }
@@ -8893,17 +8937,31 @@
       const n = QS.questions.length;
       if (QS.i >= n) {
         const pass = !QS.passMark || QS.right / n >= QS.passMark;
+        if (QS.passMark && !pass) {
+          // Failed check: say what was missed and where to review it, then offer a new try.
+          const review = [];
+          QS.missed.forEach(q => qSourceLessons(q).forEach(l => { if (!l.optional && !review.includes(l)) review.push(l); }));
+          openModal(QS.title, `<div class="qs">
+            <div class="qs-score bad">${QS.right} of ${n} right</div>
+            <p class="qs-why">You need ${Math.ceil(n * QS.passMark)} of ${n}. The next try asks different questions.</p>
+            <div class="rail-label u-mt8">You missed</div>
+            <ul class="rail-list qs-missed">${QS.missed.map(q => `<li>${escHtml(q.stem)}</li>`).join('')}</ul>
+            ${review.length ? `<div class="rail-label">Review first</div><div class="lv-toolbar">${review.map(l => `<button class="lv-btn lv-btn-sm" onclick="reviewFromCheck('${escHtml(l.id)}')">Review ${escHtml(l.id)} ${escHtml(l.title)}</button>`).join('')}</div>` : ''}
+            <div class="rail-actions u-mt12"><button class="lv-btn lv-btn-primary" id="qs-close" onclick="retryCheckQuiz()">Try again with new questions</button><button class="lv-btn" onclick="finishQuestionSet()">Back to the check</button></div></div>`);
+          return;
+        }
         openModal(QS.title, `<div class="qs">
-          <div class="qs-score ${QS.passMark ? (pass ? 'ok' : 'bad') : ''}">${QS.right} of ${n} right</div>
-          <p class="qs-why">${QS.passMark ? (pass ? 'Passed. On to the practical.' : `You need ${Math.ceil(n * QS.passMark)} of ${n}. Look back at the module's lessons, then try again: you will get different questions.`) : (QS.doneText || 'Done. Questions you missed come back in your Daily 5.')}</p>
-          <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-close" onclick="finishQuestionSet()">${QS.passMark && pass ? 'Start the practical →' : QS.kind === 'daily' && /micro-task/.test(QS.doneText || '') ? 'Start the micro-task →' : 'Close'}</button></div></div>`);
+          <div class="qs-score ${QS.passMark ? 'ok' : ''}">${QS.right} of ${n} right</div>
+          <p class="qs-why">${QS.passMark ? 'Passed. On to the practical.' : (QS.doneText || 'Done. Questions you missed come back in your Daily 5.')}</p>
+          <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-close" onclick="finishQuestionSet()">${QS.passMark ? 'Start the practical →' : QS.kind === 'daily' && /micro-task/.test(QS.doneText || '') ? 'Start the micro-task →' : 'Done'}</button></div></div>`);
         return;
       }
-      const q = QS.questions[QS.i], a = QS.answered, chosen = a !== null ? q.options[a] : null;
+      const q = QS.questions[QS.i], a = QS.answered, chosen = a !== null ? q.options[a] : null, graded = qsGraded();
       openModal(QS.title, `<div class="qs" role="group" aria-label="Question ${QS.i + 1} of ${n}">
-        <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}${q.id.includes('#') ? '' : ' <span class="draft-tag" title="Drafted for the trainer; the supervisor reviews the question bank">draft</span>'}</span></div>
+        <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}${q.id.includes('#') || !qsShowDraft() ? '' : ' <span class="draft-tag" title="Drafted for the trainer; the supervisor reviews the question bank">draft</span>'}</span></div>
         <p class="rail-q">${escHtml(q.stem)}</p>
-        <div class="rail-options">${q.options.map((o, i) => `<button class="quiz-opt ${a === null ? '' : o.correct ? 'right' : a === i ? 'wrong' : ''}" onclick="answerQuestion(${i})" ${a !== null ? 'disabled' : ''}>${escHtml(o.text)}</button>`).join('')}</div>
+        <div class="rail-options"${graded && a === null ? ' role="radiogroup" aria-label="Answers"' : ''}>${q.options.map((o, i) => `<button class="quiz-opt ${a === null ? (QS.sel === i ? 'selected' : '') : o.correct ? 'right' : a === i ? 'wrong' : ''}" ${graded && a === null ? `role="radio" aria-checked="${QS.sel === i}" onclick="selectQuestion(${i})"` : `onclick="answerQuestion(${i})"`} ${a !== null ? 'disabled' : ''}>${escHtml(o.text)}</button>`).join('')}</div>
+        ${graded && a === null ? `<div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-check" onclick="answerQuestion(QS.sel)" ${QS.sel === null ? 'disabled' : ''}>Check answer</button><span class="u-muted">One try for each question.</span></div>` : ''}
         ${chosen ? `<div class="rail-feedback" role="status" aria-live="polite">${qsFeedback(q, chosen)}</div>
           <div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-next" onclick="nextQuestion()">${QS.i === n - 1 ? 'See my score' : 'Next question →'}</button></div>` : ''}
       </div>`);
@@ -8911,12 +8969,16 @@
     window.answerQuestion = i => {
       if (!QS || QS.answered !== null) return;
       const q = QS.questions[QS.i], ok = !!q.options[i].correct;
-      QS.answered = i; if (ok) QS.right++;
+      QS.answered = i; QS.sel = null; if (ok) QS.right++; else QS.missed.push(q);
       recordAnswer(q, ok); emit('question_answered', { id: q.id, ok, set: QS.kind });
       renderQuestionSet();
       const nx = document.getElementById('qs-next'); if (nx) nx.focus();
     };
-    window.nextQuestion = () => { if (!QS) return; QS.i++; QS.answered = null; renderQuestionSet(); };
+    window.selectQuestion = i => { if (!QS || QS.answered !== null) return; QS.sel = i; renderQuestionSet(); const b = document.querySelectorAll('#modal-body .quiz-opt')[i]; if (b) b.focus(); };
+    window.nextQuestion = () => { if (!QS) return; QS.i++; QS.answered = null; QS.sel = null; renderQuestionSet(); };
+    // After a failed check: record the try, then open the lesson to review, or start a new quiz.
+    window.reviewFromCheck = id => { finishQuestionSet(); startLesson(id); };
+    window.retryCheckQuiz = () => { finishQuestionSet(); startCheckQuiz(); };
     window.finishQuestionSet = () => {
       const done = QS; QS = null; closeModal();
       saveState();
@@ -8927,7 +8989,7 @@
     window.startCheckQuiz = function() {
       if (!L || L.lesson.kind !== 'check') return;
       const lesson = L.lesson, mid = lesson.module.id;
-      runQuestionSet({ kind: 'check', title: `${lesson.title}: quiz`, passMark: CHECK_PASS, questions: mid === 'MC' ? COURSE.filter(m => m.lessons && !m.stretch && m.id !== 'MC' && m.id !== 'M0').flatMap(m => pickQuestions(bankQuestions(m.id), 2)) : pickQuestions(bankQuestions(mid), CHECK_QUESTIONS),   // the capstone asks two from every core module
+      runQuestionSet({ kind: 'check', title: `${lesson.title}: quiz`, passMark: CHECK_PASS, questions: mid === 'MC' ? COURSE.filter(m => m.lessons && !m.stretch && m.id !== 'MC' && m.id !== 'M0').flatMap(m => pickQuestions(requiredOnly(bankQuestions(m.id)), 2)) : pickQuestions(requiredOnly(bankQuestions(mid)), CHECK_QUESTIONS),   // the capstone asks two from every core module
         onDone: (right, n) => {
           const r = lessonResult(lesson.id), pass = right / n >= CHECK_PASS;
           setResult(lesson.id, { examScore: right / n, examBest: Math.max(r.examBest || 0, right / n), examTries: (r.examTries || 0) + 1, examPassed: !!r.examPassed || pass });
@@ -9163,24 +9225,27 @@
     function renderProgressPage() {
       const box = document.getElementById('progress-page'); if (!box) return;
       const p = progressSummary(), l = state.learner || {};
+      // Same count as the sidebar, Home and Course: required lessons, tickets and module checks (coreLesson).
+      const req = ALL_LESSONS.filter(coreLesson), reqDone = req.filter(x => lessonDone(x.id)).length;
+      const modProg = id => moduleProgress(COURSE.find(c => c.id === id) || {});
       const tile = (n, label, sub) => `<div class="pg-tile"><div class="pg-num">${n}</div><div class="pg-label">${label}</div>${sub ? `<div class="pg-sub">${sub}</div>` : ''}</div>`;
       const checkCell = m => !m.check ? '<span class="pg-muted">No check</span>'
         : `${m.check.quizBest === null ? '<span class="pg-muted">Quiz not taken</span>' : `Quiz ${m.check.quizBest}%${m.check.quizPassed ? ' ✓' : ''}`} · ${m.check.practical ? 'Practical ✓' : '<span class="pg-muted">Practical to do</span>'}`;
       box.innerHTML = `
         <div class="card pg-head">
           <div><h2 class="card-title u-text-lg">${escHtml(l.name || 'Your progress')}</h2>
-            <p class="card-desc">Started ${escHtml(l.startedAt || '-')} · ${l.track === 'core+support' ? 'Core + support stretch' : 'Core track'}. A module is complete when its module check is passed: the quiz (80 %) and the practical with no hints.</p></div>
-          <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save as file (JSON)</button></div>
+            <p class="card-desc">${l.startedAt ? `Started ${escHtml(l.startedAt)} · ` : ''}${l.track === 'core+support' ? 'Core + support stretch' : 'Core track'}. A module is complete when its module check is passed: the quiz (80 %) and the practical with no hints.</p></div>
+          <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save results file</button></div>
         </div>
         <div class="pg-tiles">
-          ${tile(`${p.totals.done} / ${p.totals.lessons}`, 'Lessons and tickets done')}
-          ${tile(p.totals.stars, '★ Without help', `${p.totals.withHelp} with help`)}
+          ${tile(`${reqDone} / ${req.length}`, 'Required lessons done', 'Lessons, tickets and module checks')}
+          ${tile(p.totals.stars, 'Done without help', `${p.totals.withHelp} with Hint or Show me`)}
           ${tile(`${p.totals.ticketsDone} / ${p.totals.tickets}`, 'Tickets solved')}
           ${tile(`${p.checksPassed} / ${p.checks}`, 'Module checks passed')}
           ${tile(p.daily.count, 'Daily 5 done', p.daily.streak > 1 ? `${p.daily.streak} days in a row` : '')}
         </div>
         <div class="card"><table class="pg-table"><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Module check</th><th>Status</th></tr></thead><tbody>
-          ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${m.lessons ? m.done + " / " + m.lessons : "<span class=\"pg-muted\">-</span>"}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
+          ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${modProg(m.id).total ? modProg(m.id).done + " / " + modProg(m.id).total : "<span class=\"pg-muted\">-</span>"}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
             <td>${m.complete ? '<span class="badge badge-ok">Complete</span>' : m.done || (m.check && (m.check.tries || m.check.quizPassed)) ? '<span class="badge badge-blue">In progress</span>' : '<span class="badge">Not started</span>'}</td></tr>`).join('')}
         </tbody></table></div>
         <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>

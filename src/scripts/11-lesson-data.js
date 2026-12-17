@@ -164,7 +164,7 @@ const COURSE = [
         debrief: { did: ['Followed one sale from the lane to the back office Journal.'], matters: 'If a sale is not in the Journal, it is still on the lane (Outbox). You will use this in troubleshooting.', mistake: 'Assuming a sale is lost when it simply has not been collected yet.' }
       },
       {
-        id: '1.7', title: 'Keyboard shortcuts (optional)', minutes: 6, kind: 'sim', keyboardOnly: true, optional: true, views: ['lpos'], keys: M1_KEYS,
+        id: '1.7', title: 'Keyboard shortcuts', minutes: 6, kind: 'sim', keyboardOnly: true, optional: true, views: ['lpos'], keys: M1_KEYS,
         why: 'Many real lanes have a keyboard as well as a touch screen (PG §16.1).',
         setup: () => presetStore({ signedIn: false }),
         steps: [

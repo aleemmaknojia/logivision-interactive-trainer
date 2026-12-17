@@ -59,7 +59,7 @@ window.saveResultsFile = function() {
   }
   const r = buildResults();
   saveTextFile(`results-${safeFilePart(r.learner.name)}-${resultsTodayIso()}.json`, JSON.stringify(r, null, 2));
-  showToast(`Results saved to your Downloads folder: ${r.totals.done} of ${r.totals.lessons} done. Send the file to your instructor.`);
+  showToast(`Results saved to your Downloads folder: ${r.totals.done} of ${r.totals.lessons} done. Send the file to your trainer.`);
 };
 
 // ---------- Trainee: printable certificate / progress report ----------
@@ -108,8 +108,8 @@ window.printCertificate = function() {
   <table><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Check: quiz / practical</th><th>Status</th><th>Seen on the job (optional)</th><th>Initials</th></tr></thead><tbody>${rows}</tbody></table>
   ${capstoneLine()}
   <div class="tot"><span>Tickets solved: <strong>${r.totals.ticketsDone} / ${r.totals.tickets}</strong></span><span>Practice challenges: <strong>${r.totals.challengesDone} / ${r.totals.challenges}</strong></span><span>Started: <strong>${escHtml(r.learner.startedAt || '-')}</strong></span></div>
-  <div class="sign"><div>Instructor signature</div><div>Date</div></div>
-  <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the instructor should open the trainee's results file in Instructor: class results.</p>
+  <div class="sign"><div>Trainer signature</div><div>Date</div></div>
+  <p class="note">Generated ${escHtml(resultsTodayIso())} from the trainee's own PC. Check ${escHtml(r.check)}. For an official record, the trainer should open the trainee's results file in Trainer: class results.</p>
 </div></body></html>`;
   // Shown inside the app (no pop-up to block); Print sends only the certificate frame to the printer.
   openModal(complete ? 'Certificate' : 'Progress report', `<iframe id="cert-frame" title="Certificate preview" style="width:100%; height:62vh; border:1px solid var(--border); border-radius:8px; background:#fff;"></iframe>

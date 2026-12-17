@@ -12,9 +12,13 @@
   --border-strong: rgba(255, 255, 255, 0.13);
   --text: #f4f4f5;
   --text-2: #d4d4d8;
-  --muted: #8e8e98;
-  --accent: #3d8bfd;
-  --accent-hover: #2f7af0;
+  --muted: #9a9aa3;
+  /* --accent is for blue text, links and thin marks; --accent-fill is for filled controls with white text.
+     Both pass 4.5:1 (P4.4 contrast pass, Dec 2026). */
+  --accent: #6aa8ff;
+  --accent-hover: #8dbcff;
+  --accent-fill: #2563eb;
+  --accent-fill-hover: #1d4ed8;
   --accent-soft: rgba(61, 139, 253, 0.15);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.38);
@@ -32,10 +36,14 @@ body.light-theme {
   --border-strong: #d4d4da;
   --text: #18181b;
   --text-2: #3f3f46;
-  --muted: #71717a;
-  --accent: #2f7af0;
-  --accent-hover: #1f66d8;
-  --accent-soft: rgba(47, 122, 240, 0.1);
+  --muted: #63636b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-fill: #2563eb;
+  --accent-fill-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --warn: #b45309;
+  --ok: #15803d;
 }
 body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -47,11 +55,11 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .brand-dot { color: #fb6340; }
 .brand-sub { margin-top: 3px; }
 .nav-group { gap: 4px; }
-.nav-group-label { font-size: 10px; letter-spacing: 0.1em; padding: 2px 12px; opacity: 0.8; }
+.nav-group-label { font-size: 11.5px; letter-spacing: 0.08em; padding: 2px 12px; }
 .nav-item { padding: 10px 12px; border-radius: 10px; color: var(--muted); border: none; }
 .nav-item:hover { background: var(--surface); color: var(--text); }
-.nav-item.active { background: var(--accent); color: #ffffff; border: none; box-shadow: 0 6px 18px rgba(61, 139, 253, 0.35); }
-.nav-item.active .nav-badge { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.nav-item.active { background: var(--accent-fill); color: #ffffff; border: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); }
+.nav-item.active .nav-badge { background: rgba(0, 0, 0, 0.25); color: #ffffff; }
 .sidebar-footer { border-top: none; gap: 10px; }
 .lab-toggles { background: transparent; border: 1px dashed var(--border-strong); border-radius: 10px; }
 .util-btn { background: transparent; border-color: var(--border); border-radius: 8px; color: var(--muted); }
@@ -92,6 +100,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
   width: 230px; background: transparent; border: none; border-bottom: 1px solid transparent; color: var(--text); padding: 6px 2px; outline: none; font-size: 12.5px;
 }
 .search-box input:focus { border-bottom-color: var(--accent); }
+.search-box input:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; border-radius: 4px; }
 .search-box input::placeholder { color: var(--muted); }
 .search-results {
   position: absolute; top: 38px; right: 0; width: 360px; max-height: 380px; overflow-y: auto; z-index: 60;
@@ -146,14 +155,14 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 
 .hero-blue {
   position: relative; display: grid; grid-template-columns: minmax(160px, 0.9fr) 1.1fr; gap: 18px; align-items: center;
-  background: linear-gradient(135deg, #4a94ff, #2f74e8); color: #ffffff; border-radius: 20px; padding: 22px 26px 18px;
-  min-height: 250px; box-shadow: 0 14px 0 -6px rgba(47, 116, 232, 0.45), 0 18px 34px rgba(37, 99, 235, 0.28);
+  background: linear-gradient(135deg, #2563eb, #1e40af); color: #ffffff; border-radius: 20px; padding: 22px 26px 18px;
+  min-height: 250px; box-shadow: 0 14px 0 -6px rgba(37, 99, 235, 0.4), 0 18px 34px rgba(0, 0, 0, 0.25);
 }
 .hero-art svg { width: 100%; height: auto; max-height: 220px; display: block; }
 .hero-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.hero-kicker { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.8); }
+.hero-kicker { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff; }
 .hero-title { margin: 0; font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
-.hero-text { margin: 0; font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, 0.88); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-text { margin: 0; font-size: 13px; line-height: 1.55; color: #ffffff; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
 .hero-btn {
   background: #1f1f23; color: #ffffff; border: none; border-radius: 12px; padding: 11px 22px; font-weight: 600; font-size: 13px;
@@ -162,7 +171,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .hero-btn:hover { background: #000000; transform: translateY(-1px); }
 .hero-link { background: transparent; border: none; color: #ffffff; font-weight: 600; font-size: 12.5px; padding: 6px 2px; text-decoration: underline; text-underline-offset: 3px; }
 .hero-dots { display: flex; gap: 8px; margin-top: 8px; }
-.hero-dot { width: 7px; height: 7px; padding: 0; border-radius: 999px; border: none; background: rgba(255, 255, 255, 0.45); transition: width 0.2s ease, background 0.2s ease; }
+.hero-dot { width: 10px; height: 10px; padding: 0; border-radius: 999px; border: none; background: rgba(255, 255, 255, 0.55); transition: width 0.2s ease, background 0.2s ease; }
 .hero-dot.active { width: 20px; background: #ffffff; }
 .hero-blue :focus-visible { outline-color: #ffffff; }
 @media (max-width: 640px) { .hero-blue { grid-template-columns: 1fr; } .hero-art { max-width: 240px; } }
@@ -180,7 +189,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .module-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .module-sub { font-size: 11.5px; color: var(--muted); }
 .module-bar { height: 3px; border-radius: 999px; background: var(--surface-3); margin-top: 5px; overflow: hidden; }
-.module-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.module-bar > span { display: block; height: 100%; background: var(--accent-fill); border-radius: 999px; }
 .module-chev { width: 16px; height: 16px; color: var(--text-2); flex-shrink: 0; }
 
 .path-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -198,8 +207,8 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .path-bar { height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 .path-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #22c55e); border-radius: 999px; }
 
-.points-card { background: linear-gradient(140deg, #7563e0, #5b49c4); border-radius: 18px; padding: 14px 16px 10px; color: #ffffff; }
-.points-head { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.9); margin-bottom: 6px; }
+.points-card { background: linear-gradient(140deg, #5b49c4, #4c3bb5); border-radius: 18px; padding: 14px 16px 10px; color: #ffffff; }
+.points-head { font-size: 12px; font-weight: 600; color: #ffffff; margin-bottom: 6px; }
 .points-track { background: rgba(255, 255, 255, 0.2); height: 5px; }
 .points-track .progress-fill { background: #ffffff; }
 .points-chart svg { width: 100%; height: auto; display: block; margin-top: 4px; }
@@ -208,7 +217,7 @@ body { font-family: "Poppins", "Segoe UI Variable Text", "Segoe UI", -apple-syst
 .ch-x { fill: rgba(255, 255, 255, 0.7); font-size: 9px; }
 .ch-drop { stroke: rgba(255, 255, 255, 0.5); stroke-dasharray: 3 3; }
 .ch-tip { fill: #4c3bb5; font-size: 10.5px; font-weight: 700; text-anchor: middle; }
-.points-cap { font-size: 11px; color: rgba(255, 255, 255, 0.75); text-align: right; margin-top: 2px; }
+.points-cap { font-size: 11.5px; color: rgba(255, 255, 255, 0.92); text-align: right; margin-top: 2px; }
 
 /* The trainer cards around the real screens (scanner bar, receipt panel, captions) use the app's own colours.
    The real L-POS and L-BOSS screens set their own colours, so they keep their look. */

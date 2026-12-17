@@ -46,24 +46,27 @@ function progressSummary() {
 function renderProgressPage() {
   const box = document.getElementById('progress-page'); if (!box) return;
   const p = progressSummary(), l = state.learner || {};
+  // Same count as the sidebar, Home and Course: required lessons, tickets and module checks (coreLesson).
+  const req = ALL_LESSONS.filter(coreLesson), reqDone = req.filter(x => lessonDone(x.id)).length;
+  const modProg = id => moduleProgress(COURSE.find(c => c.id === id) || {});
   const tile = (n, label, sub) => `<div class="pg-tile"><div class="pg-num">${n}</div><div class="pg-label">${label}</div>${sub ? `<div class="pg-sub">${sub}</div>` : ''}</div>`;
   const checkCell = m => !m.check ? '<span class="pg-muted">No check</span>'
     : `${m.check.quizBest === null ? '<span class="pg-muted">Quiz not taken</span>' : `Quiz ${m.check.quizBest}%${m.check.quizPassed ? ' ✓' : ''}`} · ${m.check.practical ? 'Practical ✓' : '<span class="pg-muted">Practical to do</span>'}`;
   box.innerHTML = `
     <div class="card pg-head">
       <div><h2 class="card-title u-text-lg">${escHtml(l.name || 'Your progress')}</h2>
-        <p class="card-desc">Started ${escHtml(l.startedAt || '-')} · ${l.track === 'core+support' ? 'Core + support stretch' : 'Core track'}. A module is complete when its module check is passed: the quiz (80 %) and the practical with no hints.</p></div>
-      <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save as file (JSON)</button></div>
+        <p class="card-desc">${l.startedAt ? `Started ${escHtml(l.startedAt)} · ` : ''}${l.track === 'core+support' ? 'Core + support stretch' : 'Core track'}. A module is complete when its module check is passed: the quiz (80 %) and the practical with no hints.</p></div>
+      <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save results file</button></div>
     </div>
     <div class="pg-tiles">
-      ${tile(`${p.totals.done} / ${p.totals.lessons}`, 'Lessons and tickets done')}
-      ${tile(p.totals.stars, '★ Without help', `${p.totals.withHelp} with help`)}
+      ${tile(`${reqDone} / ${req.length}`, 'Required lessons done', 'Lessons, tickets and module checks')}
+      ${tile(p.totals.stars, 'Done without help', `${p.totals.withHelp} with Hint or Show me`)}
       ${tile(`${p.totals.ticketsDone} / ${p.totals.tickets}`, 'Tickets solved')}
       ${tile(`${p.checksPassed} / ${p.checks}`, 'Module checks passed')}
       ${tile(p.daily.count, 'Daily 5 done', p.daily.streak > 1 ? `${p.daily.streak} days in a row` : '')}
     </div>
     <div class="card"><table class="pg-table"><thead><tr><th>Module</th><th>Lessons</th><th>With help</th><th>Module check</th><th>Status</th></tr></thead><tbody>
-      ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${m.lessons ? m.done + " / " + m.lessons : "<span class=\"pg-muted\">-</span>"}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
+      ${p.mods.map(m => `<tr><td>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</td><td>${modProg(m.id).total ? modProg(m.id).done + " / " + modProg(m.id).total : "<span class=\"pg-muted\">-</span>"}</td><td>${m.withHelp}</td><td>${checkCell(m)}</td>
         <td>${m.complete ? '<span class="badge badge-ok">Complete</span>' : m.done || (m.check && (m.check.tries || m.check.quizPassed)) ? '<span class="badge badge-blue">In progress</span>' : '<span class="badge">Not started</span>'}</td></tr>`).join('')}
     </tbody></table></div>
     <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>

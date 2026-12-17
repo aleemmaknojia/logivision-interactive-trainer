@@ -37,5 +37,17 @@
 /* Text size (Settings → Text size). CSS zoom on the app's own panels: sidebar, topbar, lesson rail,
    dialogs and the trainee/trainer views. The L-POS, L-BOSS and PosSetup screens, and dialogs opened
    from them, are left at their real size. */
-body.text-large  :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: 1.1; }
-body.text-larger :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: 1.2; }
+body.text-large  { --tz: 1.1; }
+body.text-larger { --tz: 1.2; }
+:is(body.text-large, body.text-larger) :is(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) { zoom: var(--tz); }
+/* A zoomed box measures vh in zoomed pixels, so panels sized to the screen divide by the zoom to still fit it. */
+:is(body.text-large, body.text-larger) .sidebar { height: calc(100vh / var(--tz)); }
+:is(body.text-large, body.text-larger) .lesson-rail { height: calc(100vh / var(--tz)); }
+:is(body.text-large, body.text-larger) #sim-modal:not(.from-sim) .modal-box { max-height: calc(90vh / var(--tz)); }
+@media (max-width: 1100px) {
+  :is(body.text-large, body.text-larger).lesson-active .lesson-rail { height: calc(42vh / var(--tz)); }
+}
+
+/* Module check: the chosen answer before "Check answer" (shown by border, tint and weight, not colour alone). */
+.quiz-opt.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); font-weight: 600; }
+.qs-missed li { margin-bottom: 4px; }

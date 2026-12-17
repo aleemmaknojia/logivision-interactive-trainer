@@ -111,7 +111,15 @@ function beginSolo() {
   renderPosButtons();
   afterStepChange(); saveState();
 }
-window.restartLessonPhase = () => { if (!L) return; if (isTicket()) beginTicket(); else L.phase === 'solo' ? beginSolo() : beginGuided(); };
+window.restartLessonPhase = (sure) => {
+  if (!L) return;
+  // Starting again wipes the steps done so far: ask first when there is something to lose.
+  if (!sure && ((L.done && L.done.length) || L.idx > 0)) {
+    openModal('Start this part again?', '<p class="u-mt0">The store goes back to the start and your ticked steps are cleared.</p><div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Keep going</button><button class="lv-btn lv-btn-primary" onclick="closeModal(); restartLessonPhase(true)">Start again</button></div>');
+    return;
+  }
+  if (isTicket()) beginTicket(); else L.phase === 'solo' ? beginSolo() : beginGuided();
+};
 
 function exitLessonMode(silent) {
   clearLessonSpotlight(); clearTimeout(idleTimer);
@@ -122,7 +130,7 @@ function exitLessonMode(silent) {
   if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
   if (!silent) { switchView('learn'); }
 }
-window.leaveLesson = () => { exitLessonMode(false); saveState(); };
+window.leaveLesson = () => { const t = L && L.lesson ? L.lesson.id : ''; exitLessonMode(false); saveState(); if (t) showToast(`Saved. Continue ${t} from Home or the Course page.`); };
 
 function currentStep() { return L && L.steps ? L.steps[L.idx] : null; }
 
@@ -474,7 +482,7 @@ function renderCourseMap() {
       </div>`;
     const p = moduleProgress(m);
     return `<div class="module-card">
-      <div class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} lessons</span></div>
+      <div class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} ${p.total === 1 ? 'lesson' : 'lessons'}</span></div>
       <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
       ${typeof warmupButton === 'function' ? warmupButton(m) : ''}
       <ul class="lesson-list">${m.lessons.map(l => {
