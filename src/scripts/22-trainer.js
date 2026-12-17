@@ -207,7 +207,10 @@ function tvAccountsTable(list, admin) {
   const roleTxt = { student: 'Student', trainer: '🎓 Trainer', admin: '🛡 Admin' };
   const rows = list.map(a => {
     const me = a.username === CLS.username, st = a.mustChange ? (a.lastSeen ? 'Must change password' : 'Not signed in yet') : a.lastSeen ? (ago(a.lastSeen, clsLive.now) === 'online' ? 'Online' : 'Seen ' + ago(a.lastSeen, clsLive.now)) : 'Never signed in';
-    const act = me ? '<span class="tv-user">You</span>' : a.role === 'admin' ? '' : `<button class="lv-btn lv-btn-sm" onclick="tvResetAsk('${escHtml(a.username)}')">Reset password</button> <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>`;
+    // Resets: the admin resets trainers; a trainer resets students only (the server enforces the same rule).
+    const canReset = (CLS.role === 'admin' && a.role === 'trainer') || (CLS.role === 'trainer' && a.role === 'student');
+    const resetBtn = canReset ? `<button class="lv-btn lv-btn-sm" onclick="tvResetAsk('${escHtml(a.username)}')">Reset password</button> ` : a.role === 'trainer' ? `<span class="tv-user" title="Only the admin account can reset a trainer\'s password">Admin resets</span> ` : '';
+    const act = me ? '<span class="tv-user">You</span>' : a.role === 'admin' ? '' : `${resetBtn}<button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>`;
     return `<tr><td><div class="tv-name">${escHtml(a.name)}</div><div class="tv-user">${escHtml(a.username)}</div></td><td>${roleTxt[a.role] || escHtml(a.role)}</td><td><span class="tv-st ${st === 'Online' ? 'on' : ''}">${escHtml(st)}</span></td><td class="hide-sm">${escHtml((a.createdAt || '').slice(0, 10))}</td><td style="white-space:nowrap; text-align:right;">${act}</td></tr>`;
   }).join('');
   return `<div class="u-scroll-x"><table class="tv-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="hide-sm">Created</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;

@@ -3371,7 +3371,17 @@
     // Printed shelf: many USB scanners (laser ones) cannot read a screen, but read paper well.
     // Prints from a hidden frame, so no pop-up is needed; bars are 3 px wide per module (about 0.8 mm on paper).
     window.printBarcodeSheet = function() {
-      const cards = state.posDb.plus.map(p => `<div class="c"><div class="n">${escHtml(p.desc)}</div>${renderBarcodeSvg(shelfBarcode(p), 3)}<div class="p">PLU ${escHtml(p.plu)}</div></div>`).join('');
+      const cat = bshelf.tab === 'catalog' && shelfHasCatalog();
+      let list;
+      if (cat) {
+        const idx = shelfCatalogIndex();
+        if (!idx.length) return showToast('No store items match, so there is nothing to print.');
+        if (idx.length > SHELF_PRINT_MAX) return showToast(`${idx.length.toLocaleString()} items match. Search or pick a sub-department to print ${SHELF_PRINT_MAX} or fewer at a time.`);
+        list = idx.map(i => shelfCatalogItem(i)).map(p => ({ desc: p.desc, plu: p.plu, code: shelfCatalogCode(p) }));
+      } else list = shelfDemoItems().map(p => ({ desc: p.desc, plu: p.plu, code: shelfBarcode(p) }));
+      const intro = cat ? `Store items from the catalog "${escHtml(CAT.meta.name)}". Sign on, then scan a bar code to ring the item up. Prices come from L-BOSS, so they are not printed here.`
+        : 'Practice items for the L-POS register (made-up demo items). Sign on, then scan a bar code to ring the item up. Prices come from L-BOSS, so they are not printed here.';
+      const cards = list.map(p => `<div class="c"><div class="n">${escHtml(p.desc)}</div>${renderBarcodeSvg(p.code, 3)}<div class="p">PLU ${escHtml(p.plu)}</div></div>`).join('');
       const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>LogiVision barcode sheet</title><style>
         @page { margin: 12mm; }
         body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; }
@@ -3381,7 +3391,7 @@
         .n { font-weight: bold; font-size: 10pt; margin-bottom: 2mm; } .p { font-size: 9pt; margin-top: 1mm; }
         svg { max-width: 100%; height: auto; }
       </style></head><body><h1>LogiVision Training Studio: barcode sheet</h1>
-      <div class="i">Practice items for the L-POS register (made-up demo items). Sign on, then scan a bar code to ring the item up. Prices come from L-BOSS, so they are not printed here.</div>
+      <div class="i">${intro}</div>
       <div class="g">${cards}</div></body></html>`;
       let f = document.getElementById('barcode-print-frame');
       if (f) f.remove();
@@ -3394,29 +3404,85 @@
       document.body.appendChild(f);
     };
 
-    window.openBarcodeCatalogModal = function() {
-      const cards = state.posDb.plus.map(p => {
-        const bc = shelfBarcode(p);
-        const activePrice = p.salePrice !== null ? p.salePrice : p.price;
-        return `<div class="barcode-card">
+    // Two shelves: the demo items, and (once a catalog is loaded from any dump) every store item, a page at a time.
+    // Catalog items get their real 12-digit UPC-A (with check digit) when the PLU is a 10/11-digit UPC, else the PLU.
+    const bshelf = { tab: 'demo', q: '', sdp: '', page: 0 };
+    const SHELF_PAGE = 60, SHELF_PRINT_MAX = 500;
+    function shelfHasCatalog() { return typeof catalogActive === 'function' && catalogActive(); }
+    function shelfDemoItems() { return state.posDb.plus.filter(p => p.cat !== 1); }   // cat 1 = edited catalog items, shown on the catalog shelf
+    // The UPC-A, unless the dump also has that number as a separate PLU (the same item listed twice): then the plain PLU, so it rings this one.
+    function shelfCatalogCode(p) {
+      const a = Array.isArray(p.aliases) && p.aliases[0];
+      if (a) { const hit = CAT.byPlu.get(a.replace(/^0+/, '')); if (hit === undefined || catalogItemAt(hit).plu === p.plu) return a; return p.plu; }
+      return p.upc || p.plu;
+    }
+    function shelfCatalogIndex() {
+      const q = bshelf.q.trim().toLowerCase(), qd = q.replace(/^0+/, ''), sdp = bshelf.sdp, out = [];
+      for (let i = 0; i < CAT.rows.length; i++) {
+        const r = CAT.rows[i];
+        if (sdp && String(r[3]) !== sdp) continue;
+        if (q) { const plu = String(r[0]).replace(/^0+/, ''); if (!(qd && plu.startsWith(qd)) && !String(r[1]).toLowerCase().includes(q)) continue; }
+        out.push(i);
+      }
+      return out;
+    }
+    function shelfCatalogItem(i) {   // an item edited in L-BOSS shows its edited price and description
+      const it = catalogItemAt(i), own = state.posDb.plus.find(p => p.cat === 1 && p.plu === it.plu);
+      return own ? Object.assign({}, it, { desc: own.desc, price: own.price, salePrice: own.salePrice, stock: own.stock }) : it;
+    }
+    function shelfCard(p, bc) {
+      const price = p.salePrice != null ? p.salePrice : p.price, code = escHtml(String(bc).replace(/'/g, ''));
+      return `<div class="barcode-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:12px;">${p.desc}</strong>
-            <span class="badge badge-blue">${fmtMoney(activePrice)}</span>
+            <strong style="font-size:12px;">${escHtml(p.desc)}</strong>
+            <span class="badge badge-blue">${fmtMoney(price)}</span>
           </div>
           ${renderBarcodeSvg(bc)}
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted);">
-            <span>PLU ${p.plu} • Stock ${p.stock ?? 50}</span>
-            <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="closeModal(); processBarcodeScan('${bc}')">Scan</button>
+            <span>PLU ${escHtml(p.plu)} • Stock ${p.stock ?? 50}</span>
+            <button class="lv-btn lv-btn-sm lv-btn-primary" onclick="closeModal(); processBarcodeScan('${code}')">Scan</button>
           </div>
         </div>`;
-      }).join('');
+    }
+    window.openBarcodeCatalogModal = function(tab) {
+      const hasCat = shelfHasCatalog();
+      if (tab) { bshelf.tab = tab; bshelf.page = 0; }
+      if (!hasCat) bshelf.tab = 'demo';
+      const onCat = bshelf.tab === 'catalog';
+      const tabBtn = (t, label) => `<button type="button" role="tab" aria-selected="${bshelf.tab === t}" class="lv-btn lv-btn-sm${bshelf.tab === t ? ' lv-btn-primary' : ''}" onclick="openBarcodeCatalogModal('${t}')">${label}</button>`;
+      const tabs = hasCat ? `<div role="tablist" aria-label="Which items" style="display:flex; gap:6px; margin-bottom:10px;">${tabBtn('demo', `Practice items (${shelfDemoItems().length})`)}${tabBtn('catalog', `Store catalog (${CAT.rows.length.toLocaleString()})`)}</div>` : '';
+      let tools = '';
+      if (onCat) {
+        const sdps = [...CAT.subDepts.values()].sort((a, b) => (+a.no) - (+b.no));
+        const trainer = typeof signedRole === 'function' && signedRole() !== 'student';
+        const lane = typeof laneCatalogActive === 'function' && laneCatalogActive() ? ''
+          : `<p class="trainer-note" style="margin:0 0 8px;">${trainer ? '⚠ This catalog is not on this lane yet. Choose <strong>Deploy all changes</strong> in L-BOSS before these items ring up.' : 'These items ring up once your trainer sends the catalog to this register.'}</p>`;
+        tools = `${lane}<div class="lv-toolbar" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+          <input id="bs-q" class="lv-input" type="search" style="flex:1; min-width:180px;" placeholder="Search: PLU, UPC or description" aria-label="Search store items" value="${escHtml(bshelf.q)}" oninput="bshelf.q = this.value; bshelf.page = 0; renderBarcodeShelfGrid()"/>
+          <select id="bs-sdp" class="lv-select" style="width:auto;" aria-label="Sub-department" onchange="bshelf.sdp = this.value; bshelf.page = 0; renderBarcodeShelfGrid()"><option value="">All sub-departments</option>${sdps.map(s => `<option value="${escHtml(String(s.no))}" ${String(s.no) === bshelf.sdp ? 'selected' : ''}>${escHtml(String(s.no))} — ${escHtml(s.name || s.dept || '')}</option>`).join('')}</select>
+        </div>`;
+      }
       openModal('Visual Product Barcode Shelf (Synced from L-BOSS)', `
         <div id="barcode-shelf" class="lv-spread" style="font-size:12.5px; color:var(--muted); margin-bottom:12px; gap:12px; align-items:flex-start;">
-          <div>Every item synced from <strong>L-BOSS</strong> appears here with its live barcode and price. Click <strong>Scan</strong>, or point a USB scanner at a bar code to ring it up on L-POS. If your scanner can't read the screen, print the bar codes and scan the paper.</div>
-          <button class="lv-btn lv-btn-sm" style="flex-shrink:0;" onclick="printBarcodeSheet()">Print barcodes</button>
+          <div>${onCat ? 'Every item in the store catalog has a bar code here, whatever dump it came from. Search, or pick a sub-department.' : 'Every item synced from <strong>L-BOSS</strong> appears here with its live barcode and price.'} Click <strong>Scan</strong>, or point a USB scanner at a bar code to ring it up on L-POS. If your scanner can't read the screen, print the bar codes and scan the paper.</div>
+          <button class="lv-btn lv-btn-sm" style="flex-shrink:0;" onclick="printBarcodeSheet()">${onCat ? 'Print these' : 'Print barcodes'}</button>
         </div>
-        <div class="barcode-grid">${cards}</div>
+        ${tabs}${tools}
+        <div id="bs-grid" class="barcode-grid"></div>
+        <div id="bs-pager" class="lv-spread" style="margin-top:10px; font-size:12px; color:var(--muted);"></div>
       `);
+      renderBarcodeShelfGrid();
+    };
+    window.renderBarcodeShelfGrid = function() {
+      const grid = document.getElementById('bs-grid'), pager = document.getElementById('bs-pager'); if (!grid) return;
+      if (bshelf.tab !== 'catalog' || !shelfHasCatalog()) { grid.innerHTML = shelfDemoItems().map(p => shelfCard(p, shelfBarcode(p))).join(''); pager.innerHTML = ''; return; }
+      const idx = shelfCatalogIndex(), pages = Math.max(1, Math.ceil(idx.length / SHELF_PAGE));
+      bshelf.page = Math.min(Math.max(bshelf.page, 0), pages - 1);
+      const slice = idx.slice(bshelf.page * SHELF_PAGE, (bshelf.page + 1) * SHELF_PAGE);
+      grid.innerHTML = slice.length ? slice.map(i => { const p = shelfCatalogItem(i); return shelfCard(p, shelfCatalogCode(p)); }).join('')
+        : '<p class="u-muted">No store items match. Try fewer letters, or another sub-department.</p>';
+      pager.innerHTML = idx.length ? `<span>Items ${(bshelf.page * SHELF_PAGE + 1).toLocaleString()}–${(bshelf.page * SHELF_PAGE + slice.length).toLocaleString()} of ${idx.length.toLocaleString()}</span>
+        <span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" ${bshelf.page === 0 ? 'disabled' : ''} onclick="bshelf.page--; renderBarcodeShelfGrid(); document.getElementById('bs-grid').scrollIntoView({block:'nearest'})">‹ Previous</button><span style="align-self:center;">Page ${bshelf.page + 1} of ${pages}</span><button class="lv-btn lv-btn-sm" ${bshelf.page >= pages - 1 ? 'disabled' : ''} onclick="bshelf.page++; renderBarcodeShelfGrid(); document.getElementById('bs-grid').scrollIntoView({block:'nearest'})">Next ›</button></span>` : '';
     };
 
     window.openCreatePluFromScan = function(barcode) {
@@ -9518,7 +9584,10 @@
       const roleTxt = { student: 'Student', trainer: '🎓 Trainer', admin: '🛡 Admin' };
       const rows = list.map(a => {
         const me = a.username === CLS.username, st = a.mustChange ? (a.lastSeen ? 'Must change password' : 'Not signed in yet') : a.lastSeen ? (ago(a.lastSeen, clsLive.now) === 'online' ? 'Online' : 'Seen ' + ago(a.lastSeen, clsLive.now)) : 'Never signed in';
-        const act = me ? '<span class="tv-user">You</span>' : a.role === 'admin' ? '' : `<button class="lv-btn lv-btn-sm" onclick="tvResetAsk('${escHtml(a.username)}')">Reset password</button> <button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>`;
+        // Resets: the admin resets trainers; a trainer resets students only (the server enforces the same rule).
+        const canReset = (CLS.role === 'admin' && a.role === 'trainer') || (CLS.role === 'trainer' && a.role === 'student');
+        const resetBtn = canReset ? `<button class="lv-btn lv-btn-sm" onclick="tvResetAsk('${escHtml(a.username)}')">Reset password</button> ` : a.role === 'trainer' ? `<span class="tv-user" title="Only the admin account can reset a trainer\'s password">Admin resets</span> ` : '';
+        const act = me ? '<span class="tv-user">You</span>' : a.role === 'admin' ? '' : `${resetBtn}<button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>`;
         return `<tr><td><div class="tv-name">${escHtml(a.name)}</div><div class="tv-user">${escHtml(a.username)}</div></td><td>${roleTxt[a.role] || escHtml(a.role)}</td><td><span class="tv-st ${st === 'Online' ? 'on' : ''}">${escHtml(st)}</span></td><td class="hide-sm">${escHtml((a.createdAt || '').slice(0, 10))}</td><td style="white-space:nowrap; text-align:right;">${act}</td></tr>`;
       }).join('');
       return `<div class="u-scroll-x"><table class="tv-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="hide-sm">Created</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;

@@ -500,6 +500,14 @@ DELETE dbo.LvLessonResults WHERE Username = @u;", "@u", username, "@d", dataJson
             return false;
         }
 
+        // Password resets are narrower: only the admin resets trainers; a trainer resets students only, never another trainer.
+        private static bool CanReset(ClassAccount me, string targetRole)
+        {
+            if (me.role == "admin") return targetRole == "trainer";
+            if (me.role == "trainer") return targetRole == "student";
+            return false;
+        }
+
         private static List<ClassStore.LessonRow> LessonRows(object summary)
         {
             List<ClassStore.LessonRow> rows = new List<ClassStore.LessonRow>();
@@ -662,7 +670,7 @@ DELETE dbo.LvLessonResults WHERE Username = @u;", "@u", username, "@d", dataJson
                 ClassAccount a = _store.Find(NormUser(Get(req, "username")));
                 if (a == null) { status = 404; json = Err("No such account."); return; }
                 if (a.username == me.username) { status = 400; json = Err("Use Change password for your own account."); return; }
-                if (!CanManage(me, a.role)) { status = 403; json = Err("You cannot reset that account."); return; }
+                if (!CanReset(me, a.role)) { status = 403; json = Err(a.role == "trainer" ? "Only the admin account can reset a trainer's password." : "You cannot reset that account."); return; }
                 string temp = TempPassword();
                 ClassAccount n = NewAccount(a.username, a.name, a.role, temp, true);
                 _store.SetPassword(a.username, n.salt, n.hash, n.iter, true);

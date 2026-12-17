@@ -168,8 +168,12 @@ namespace LogiVisionTrainer
                 Call(b + "password", "POST", "{\"old\":\"" + tempT + "\",\"new\":\"teach-pass-1\"}", tt, out st); if (st != 200) return "trainer password change " + st;
                 r = Call(b + "accounts", "GET", null, tt, out st); if (st != 200 || r.IndexOf("\"admin\"", StringComparison.Ordinal) >= 0) return "trainer sees admin " + r;
                 Call(b + "accounts/reset", "POST", "{\"username\":\"admin\"}", tt, out st); if (st != 404 && st != 403) return "trainer reset the admin " + st;
+                r = Call(b + "accounts", "POST", "{\"username\":\"teacher2\",\"name\":\"Teacher Two\"}", ta, out st); if (st != 200) return "admin add second trainer " + r;
+                Call(b + "accounts/reset", "POST", "{\"username\":\"teacher2\"}", tt, out st); if (st != 403) return "trainer reset another trainer " + st;
+                Call(b + "accounts/reset", "POST", "{\"username\":\"teacher2\"}", ta, out st); if (st != 200) return "admin reset a trainer " + st;
                 r = Call(b + "accounts", "POST", "{\"username\":\"sam\",\"name\":\"Sam Student\"}", tt, out st);
                 string temp = Pick(r, "tempPassword"); if (st != 200 || temp == null) return "add student " + r;
+                r = Call(b + "accounts/reset", "POST", "{\"username\":\"sam\"}", tt, out st); temp = Pick(r, "tempPassword"); if (st != 200 || temp == null) return "trainer reset a student " + r;
                 Call(b + "login", "POST", "{\"username\":\"sam\",\"password\":\"wrong-pass\"}", null, out st); if (st != 401) return "wrong password accepted";
                 r = Call(b + "login", "POST", "{\"username\":\"sam\",\"password\":\"" + temp + "\"}", null, out st);
                 string ts = Pick(r, "token"); if (st != 200 || r.IndexOf("\"mustChange\":true", StringComparison.Ordinal) < 0) return "student login " + r;
