@@ -15,7 +15,7 @@ const TOUR_STEPS = [
   {
     title: '2. Trainer Tools (Network, Licence, Faults)',
     view: 'lpos', target: '.sb-chip.sb-keep',
-    body: 'The <strong>⚙ Trainer</strong> button in the store bar opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
+    body: 'The <strong>⚙ Trainer</strong> button at the top of the page opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
   },
   {
     title: '3. Barcode Reader & Visual Barcode Shelf',

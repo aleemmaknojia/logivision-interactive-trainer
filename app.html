@@ -1309,10 +1309,25 @@
     .quiz-opt:disabled { cursor: default; }
     .warmup-btn { margin: 6px 0 2px; }
 
+    /* Reading lessons (0.1, 0.3): the page in the main area, at a comfortable reading size (design fix, 17 Dec) */
+    .read-stage { display: none; }
+    body.read-stage-on .read-stage { display: block; max-width: 720px; margin: 8px auto 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 32px; }
+    body.read-stage-on .view-section { display: none !important; }
+    .rs-kicker { font-size: var(--fs-label); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .rs-title { font-size: 21px; margin: 4px 0 14px; color: var(--text); }
+    .rs-note { font-size: var(--fs-small); color: var(--text-2); margin: 0 0 12px; }
+    .rs-body { font-size: 15px; line-height: 1.6; color: var(--text); max-width: 70ch; }
+    .rs-body p { margin: 0 0 10px; }
+    .rs-body ul { padding-left: 20px; margin: 6px 0 12px; }
+    .rs-body li { margin-bottom: 4px; }
+    .rs-sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+    .rs-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+    :is(body.text-large, body.text-larger) .read-stage { zoom: var(--tz); }
+
     /* ================== PHASE 2: STORE BAR, TIMELINE, L-POS NOT RUNNING ================== */
     /* Store bar: one compact line so the register still fits at 1280×720 (plan §5.3). Dashed = trainer aid. */
     .store-bar {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
       border: 1.5px dashed var(--border-strong); border-radius: 8px; padding: 4px 8px; margin-bottom: 8px;
       font-size: 12px; color: var(--text-2); background: var(--surface-2);
     }
@@ -1377,6 +1392,14 @@
     .sb-packet-in { background: var(--ok); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--ok); }
     .sb-packet-wait { background: var(--warn); box-shadow: 0 0 0 2px var(--surface), 0 0 8px var(--warn); }
     @media (prefers-reduced-motion: reduce) { .sb-packet { display: none; } }
+
+    /* The store bar's mode, Timeline and ⚙ buttons in the page header (outside lessons), so the bar stays one row.
+       Dashed like the store bar: training aids, not part of LogiVision. */
+    .store-bar-tools { display: flex; align-items: center; gap: 4px; border: 1.5px dashed var(--border-strong); border-radius: 8px; padding: 3px 6px; background: var(--surface-2); font-size: 12px; }
+    .store-bar-tools.hidden { display: none; }
+
+    /* L-BOSS read-only note: one compact row above the window (design fix, 17 Dec) */
+    #lboss-readonly-banner { padding: 4px 10px; margin-bottom: 6px; }
 
     /* ================== STORE CATALOG WIZARD (TRAINER AID) ================== */
     .wz-card-frame { border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; max-width: 1040px; max-height: calc(100vh - 130px); }
@@ -1445,18 +1468,18 @@
 
     /* ---------- Start-up sign-in screen (follows the theme last used on this PC) ---------- */
     .gate { /* dark (default) */
-      --g-ink: #f4f4f5; --g-muted: #a1a1aa; --g-line: #3f3f50; --g-acc: #6470ff; --g-acc-2: #4f5bf0; --g-label: #a5acff;
+      --g-ink: #f4f4f5; --g-muted: #a1a1aa; --g-line: #3f3f50; --g-acc: #2563eb; --g-acc-2: #1d4ed8; --g-label: #93c5fd;
       --g-page: #131316; --g-stage-a: #1e1e22; --g-stage-b: #18181b; --g-card: #26262b; --g-field: #1c1c20; --g-field-off: #2a2a30;
       --g-pill: #1c1c20; --g-pill-txt: #d4d4d8; --g-shadow: rgba(0, 0, 0, 0.45);
-      --g-err-bg: rgba(239, 68, 68, 0.12); --g-err: #fca5a5; --g-err-line: rgba(239, 68, 68, 0.35); --g-info-bg: rgba(100, 112, 255, 0.14); --g-info: #c7cbff;
+      --g-err-bg: rgba(239, 68, 68, 0.12); --g-err: #fca5a5; --g-err-line: rgba(239, 68, 68, 0.35); --g-info-bg: rgba(59, 130, 246, 0.14); --g-info: #bfdbfe;
       --g-scene-dim: 0.88;
       position: fixed; inset: 0; z-index: 9000; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px 16px;
       background: var(--g-page); color: var(--g-ink); font-family: Poppins, "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
     body.light-theme .gate {
-      --g-ink: #1f2937; --g-muted: #6b7280; --g-line: #c7cbf5; --g-acc: #4f5bf0; --g-acc-2: #3b46d6; --g-label: #4f5bf0;
+      --g-ink: #1f2937; --g-muted: #6b7280; --g-line: #cbd5e1; --g-acc: #2563eb; --g-acc-2: #1d4ed8; --g-label: #1d4ed8;
       --g-page: #e4e4e7; --g-stage-a: #f4f4f5; --g-stage-b: #ececee; --g-card: #ffffff; --g-field: #ffffff; --g-field-off: #f3f4f6;
       --g-pill: #ffffff; --g-pill-txt: #4b5563; --g-shadow: rgba(15, 23, 42, 0.14);
-      --g-err-bg: #fef2f2; --g-err: #b91c1c; --g-err-line: #fecaca; --g-info-bg: #eef0fe; --g-info: #3b46d6;
+      --g-err-bg: #fef2f2; --g-err: #b91c1c; --g-err-line: #fecaca; --g-info-bg: #eff6ff; --g-info: #1d4ed8;
       --g-scene-dim: 1; color-scheme: light; }
     body.gate-open { overflow: hidden; }
     .gate-stage { position: relative; width: 100%; max-width: 980px; min-height: 520px; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center;
@@ -1472,7 +1495,7 @@
     .gate-panel { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 36px 40px 30px 18px; }
     .gate-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--g-pill); border: 1.5px solid var(--g-line); }
     .gate-switch button { border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--g-pill-txt); padding: 6px 18px; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
-    .gate-switch button.on { background: var(--g-acc); color: #fff; box-shadow: 0 2px 8px rgba(79, 91, 240, 0.35); }
+    .gate-switch button.on { background: var(--g-acc); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35); }
     .gate-switch button:focus-visible { outline: 2px solid var(--g-acc); outline-offset: 2px; }
     .gate-card { width: 100%; max-width: 380px; background: var(--g-card); border-radius: 16px; overflow: hidden; box-shadow: 0 14px 40px var(--g-shadow); border: 1px solid var(--g-line); margin: 0; }
     body.light-theme .gate-card { border-color: transparent; }
@@ -1484,7 +1507,7 @@
     .gate-label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 500; color: var(--g-label); }
     .gate-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--g-ink); background: var(--g-field); border: 1.5px solid var(--g-line); border-radius: 7px; padding: 8px 11px; }
     .gate-input::placeholder { color: var(--g-muted); opacity: .8; }
-    .gate-input:focus { outline: none; border-color: var(--g-acc); box-shadow: 0 0 0 3px rgba(79, 91, 240, 0.18); }
+    .gate-input:focus { outline: none; border-color: var(--g-acc); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
     .gate-input:disabled { background: var(--g-field-off); cursor: not-allowed; }
     .gate-input[readonly] { background: var(--g-field-off); }
     .gate-pass { position: relative; display: block; }
@@ -1496,7 +1519,7 @@
     .gate-forgot, .gate-text-btn { align-self: flex-start; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--g-label); cursor: pointer; padding: 2px 0; }
     .gate-forgot:hover, .gate-text-btn:hover { text-decoration: underline; }
     .gate-text-btn { align-self: center; color: var(--g-muted); }
-    .gate-go { margin-top: 6px; width: 100%; border: 0; border-radius: 7px; padding: 11px 14px; font: inherit; font-size: 14.5px; font-weight: 500; color: #fff; background: var(--g-acc); cursor: pointer; box-shadow: 0 4px 12px rgba(79, 91, 240, 0.3); transition: background .15s; }
+    .gate-go { margin-top: 6px; width: 100%; border: 0; border-radius: 7px; padding: 11px 14px; font: inherit; font-size: 14.5px; font-weight: 500; color: #fff; background: var(--g-acc); cursor: pointer; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); transition: background .15s; }
     .gate-go:hover:not(:disabled) { background: var(--g-acc-2); }
     .gate-go:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
     .gate .gate-msg { font-size: 12.5px; margin: 0; padding: 8px 10px; border-radius: 7px; background: var(--g-err-bg); color: var(--g-err); border: 1px solid var(--g-err-line); }
@@ -2004,6 +2027,12 @@
     :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(.badge, table.lv-table th, .u-muted-sm) { font-size: var(--fs-label); }
     #sim-modal:not(.from-sim) #modal-title { font-size: var(--fs-dialog); }
     .nav-item { font-size: var(--fs-body); }
+
+    /* Design fixes, 17 Dec: disabled buttons in the app's own panels stay readable (the simulators keep their own look),
+       and Trainer tools buttons stay on one line. */
+    :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .lv-btn:disabled { opacity: 0.7; }
+    .trainer-row .lv-btn { white-space: nowrap; }
+    .trainer-row > :last-child { flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -2157,6 +2186,7 @@
           </div>
         </div>
         <div class="topbar-right">
+          <div id="store-bar-tools" class="store-bar-tools hidden" role="group" aria-label="Training aids: register mode, timeline and store switches"></div>
           <div class="search-box" role="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input id="global-search" type="search" placeholder="Search lessons and pages" autocomplete="off" aria-label="Search lessons, challenges and pages" aria-controls="search-results" aria-expanded="false"/>
@@ -2237,14 +2267,13 @@
               </div>
             </div>
 
-            <div class="device-caption">Simulated L-POS register, based on the L-POS 2.x manuals (2007). Current screens may look different.</div>
             <div class="pos-bezel">
               <div class="lpos-notrunning hidden" id="lpos-notrunning" role="alert">
                 <div class="lpos-notrunning-box">
                   <div style="font-size:18px; font-weight:800;">L-POS is not running on this PC</div>
                   <div style="margin:6px 0 12px;">The register PC is on, but the L-POS program was closed. Files sent from L-BOSS wait in its Inbox until it starts.</div>
                   <button class="lv-btn lv-btn-primary" onclick="setPosRunning(true)">Start L-POS</button>
-                  <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Trainer</span><span>On a real lane you start L-POS from its desktop icon (or restart the PC if it starts automatically).</span></div>
+                  <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Training aid</span><span>On a real lane you start L-POS from its desktop icon (or restart the PC if it starts automatically).</span></div>
                 </div>
               </div>
               <div class="lpos-screen">
@@ -2324,7 +2353,6 @@
 
           <!-- VIEW 2: AUTHENTIC LOGIVISION L-BOSS BACK OFFICE -->
           <section id="view-lboss" class="view-section hidden">
-            <div class="device-caption">Simulated L-BOSS, based on the L-BOSS 1.6 / L-POS 2.x manuals (2007). Current screens may look different.</div>
             <div class="win-frame" style="overflow:hidden;">
               <div class="win-title">
                 <span>L-BOSS (001-901) — [<span id="lboss-user-badge">7 - Programmer</span>]</span>
@@ -2393,7 +2421,7 @@
                 <div class="stg-step" data-step="1">
                   <div class="stg-step-title">1. The BackOffice PC (BOH)</div>
                   <p class="stg-why">L-BOSS and the store data live on this PC. The lanes find it by name, so the name and the offline user must be exactly the standard ones.</p>
-                  <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label><label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label><label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="training value: Training123"/><span style="font-size:11px; color:var(--muted); font-weight:400;">Training value only. The real staging password comes from your supervisor.</span></label><label class="lv-check"><input type="checkbox" id="stg-fw"/> Firewall Off, Guest Off, UAC Never, Sleep Never</label>
+                  <label class="field-label">Computer Name<input id="stg-boh-name" class="lv-input" placeholder="e.g. BackOffice"/></label><label class="field-label">Offline Windows Username<input id="stg-boh-user" class="lv-input" placeholder="e.g. POS"/></label><label class="field-label">Password &amp; 3 Security Questions<input id="stg-boh-pass" class="lv-input" placeholder="training value: Training123"/><span style="font-size:11px; color:var(--muted); font-weight:400;">Training value only. The real staging password comes from your trainer.</span></label><label class="lv-check"><input type="checkbox" id="stg-fw"/> Firewall Off, Guest Off, UAC Never, Sleep Never</label>
                   <div class="stg-step-msg" id="stg-msg-1" role="status" aria-live="polite"></div>
                 </div>
                 <div class="stg-step hidden" data-step="2">
@@ -2454,7 +2482,7 @@
                   <p class="card-desc u-mt0">Glossary, how-to cards and the manual notes. Search with the words you would use: "void" finds the <strong>[Error Correc]</strong> key.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
-                  <input id="guide-search" class="lv-input" placeholder="Search (e.g. void, Deploy all changes, View Log)" style="width:100%;" oninput="filterGuide()"/>
+                  <input id="guide-search" class="lv-input" placeholder="Search, e.g. void" style="width:100%;" oninput="filterGuide()"/>
                   <button class="lv-btn lv-btn-sm" onclick="document.getElementById('guide-search').value=''; filterGuide();">Clear</button>
                 </div>
               </div>
@@ -2806,8 +2834,8 @@
       catalog: ['Load a store catalog', 'Trainer aid: the file stays on this PC'],
       results: ['Class results', 'Trainer: open the trainees\' results files'],
       home: ['What will you learn today?', ''],
-      lpos: ['L-POS Front-End Register', 'Touchscreen cashier lane 001-001 (Enter 6 -> Cshr ID # to sign in)'],
-      lboss: ['L-BOSS Back Office', 'Store server 001-901: PLU prices, batches, reports, inventory & logs'],
+      lpos: ['L-POS Front-End Register', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
+      lboss: ['L-BOSS Back Office', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
       tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
       staging: ['Staging Lab', 'Set up a back-office PC and a lane, and check them'],
       guide: ['Guide & Reference', 'Glossary, how-to cards, every key and the manual notes'],
@@ -2903,12 +2931,12 @@
     function trainerOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Trainer tools'; }
     window.openTrainerTools = function() {
       const row = (label, real, status, btn) => `<div class="trainer-row"><div><div style="font-weight:700;">${label}: <span>${status}</span></div><div class="u-muted-sm">Real cause: ${real}</div></div>${btn}</div>`;
-      openModal('Trainer tools', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.${typeof signedRole === 'function' && signedRole() === 'trainer' ? ' <strong>They change only your own preview store, never the students\'.</strong> Open L-POS or L-BOSS from Preview course to see the effect.' : ''}</span></div>
+      openModal('Trainer tools', `<div class="trainer-note u-mb10"><span class="trainer-tag">Training aid</span> <span>These switches do not exist in LogiVision. They create the problems you will meet at real stores, so you can practise fixing them.${typeof signedRole === 'function' && signedRole() === 'trainer' ? ' <strong>They change only your own preview store, never the students\'.</strong> Open L-POS or L-BOSS from Preview course to see the effect.' : ''}</span></div>
         ${LANE_IDS.map(id => { const d = laneData(id); return row(`Network: ${laneName(id)} to back office`, 'cable or switch unplugged, back-office PC off', d.networkDown ? '⛔ DOWN' : '✓ Up', `<button class="lv-btn lv-btn-sm" onclick="toggleNetwork('${id}')">${d.networkDown ? 'Restore network' : 'Take network down'}</button>`); }).join('')}
         ${row(`L-POS program on ${laneName()} (the register you are at)`, 'program closed or crashed, PC restarted without starting L-POS', state.lane.posRunning ? '✓ Running' : '⛔ Not running', `<button class="lv-btn lv-btn-sm" onclick="setPosRunning(${!state.lane.posRunning})">${state.lane.posRunning ? 'Close L-POS' : 'Start L-POS'}</button>`)}
         ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Normal (hardware key)', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
         ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
-        ${row('Store catalog', 'not a fault: the trainer loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span class="u-muted-sm">Finish or leave the lesson first</span>' : '<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
+        ${row('Store catalog', 'not a fault: the trainer loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(`${CAT.rows.length.toLocaleString()} items, loaded ${CAT.meta.loadedAt || ''}`) + (catalogWarnShown() ? ' <span class="sb-warn">⚠ not on this lane yet</span>' : '') : 'Demo store only', L ? '<span class="u-muted-sm">Finish or leave the lesson first</span>' : '<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
         ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ Normal (none)', `<span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>${state.unprocessed.length ? '<button class="lv-btn lv-btn-sm" onclick="state.unprocessed = []; saveState(); renderLbossSub(); openTrainerTools()">Clear</button>' : ''}</span>`)}
         ${row('Polling', 'someone used Quit polling in the Polling viewer', state.pollingStopped ? '⛔ Stopped' : '✓ Running', `<button class="lv-btn lv-btn-sm" onclick="togglePolling(); openTrainerTools()">${state.pollingStopped ? 'Start polling' : 'Quit polling'}</button>`)}`);
     };
@@ -3442,7 +3470,7 @@
             <button class="lv-btn" onclick="closeModal()">0 - Abort</button>
             <button class="lv-btn lv-btn-primary" onclick="sellOpenFromNotFound('${escHtml(code.replace(/'/g, ''))}')">1 - Sell Open Sub-Dept</button>
           </div>
-          <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Trainer</span> <span>Shortcut, not on a real lane: on a real system you add the item in L-BOSS Maintenance, then send it to the lanes.</span> <button class="lv-btn lv-btn-sm" onclick="openCreatePluFromScan('${escHtml(code.replace(/'/g, ''))}')">Create item in L-BOSS →</button></div>`);
+          <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Training aid</span> <span>Shortcut, not on a real lane: on a real system you add the item in L-BOSS Maintenance, then send it to the lanes.</span> <button class="lv-btn lv-btn-sm" onclick="openCreatePluFromScan('${escHtml(code.replace(/'/g, ''))}')">Create item in L-BOSS →</button></div>`);
         return;
       }
       if (item.notForSale) { playScanBeep(false); posAlert('Not For Sale', `PLU ${item.plu} (${item.desc}) is flagged <strong>Not For Sale</strong>.`); return; }
@@ -3624,7 +3652,7 @@
       if (!isNaN(want)) { const at = j.findIndex(r => r.inv === want); if (at === -1) { posAlert('Prev Trans', `Transaction #${want} is not in this lane's journal.`); renderLposAll(); return; } pos.ejCursor = at; }
       else pos.ejCursor = Math.max(0, Math.min(j.length - 1, pos.ejCursor + step));
       emit('journal_browse', { inv: j[pos.ejCursor].inv });
-      posAlert(`Lane journal (${pos.ejCursor + 1}/${j.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${j[pos.ejCursor].receiptText}</pre>${state.networkDown ? '<div class="trainer-note" style="margin-top:8px;"><span class="trainer-tag">Trainer</span><span>Assumed behaviour: browsing the lane journal while the network is down is not confirmed in the manuals.</span></div>' : ''}`);
+      posAlert(`Lane journal (${pos.ejCursor + 1}/${j.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${j[pos.ejCursor].receiptText}</pre>${state.networkDown ? '<div class="trainer-note" style="margin-top:8px;"><span class="trainer-tag">Training aid</span><span>Assumed behaviour: browsing the lane journal while the network is down is not confirmed in the manuals.</span></div>' : ''}`);
     }
 
     function pressAccountNum() {
@@ -3885,7 +3913,7 @@
         ${row('Subtotal', fmtMoney(s.sub))}${s.tax1 ? row(escHtml(tp.t1.name), fmtMoney(s.tax1)) : ''}${s.tax2 ? row(escHtml(tp.t2.name), fmtMoney(s.tax2)) : ''}${row('Total', fmtMoney(s.total), true)}
         ${paid.map(r => row(escHtml(r.desc.replace('TENDER: ', 'Paid: ')), fmtMoney(r.total))).join('')}${s.change > 0 ? row('Change', fmtMoney(s.change)) : ''}
         </tbody></table></div>
-        <div class="trainer-note" style="margin-top:10px;"><span class="trainer-tag">Trainer</span><span>On a lane this prints on the Windows default printer set in the printer set-up (DG §3.9). The layout here is an example; stores can customise it.</span></div>
+        <div class="trainer-note" style="margin-top:10px;"><span class="trainer-tag">Training aid</span><span>On a lane this prints on the Windows default printer set in the printer set-up (DG §3.9). The layout here is an example; stores can customise it.</span></div>
         <div style="text-align:right; margin-top:8px;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">Close</button></div>`);
     }
     // PG §16.1 F9 "Function Menu list" / DG §1 [FUNCTION MENUS]: the functions used rarely or only by management.
@@ -4263,7 +4291,7 @@
     window.addClientRecord = function() { const id = document.getElementById('new-clt-id').value.trim(), name = document.getElementById('new-clt-name').value.trim(), lim = parseFloat(document.getElementById('new-clt-lim').value) || 300; if (!id || !name) return; state.lbossDb.clients.push({ id, name, address: 'Store Customer', balance: 0, limit: lim, points: 0, risk: 1, level: 1, contactReq: false, contacts: [name] }); if (!state.pendingClients.includes(id)) state.pendingClients.push(id); emit('plu_posted', { client: id, what: `account ${id}` }); saveState(); renderLbossSub(); };
     window.addOperatorRecord = function() { const id = document.getElementById('new-op-id').value.trim(), name = document.getElementById('new-op-name').value.trim(), pass = document.getElementById('new-op-pw').value.trim(), level = parseInt(document.getElementById('new-op-lvl').value, 10) || 2; if (!id || !name) return; state.lbossDb.ops.push({ id, name, printName: name, pass, level, target: 'PAL' }); if (!state.pendingOps.includes(id)) state.pendingOps.push(id); emit('plu_posted', { op: id, what: `cashier ${id}` }); saveState(); renderLbossSub(); };
 
-    function renderBatches(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Price Batches (Bat_tab / Bati_tab) — Automatic "Best Price" Selection</strong><p style="font-size:11.5px; margin:4px 0 8px;">When multiple active batches overlap, L-BOSS sends the <strong>lowest price</strong> to L-POS.</p><table class="sim-table" style="margin-bottom:8px;"><tr><th>Batch ID</th><th>Description</th><th>PLU</th><th>Promo Price</th><th>Active</th><th>Action</th></tr>${state.lbossDb.batches.map(b => `<tr><td>${b.id}</td><td>${b.name}</td><td>${b.plu}</td><td><strong>${fmtMoney(b.promoPrice)}</strong></td><td>${b.active ? 'YES' : 'NO'}</td><td><button class="win-btn" onclick="applyBatchBestPrice('${b.plu}')">Apply Best Price to POS</button></td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"><input id="bat-name" class="win-input" placeholder="Batch Name" style="width:150px;"/><input id="bat-plu" class="win-input" value="1" placeholder="PLU" style="width:60px;"/>${typeof catalogActive === 'function' && catalogActive() ? `<button class="win-btn" onclick="openItemPicker('bat-plu')">Findâ€¦</button>` : ''}<input id="bat-price" class="win-input" value="1.99" placeholder="Price" style="width:70px;"/><button class="win-btn" onclick="addPriceBatch()">+ Create Overlapping Batch &amp; Apply Best Price</button></div></div>`; }
+    function renderBatches(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Price Batches (Bat_tab / Bati_tab) — Automatic "Best Price" Selection</strong><p style="font-size:11.5px; margin:4px 0 8px;">When multiple active batches overlap, L-BOSS sends the <strong>lowest price</strong> to L-POS.</p><table class="sim-table" style="margin-bottom:8px;"><tr><th>Batch ID</th><th>Description</th><th>PLU</th><th>Promo Price</th><th>Active</th><th>Action</th></tr>${state.lbossDb.batches.map(b => `<tr><td>${b.id}</td><td>${b.name}</td><td>${b.plu}</td><td><strong>${fmtMoney(b.promoPrice)}</strong></td><td>${b.active ? 'YES' : 'NO'}</td><td><button class="win-btn" onclick="applyBatchBestPrice('${b.plu}')">Apply Best Price to POS</button></td></tr>`).join('')}</table><div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"><input id="bat-name" class="win-input" placeholder="Batch Name" style="width:150px;"/><input id="bat-plu" class="win-input" value="1" placeholder="PLU" style="width:60px;"/>${typeof catalogActive === 'function' && catalogActive() ? `<button class="win-btn" onclick="openItemPicker('bat-plu')">Find…</button>` : ''}<input id="bat-price" class="win-input" value="1.99" placeholder="Price" style="width:70px;"/><button class="win-btn" onclick="addPriceBatch()">+ Create Overlapping Batch &amp; Apply Best Price</button></div></div>`; }
     window.addPriceBatch = function() { const name = document.getElementById('bat-name').value.trim() || 'Promo Batch', plu = document.getElementById('bat-plu').value.trim() || '1', promoPrice = parseFloat(document.getElementById('bat-price').value); if (isNaN(promoPrice)) return; state.lbossDb.batches.push({ id: 'B0' + (state.lbossDb.batches.length + 1), name, plu, promoPrice, active: true }); applyBatchBestPrice(plu); };
     window.applyBatchBestPrice = function(plu) {
       if (typeof adoptCatalogItem === 'function') adoptCatalogItem(String(plu));   // a store-catalog PLU typed in by hand (IM9)
@@ -4416,7 +4444,7 @@
       else out.innerHTML = `<table class="sim-table"><tr><th>F01</th><th>F02</th><th>F30</th></tr>${state.lbossDb.plus.map(p => `<tr><td>${p.plu}</td><td>${p.desc}</td><td>${p.price.toFixed(2)}</td></tr>`).join('')}</table>`;
     };
     window.openServDicModal = function() { openModal('SIL Field List [F5] — ServDic.csv', `<table class="sim-table"><tr><th>Field</th><th>Description</th></tr>${DEFAULT_SERVDIC.map(([f,d])=>`<tr><td><strong>${f}</strong></td><td>${d}</td></tr>`).join('')}</table>`); };
-    function renderEntry(ws) { if (currentEntryTab === 'decl') return renderDeclaration(ws); ws.innerHTML = entryTabs() + `<div class="win-frame" style="padding:10px;"><strong>Entry Module — Inventory Transactions (RPT_ITM_D with F113="{INV}")</strong><div style="display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;"><select id="ent-type" class="win-input"><option value="8603">8603 - Receiving (1=recv)</option><option value="8602">8602 - Adjustment (2=adj)</option><option value="8650">8650 - Order (4=ord)</option><option value="8601">8601 - Count (5=cnt)</option></select>${typeof catalogActive === 'function' && catalogActive() ? `<input id="ent-plu" class="win-input" value="1" placeholder="PLU" style="width:110px;"/><button class="win-btn" onclick="openItemPicker('ent-plu')">Findâ€¦</button>` : `<select id="ent-plu" class="win-input">${state.lbossDb.plus.map(p=>`<option value="${p.plu}">${p.plu} - ${p.desc}</option>`).join('')}</select>`}<input id="ent-qty" class="win-input" value="24" style="width:65px;"/><input id="ent-rem" class="win-input" placeholder="Remark (Required!)" value="Damaged" style="width:140px;"/><button class="win-btn" onclick="postInventoryEntry()">Post Entry</button></div><div class="win-inset" style="padding:6px; max-height:240px; overflow:auto;"><table class="sim-table"><tr><th>F01</th><th>F1034</th><th>F113</th><th>F126</th><th>F64</th><th>Remark</th></tr>${state.invLog.map(i=>`<tr><td>${i.plu}</td><td>${i.f1034}</td><td>{INV}</td><td>${i.ref}</td><td>${i.qty}</td><td>${i.rem}</td></tr>`).join('') || '<tr><td colspan="6">Post an Entry above.</td></tr>'}</table></div></div>`; }
+    function renderEntry(ws) { if (currentEntryTab === 'decl') return renderDeclaration(ws); ws.innerHTML = entryTabs() + `<div class="win-frame" style="padding:10px;"><strong>Entry Module — Inventory Transactions (RPT_ITM_D with F113="{INV}")</strong><div style="display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;"><select id="ent-type" class="win-input"><option value="8603">8603 - Receiving (1=recv)</option><option value="8602">8602 - Adjustment (2=adj)</option><option value="8650">8650 - Order (4=ord)</option><option value="8601">8601 - Count (5=cnt)</option></select>${typeof catalogActive === 'function' && catalogActive() ? `<input id="ent-plu" class="win-input" value="1" placeholder="PLU" style="width:110px;"/><button class="win-btn" onclick="openItemPicker('ent-plu')">Find…</button>` : `<select id="ent-plu" class="win-input">${state.lbossDb.plus.map(p=>`<option value="${p.plu}">${p.plu} - ${p.desc}</option>`).join('')}</select>`}<input id="ent-qty" class="win-input" value="24" style="width:65px;"/><input id="ent-rem" class="win-input" placeholder="Remark (Required!)" value="Damaged" style="width:140px;"/><button class="win-btn" onclick="postInventoryEntry()">Post Entry</button></div><div class="win-inset" style="padding:6px; max-height:240px; overflow:auto;"><table class="sim-table"><tr><th>F01</th><th>F1034</th><th>F113</th><th>F126</th><th>F64</th><th>Remark</th></tr>${state.invLog.map(i=>`<tr><td>${i.plu}</td><td>${i.f1034}</td><td>{INV}</td><td>${i.ref}</td><td>${i.qty}</td><td>${i.rem}</td></tr>`).join('') || '<tr><td colspan="6">Post an Entry above.</td></tr>'}</table></div></div>`; }
     window.postInventoryEntry = function() { const f1034 = document.getElementById('ent-type').value, plu = document.getElementById('ent-plu').value, qty = document.getElementById('ent-qty').value, rem = document.getElementById('ent-rem').value.trim(); if (!rem) { posAlert('Remark Required', 'Remark (8623) is required!'); return; } state.invLog.unshift({ plu, f1034, ref: 1256 + state.invLog.length, qty, rem }); saveState(); renderLbossSub(); };
     function renderFormMgr(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Form Manager (.frp Template &amp; Shelf Label Designer — Click Object to Edit)</strong><div class="win-inset" style="margin-top:8px; padding:14px; display:flex; flex-wrap:wrap; gap:10px;">${state.formObjects.map((o, i) => `<div onclick="editFormObj(${i})" style="cursor:pointer; background:${o.color}; color:${o.type==='Graphic'?'#fff':'#111'}; padding:7px 12px; border:2px dashed #475569; font-weight:${o.bold?'700':'400'};"><div><strong>${o.type}:</strong> ${o.text}</div><div style="font-size:10px;">Cond: ${o.cond} ${o.formula ? '| ' + o.formula : ''}</div></div>`).join('')}</div><div style="margin-top:8px; font-size:11.5px;">Yellow=Label | Green=Field | Blue=Prompt | Black=Graphic (.bmp only). Barcodes use <code>FMT(F01=LBL.UPCA)</code>.</div></div>`; }
     window.editFormObj = function(idx) { const o = state.formObjects[idx]; openModal(`Object Inspector — ${o.type}`, `<div style="display:flex; flex-direction:column; gap:10px;"><label class="field-label">Text / Field<input id="fm-txt" class="lv-input" value="${o.text}"/></label><label class="field-label">Formula<input id="fm-frm" class="lv-input" value="${o.formula}"/></label><label class="field-label">Print Condition<select id="fm-cond" class="lv-select"><option ${o.cond==='All pages'?'selected':''}>All pages</option><option ${o.cond==='First page'?'selected':''}>First page</option><option ${o.cond==='Last page'?'selected':''}>Last page</option></select></label><label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" id="fm-bld" ${o.bold?'checked':''}/> Bold (BLD)</label><button class="lv-btn lv-btn-primary" onclick="saveFormObj(${idx})">Save Object</button></div>`); };
@@ -4827,7 +4855,7 @@
       {
         title: '2. Trainer Tools (Network, Licence, Faults)',
         view: 'lpos', target: '.sb-chip.sb-keep',
-        body: 'The <strong>⚙ Trainer</strong> button in the store bar opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
+        body: 'The <strong>⚙ Trainer</strong> button at the top of the page opens switches that create real-world problems: take the network down, switch to a demo licence ($100 limit until you run <code>Report_Blank.sql</code> + Deploy all changes), close L-BOSS, or inject an import error. They do not exist in LogiVision; each one names the real cause.'
       },
       {
         title: '3. Barcode Reader & Visual Barcode Shelf',
@@ -4993,7 +5021,7 @@
     function keyBlockedByFocus(label) {
       if (!keyIsDimmed(label)) return false;
       const n = KEY_MODULE[label];
-      showToast(`Trainer: [${label}] is covered ${n ? 'in Module ' + n : 'later in the course'}. ${L ? 'It is switched off in this lesson.' : 'Switch the register to Full in the Trainer bar to use it now.'}`);
+      showToast(`Trainer: [${label}] is covered ${n ? 'in Module ' + n : 'later in the course'}. ${L ? 'It is switched off in this lesson.' : 'Choose Full at the top of the page to use it now.'}`);
       emit('key_blocked', { label });
       return true;
     }
@@ -6393,7 +6421,7 @@
       clearLessonSpotlight(); clearTimeout(idleTimer);
       L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
       document.body.classList.remove('lesson-active', 'aids-hidden', 'lesson-scan');
-      setReadOnlyBanner(false);
+      setReadOnlyBanner(false); renderReadStage();
       if (typeof renderStoreTabs === 'function') renderStoreTabs();
       if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
       if (!silent) { switchView('learn'); }
@@ -6622,18 +6650,37 @@
       if (!b) {
         const view = document.getElementById('view-lboss'); if (!view) return;
         b = document.createElement('div'); b.id = 'lboss-readonly-banner'; b.className = 'trainer-note';
-        b.innerHTML = '<span class="trainer-tag">Trainer</span><span>Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.</span>';
-        view.insertBefore(b, view.children[1] || null);
+        b.innerHTML = '<span class="trainer-tag">Training aid</span><span>Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.</span>';
+        view.insertBefore(b, view.firstElementChild);   // above the L-BOSS window
       }
       b.lastElementChild.innerHTML = mode === 'free'
-        ? 'Look, don\'t change: in the Guided register L-BOSS is read-only until Module 3. Switch the register to <strong>Full</strong> in the Trainer bar to change things now.'
+        ? 'Look, don\'t change: in the Guided register L-BOSS is read-only until Module 3. Choose <strong>Full</strong> at the top of the page to change things now.'
         : 'Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.';
       b.classList.toggle('hidden', !on);
     }
 
     // ---------- Rail ----------
     function stripTags(h) { return String(h).replace(/<[^>]+>/g, ''); }
+    // Reading lessons (0.1, 0.3): the page text sits in the main area in a reading panel, instead of a dimmed Home page
+    // with a "Continue" card for the lesson you are already in (design fix, 17 Dec). During the quick check the panel
+    // shows every page, so the trainee can look back while answering in the rail.
+    function renderReadStage() {
+      const on = !!(L && L.lesson.kind === 'read' && (L.phase === 'read' || L.phase === 'quiz'));
+      document.body.classList.toggle('read-stage-on', on);
+      let st = document.getElementById('read-stage');
+      if (!on) { if (st) st.innerHTML = ''; return; }
+      if (!st) { const host = document.querySelector('.view-container'); if (!host) return; st = document.createElement('section'); st.id = 'read-stage'; st.className = 'read-stage'; st.setAttribute('aria-live', 'polite'); host.prepend(st); }
+      const { lesson } = L, mod = lesson.module, n = lesson.pages.length, quiz = L.phase === 'quiz';
+      const kicker = `${mod.label ? escHtml(mod.label) : 'Module ' + escHtml(String(mod.num))} · Lesson ${escHtml(lesson.id)}`;
+      st.innerHTML = `<div class="rs-kicker">${kicker} · ${quiz ? 'Quick check' : `Page ${L.page + 1} of ${n}`}</div>
+        <h2 class="rs-title">${escHtml(lesson.title)}</h2>
+        ${quiz ? `<p class="rs-note">Answer the quick check on the left. The pages are here if you want to look back.</p>
+          <div class="rs-body">${lesson.pages.join('<hr class="rs-sep">')}</div>`
+        : `<div class="rs-body">${lesson.pages[L.page]}</div>
+          <div class="rs-actions"><button class="lv-btn" onclick="readPage(-1)" ${L.page === 0 ? 'disabled' : ''}>← Back</button><button class="lv-btn lv-btn-primary" onclick="readPage(1)">${L.page === n - 1 ? 'Quick check →' : 'Next →'}</button></div>`}`;
+    }
     function renderRail() {
+      renderReadStage();
       const rail = document.getElementById('lesson-rail'); if (!rail) return;
       if (!L) { rail.innerHTML = ''; return; }
       const { lesson } = L, mod = lesson.module, mLessons = mod.lessons;
@@ -6697,7 +6744,7 @@
       } else if (L.phase === 'read') {
         const n = lesson.pages.length;
         body = `<div class="rail-phase">Read · ${L.page + 1} of ${n}</div><p class="rail-why">${escHtml(lesson.why)}</p>
-          <div class="rail-read">${lesson.pages[L.page]}</div>
+          <p class="rail-why">The page is in the main area. Use Next when you have read it.</p>
           <div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="readPage(-1)" ${L.page === 0 ? 'disabled' : ''}>← Back</button><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="readPage(1)">${L.page === n - 1 ? 'Quick check →' : 'Next →'}</button></div>`;
       } else if (L.phase === 'quiz') {
         const q = lesson.quiz[L.quiz], a = L.answered;
@@ -7024,14 +7071,22 @@
       const bar = document.getElementById('store-bar'); if (!bar) return;
       if (typeof renderStoreShelfChip === 'function') renderStoreShelfChip();   // the store-items shelf follows the lane (IM8)
       const show = STORE_BAR_VIEWS.includes(currentView) && state.storeBarOn !== false;
-      bar.classList.toggle('hidden', !show); renderStoreTabs(); renderLaneSwitch(); if (!show) return;
+      bar.classList.toggle('hidden', !show); renderStoreTabs(); renderLaneSwitch();
+      // Outside lessons the page header is shown, so the mode, Timeline and ⚙ buttons sit there: the bar stays one row and
+      // the register or L-BOSS starts higher up (design fix, 17 Dec). In lessons the header hides and they stay in the bar.
+      const top = document.getElementById('store-bar-tools'), inTop = !!top && show && !L;
+      if (top) { top.classList.toggle('hidden', !inTop); if (!inTop) top.innerHTML = ''; }
+      if (!show) return;
       const c = storeCounts(), up = laneReachable(), run = state.lane.posRunning;
-      const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok">✓ Online</span>`;
+      const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok" title="Online">✓</span>`;
       const toLane = c.localOutbox + c.laneInbox;
       const posted = c.posted + c.deployOnly;
       const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
-      bar.innerHTML = `<span class="trainer-tag sb-keep">Trainer</span>
-        ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), catalogWaitingDeploy() ? 'sb-warn' : '', catalogWaitingDeploy() ? 'The store items are in L-BOSS but not on this lane yet. Send them with Events/Tasks → Deploy all changes.' : L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
+      const tools = `${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
+        <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
+        <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+      bar.innerHTML = `<span class="trainer-tag sb-keep">Training aid</span>
+        ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), catalogWarnShown() ? 'sb-warn' : '', catalogWarnShown() ? 'The store items are in L-BOSS but not on this lane yet. Send them with Events/Tasks → Deploy all changes.' : L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
         <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
         ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
         ${chip(`⇢ ${c.salesWaiting} sale${c.salesWaiting === 1 ? '' : 's'} waiting`, c.salesWaiting ? 'warn' : '', 'Sales still in the register Outbox, not yet collected by polling. Real: View Log → Status → Terminal 001 Outbox.', "openStoreStatus()")}
@@ -7040,10 +7095,8 @@
           return `<button class="sb-chip" title="The other register. Click to walk to it." onclick="walkToLane('${id}')">▣ ${laneName(id)} ${st}${w ? ` · ${w} waiting` : ''}</button>`; }).join('')}
         <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
         ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
-        <span class="sb-spacer"></span>
-        ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
-        <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
-        <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+        ${inTop ? '' : '<span class="sb-spacer"></span>' + tools}`;
+      if (inTop) top.innerHTML = tools;
     }
     // ---------- Program tabs (plan §5.4, switcher layout) ----------
     // One program at a time at full size, with tabs to switch, in lessons and tickets that use both L-POS and L-BOSS.
@@ -7086,7 +7139,7 @@
       const body = rows.length ? rows.map((r, i) => `<div class="tl-row"><span class="tl-time">${new Date(r.t).toLocaleTimeString()}</span><span class="tl-src tl-${r.src.toLowerCase().replace('-', '')}">${r.src}</span><span class="tl-text">${escHtml(r.text)}
           <details class="tl-why"><summary>Why?</summary>${escHtml(r.why)}</details></span><button class="lv-btn lv-btn-sm" onclick="timelineShow(${i})">Show</button></div>`).join('')
         : '<p style="color:var(--muted);">Nothing has happened in the store yet. Ring a sale or post a change in L-BOSS.</p>';
-      openModal('Store timeline', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span><span>A real store has no single timeline. Technicians piece this together from <strong>View Log</strong> (U/S/N/Ck/Lo), the <strong>Polling</strong> viewer and <strong>View Internal Process</strong>. [Show] opens the real screen.</span></div><div class="tl-list">${body}</div>`);
+      openModal('Store timeline', `<div class="trainer-note u-mb10"><span class="trainer-tag">Training aid</span><span>A real store has no single timeline. Technicians piece this together from <strong>View Log</strong> (U/S/N/Ck/Lo), the <strong>Polling</strong> viewer and <strong>View Internal Process</strong>. [Show] opens the real screen.</span></div><div class="tl-list">${body}</div>`);
       window._tlRows = rows;
     };
     window.timelineShow = function(i) {
@@ -8212,7 +8265,7 @@
         next = `<button class="lv-btn lv-btn-primary" ${W.busy ? 'disabled' : ''} onclick="wzLoad()">${W.busy ? 'Saving to this PC…' : CAT && W.mode === 'update' ? 'Update catalog' : 'Load catalog'}</button>`;
       } else {
         body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
-          <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>The items are in L-BOSS now. The registers sell them after <strong>Events/Tasks â†’ Deploy all changes</strong>. Until then a store item scanned at a lane is not found there, the same as a real item that was never sent.</span></div>
+          <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>The items are in L-BOSS now. The registers sell them after <strong>Events/Tasks → Deploy all changes</strong>. Until then a store item scanned at a lane is not found there, the same as a real item that was never sent.</span></div>
           ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
           <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lboss'); lbossSub('tasks')">Open L-BOSS Events/Tasks</button><button class="lv-btn" onclick="W=null; switchView('lpos')">Open L-POS</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
       }
@@ -8334,11 +8387,14 @@
     };
 
     // ---------- Catalog chip (UX3): store bar + Trainer button ----------
+    // The "not on this lane yet" warning is for trainers (and a PC nobody signed in on); trainees just see the catalog,
+    // since loading and deploying it is the trainer's job (design fix, 17 Dec).
+    function catalogWarnShown() { return catalogWaitingDeploy() && !(typeof signedRole === 'function' && signedRole() === 'student'); }
     function catalogChipText(short) {
       if (catalogSuspended && L) return 'Catalog: Demo (lesson)';
       if (!CAT || state.catalogOn === false) return 'Catalog: Demo store';
-      const wait = catalogWaitingDeploy();   // IM8: in L-BOSS, not yet on the lane you are at
-      return short ? `Catalog: Store (${CAT.rows.length.toLocaleString()})${wait ? ' ⚠ not on this lane yet' : ''}` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items${wait ? ' (in L-BOSS; not on this lane until Deploy all changes)' : ''}`;
+      const wait = catalogWarnShown();   // IM8: in L-BOSS, not yet on the lane you are at (trainers only)
+      return short ? `Catalog (${CAT.rows.length.toLocaleString()})${wait ? ' ⚠ not on lane yet' : ''}` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items${wait ? ' (in L-BOSS; not on this lane until Deploy all changes)' : ''}`;
     }
 
     // ---------- L-BOSS PLU list: Find + 200-row pages (IM9) ----------
@@ -8397,7 +8453,7 @@
       const on = typeof laneCatalogActive === 'function' && laneCatalogActive();
       if (!on) { if (chip) chip.remove(); return; }
       if (!chip) { chip = document.createElement('button'); chip.id = 'chip-store-shelf'; chip.className = 'scan-chip trainer-aid'; chip.onclick = () => openStoreShelf(); box.appendChild(chip); }
-      chip.innerHTML = '<span class="trainer-tag">Trainer</span> Shelf: store items ▸';
+      chip.innerHTML = '<span class="trainer-tag">Training aid</span> Shelf: store items ▸';
     }
     function storeShelfItems() {
       const q = storeShelf.q.trim().toLowerCase(), sdp = storeShelf.sdp;
@@ -8413,7 +8469,7 @@
       if (!laneCatalogActive()) return;
       const sdps = [...CAT.subDepts.values()].sort((a, b) => (+a.no) - (+b.no));
       openModal(`Shelf: ${CAT.meta.name}`, `<div id="barcode-shelf" class="lv-toolbar" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-          <span class="trainer-tag">Trainer</span>
+          <span class="trainer-tag">Training aid</span>
           <input id="ss-q" class="lv-input" style="flex:1; min-width:180px;" placeholder="Search: PLU or description" value="${escHtml(storeShelf.q)}" oninput="storeShelf.q = this.value; renderStoreShelf()"/>
           <select id="ss-sdp" class="lv-select" style="width:auto;" onchange="storeShelf.sdp = this.value; storeShelf.seed = []; renderStoreShelf()"><option value="">All sub-departments</option>${sdps.map(s => `<option value="${escHtml(String(s.no))}" ${String(s.no) === storeShelf.sdp ? 'selected' : ''}>${escHtml(String(s.no))} — ${escHtml(s.name || s.dept || '')}</option>`).join('')}</select>
           <button class="lv-btn lv-btn-sm" onclick="storeShelf.seed = []; renderStoreShelf()">Shuffle</button>
@@ -9453,7 +9509,7 @@
           <p style="margin:8px 0 0;"><button class="lv-btn lv-btn-sm" onclick="event.stopPropagation(); previewLesson('${r.l.id}')">Answer key</button></p></td></tr>` : ''}`).join('');
       box.innerHTML = `${tvErrorBanner()}<div class="tv-card"><div class="tv-head"><h2>By lesson</h2><span class="tv-head-right">${tvUpdatedHtml()}<button class="lv-btn lv-btn-sm" onclick="loadLive()">Refresh</button></span></div>
         <p class="tv-lead">Hardest first: students stuck now, then lessons finished with help, many hints or quiz misses. Click a lesson to see who struggles with it. Use it to plan what to re-teach.</p>
-        ${!n && clsLive.accounts ? '<p class="tv-quiet">No students yet.</p>' : `<div class="u-scroll-x"><table class="tv-table"><caption class="sr-only">Lessons, hardest first</caption><thead><tr><th scope="col">Lesson</th><th scope="col">Finished</th><th scope="col" class="num hide-sm">Without help</th><th scope="col" class="num">Avg hints</th><th scope="col" class="num hide-sm">Quiz misses</th><th scope="col">Needs attention</th><th scope="col" class="num hide-sm">Not started</th></tr></thead><tbody>${table}</tbody></table></div>`}</div>`;
+        ${!n && clsLive.accounts ? '<p class="tv-quiet">No students yet. This page fills in as they work through the lessons.</p><p><button class="lv-btn lv-btn-primary" onclick="switchView(\'taccounts\'); openAddMany()">Add students</button></p>' : `<div class="u-scroll-x"><table class="tv-table"><caption class="sr-only">Lessons, hardest first</caption><thead><tr><th scope="col">Lesson</th><th scope="col">Finished</th><th scope="col" class="num hide-sm">Without help</th><th scope="col" class="num">Avg hints</th><th scope="col" class="num hide-sm">Quiz misses</th><th scope="col">Needs attention</th><th scope="col" class="num hide-sm">Not started</th></tr></thead><tbody>${table}</tbody></table></div>`}</div>`;
     }
 
     // ---------- Accounts (trainers) and Trainer accounts (admin) ----------
@@ -9475,7 +9531,7 @@
         <p class="tv-lead">New accounts get a temporary password and a login slip to send. They choose their own password the first time they sign in.</p>
         ${clsLive.accounts === null ? '<p class="tv-quiet">Loading…</p>' : tvAccountsTable(list, false)}</div>
         <div class="tv-card"><h2>Records</h2><p class="tv-lead">A class summary for the practicum records (one row per student, per-module progress).</p>
-          <p style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 0;"><button class="lv-btn lv-btn-sm" onclick="classSaveCsv()" ${liveEntries().length ? '' : 'disabled'}>Save class summary (.csv)</button><button class="lv-btn lv-btn-sm" onclick="openResultsFiles()">Open results files…</button></p></div>`;
+          <p style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 0;"><button class="lv-btn lv-btn-sm" onclick="classSaveCsv()" ${liveEntries().length ? '' : 'disabled title="Ready once students have started the course"'}>Save class summary (.csv)</button><button class="lv-btn lv-btn-sm" onclick="openResultsFiles()">Open results files…</button></p></div>`;
     }
     window.tvResetAsk = function(username) {
       const a = (clsLive.accounts || []).find(x => x.username === username) || { name: username };
@@ -9576,7 +9632,7 @@
     function renderPreviewPage() {
       const box = document.getElementById('t-preview'); if (!box) return;
       const open = [['lpos', 'L-POS Register', 'The lane, as students see it'], ['lboss', 'L-BOSS Back Office', 'Items, prices, journal, View Log'], ['tools', 'PosSetup & Tools', 'PosSetup, FileMaint, FixSIL, KeyRdr'], ['staging', 'Staging Lab', 'Back office and lane setup checklist']];
-      const mods = COURSE.filter(m => (m.lessons || []).length).map(m => `<div class="tp-mod"><h3>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</h3>${m.lessons.map(l => `<div class="tp-lesson"><span>${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)} <span class="tv-user">· ${l.minutes} min${l.optional ? ' · optional' : ''}</span></span><span class="lv-row"><button class="lv-btn lv-btn-sm" onclick="previewLesson('${l.id}')">Answer key</button>${l.kind !== 'tour' ? `<button class="lv-btn lv-btn-sm" onclick="tvTryLesson('${l.id}')">Try it</button>` : ''}</span></div>`).join('')}</div>`).join('');
+      const mods = COURSE.filter(m => (m.lessons || []).length).map(m => `<div class="tp-mod"><h3>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</h3>${m.lessons.map(l => `<div class="tp-lesson"><span>${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)} <span class="tv-user">· ${l.minutes} min${l.optional ? ' · optional' : ''}</span></span><span class="lv-row">${l.kind !== 'tour' ? `<button class="lv-btn lv-btn-sm" onclick="tvTryLesson('${l.id}')">Try it</button>` : ''}<button class="lv-btn lv-btn-sm" onclick="previewLesson('${l.id}')">Answer key</button></span></div>`).join('')}</div>`).join('');
       box.innerHTML = `<div class="tv-banner">👁 <span><strong>Preview:</strong> this is the students' course, for you to look at. Nothing you do here is saved or seen by students; the store resets when you exit the preview.</span></div>
         <div class="tv-card"><h2>Open the store</h2><div class="tp-grid">${open.map(o => `<button type="button" class="tp-open" onclick="tvOpenPreview('${o[0]}')"><b>${o[1]}</b><span>${o[2]}</span></button>`).join('')}</div></div>
         <div class="tv-card"><h2>Lessons and answer keys</h2><p class="tv-lead">The steps, the expected result and the hints for every lesson and ticket, so you know the path when a student is stuck.</p>${mods}</div>
@@ -9685,7 +9741,7 @@
         let b = document.getElementById('tools-locked-banner');
         if (!b && lockAll) {
           b = document.createElement('div'); b.id = 'tools-locked-banner'; b.className = 'trainer-note';
-          b.innerHTML = '<span class="trainer-tag">Trainer</span><span>PosSetup &amp; Tools are covered in the stretch modules (6 and 7). Look around if you like; to use them now, switch the register to <button class="lv-btn lv-btn-sm" onclick="setRegisterMode(\'full\')">Full</button></span>';
+          b.innerHTML = '<span class="trainer-tag">Training aid</span><span>PosSetup &amp; Tools are covered in the stretch modules (6 and 7). Look around if you like; to use them now, switch the register to <button class="lv-btn lv-btn-sm" onclick="setRegisterMode(\'full\')">Full</button></span>';
           tv.insertBefore(b, tv.children[1] || null);
         }
         if (b) b.classList.toggle('hidden', !lockAll);

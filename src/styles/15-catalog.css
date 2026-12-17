@@ -65,18 +65,18 @@ body[data-role="student"] .trainer-only { display: none !important; }
 
 /* ---------- Start-up sign-in screen (follows the theme last used on this PC) ---------- */
 .gate { /* dark (default) */
-  --g-ink: #f4f4f5; --g-muted: #a1a1aa; --g-line: #3f3f50; --g-acc: #6470ff; --g-acc-2: #4f5bf0; --g-label: #a5acff;
+  --g-ink: #f4f4f5; --g-muted: #a1a1aa; --g-line: #3f3f50; --g-acc: #2563eb; --g-acc-2: #1d4ed8; --g-label: #93c5fd;
   --g-page: #131316; --g-stage-a: #1e1e22; --g-stage-b: #18181b; --g-card: #26262b; --g-field: #1c1c20; --g-field-off: #2a2a30;
   --g-pill: #1c1c20; --g-pill-txt: #d4d4d8; --g-shadow: rgba(0, 0, 0, 0.45);
-  --g-err-bg: rgba(239, 68, 68, 0.12); --g-err: #fca5a5; --g-err-line: rgba(239, 68, 68, 0.35); --g-info-bg: rgba(100, 112, 255, 0.14); --g-info: #c7cbff;
+  --g-err-bg: rgba(239, 68, 68, 0.12); --g-err: #fca5a5; --g-err-line: rgba(239, 68, 68, 0.35); --g-info-bg: rgba(59, 130, 246, 0.14); --g-info: #bfdbfe;
   --g-scene-dim: 0.88;
   position: fixed; inset: 0; z-index: 9000; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px 16px;
   background: var(--g-page); color: var(--g-ink); font-family: Poppins, "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
 body.light-theme .gate {
-  --g-ink: #1f2937; --g-muted: #6b7280; --g-line: #c7cbf5; --g-acc: #4f5bf0; --g-acc-2: #3b46d6; --g-label: #4f5bf0;
+  --g-ink: #1f2937; --g-muted: #6b7280; --g-line: #cbd5e1; --g-acc: #2563eb; --g-acc-2: #1d4ed8; --g-label: #1d4ed8;
   --g-page: #e4e4e7; --g-stage-a: #f4f4f5; --g-stage-b: #ececee; --g-card: #ffffff; --g-field: #ffffff; --g-field-off: #f3f4f6;
   --g-pill: #ffffff; --g-pill-txt: #4b5563; --g-shadow: rgba(15, 23, 42, 0.14);
-  --g-err-bg: #fef2f2; --g-err: #b91c1c; --g-err-line: #fecaca; --g-info-bg: #eef0fe; --g-info: #3b46d6;
+  --g-err-bg: #fef2f2; --g-err: #b91c1c; --g-err-line: #fecaca; --g-info-bg: #eff6ff; --g-info: #1d4ed8;
   --g-scene-dim: 1; color-scheme: light; }
 body.gate-open { overflow: hidden; }
 .gate-stage { position: relative; width: 100%; max-width: 980px; min-height: 520px; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center;
@@ -92,7 +92,7 @@ body.gate-open { overflow: hidden; }
 .gate-panel { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 36px 40px 30px 18px; }
 .gate-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--g-pill); border: 1.5px solid var(--g-line); }
 .gate-switch button { border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--g-pill-txt); padding: 6px 18px; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
-.gate-switch button.on { background: var(--g-acc); color: #fff; box-shadow: 0 2px 8px rgba(79, 91, 240, 0.35); }
+.gate-switch button.on { background: var(--g-acc); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35); }
 .gate-switch button:focus-visible { outline: 2px solid var(--g-acc); outline-offset: 2px; }
 .gate-card { width: 100%; max-width: 380px; background: var(--g-card); border-radius: 16px; overflow: hidden; box-shadow: 0 14px 40px var(--g-shadow); border: 1px solid var(--g-line); margin: 0; }
 body.light-theme .gate-card { border-color: transparent; }
@@ -104,7 +104,7 @@ body.light-theme .gate-card { border-color: transparent; }
 .gate-label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 500; color: var(--g-label); }
 .gate-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--g-ink); background: var(--g-field); border: 1.5px solid var(--g-line); border-radius: 7px; padding: 8px 11px; }
 .gate-input::placeholder { color: var(--g-muted); opacity: .8; }
-.gate-input:focus { outline: none; border-color: var(--g-acc); box-shadow: 0 0 0 3px rgba(79, 91, 240, 0.18); }
+.gate-input:focus { outline: none; border-color: var(--g-acc); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
 .gate-input:disabled { background: var(--g-field-off); cursor: not-allowed; }
 .gate-input[readonly] { background: var(--g-field-off); }
 .gate-pass { position: relative; display: block; }
@@ -116,7 +116,7 @@ body.light-theme .gate-card { border-color: transparent; }
 .gate-forgot, .gate-text-btn { align-self: flex-start; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--g-label); cursor: pointer; padding: 2px 0; }
 .gate-forgot:hover, .gate-text-btn:hover { text-decoration: underline; }
 .gate-text-btn { align-self: center; color: var(--g-muted); }
-.gate-go { margin-top: 6px; width: 100%; border: 0; border-radius: 7px; padding: 11px 14px; font: inherit; font-size: 14.5px; font-weight: 500; color: #fff; background: var(--g-acc); cursor: pointer; box-shadow: 0 4px 12px rgba(79, 91, 240, 0.3); transition: background .15s; }
+.gate-go { margin-top: 6px; width: 100%; border: 0; border-radius: 7px; padding: 11px 14px; font: inherit; font-size: 14.5px; font-weight: 500; color: #fff; background: var(--g-acc); cursor: pointer; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); transition: background .15s; }
 .gate-go:hover:not(:disabled) { background: var(--g-acc-2); }
 .gate-go:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 .gate .gate-msg { font-size: 12.5px; margin: 0; padding: 8px 10px; border-radius: 7px; background: var(--g-err-bg); color: var(--g-err); border: 1px solid var(--g-err-line); }

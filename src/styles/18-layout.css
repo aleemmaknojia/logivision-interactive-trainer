@@ -114,3 +114,9 @@ body.lesson-active:not(.lesson-scan) #view-lpos > .scanner-bar { display: none; 
 :where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) :is(.badge, table.lv-table th, .u-muted-sm) { font-size: var(--fs-label); }
 #sim-modal:not(.from-sim) #modal-title { font-size: var(--fs-dialog); }
 .nav-item { font-size: var(--fs-body); }
+
+/* Design fixes, 17 Dec: disabled buttons in the app's own panels stay readable (the simulators keep their own look),
+   and Trainer tools buttons stay on one line. */
+:where(.sidebar, .topbar, .lesson-rail, .t-drawer, #sim-modal:not(.from-sim) .modal-box, .view-section:not(#view-lpos):not(#view-lboss):not(#view-tools)) .lv-btn:disabled { opacity: 0.7; }
+.trainer-row .lv-btn { white-space: nowrap; }
+.trainer-row > :last-child { flex-shrink: 0; }

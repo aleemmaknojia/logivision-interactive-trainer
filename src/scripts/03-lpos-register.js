@@ -365,7 +365,7 @@ function pressPLU(fromScanner) {
         <button class="lv-btn" onclick="closeModal()">0 - Abort</button>
         <button class="lv-btn lv-btn-primary" onclick="sellOpenFromNotFound('${escHtml(code.replace(/'/g, ''))}')">1 - Sell Open Sub-Dept</button>
       </div>
-      <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Trainer</span> <span>Shortcut, not on a real lane: on a real system you add the item in L-BOSS Maintenance, then send it to the lanes.</span> <button class="lv-btn lv-btn-sm" onclick="openCreatePluFromScan('${escHtml(code.replace(/'/g, ''))}')">Create item in L-BOSS →</button></div>`);
+      <div class="trainer-note" style="margin-top:12px;"><span class="trainer-tag">Training aid</span> <span>Shortcut, not on a real lane: on a real system you add the item in L-BOSS Maintenance, then send it to the lanes.</span> <button class="lv-btn lv-btn-sm" onclick="openCreatePluFromScan('${escHtml(code.replace(/'/g, ''))}')">Create item in L-BOSS →</button></div>`);
     return;
   }
   if (item.notForSale) { playScanBeep(false); posAlert('Not For Sale', `PLU ${item.plu} (${item.desc}) is flagged <strong>Not For Sale</strong>.`); return; }
@@ -547,7 +547,7 @@ function browseEJ(step) {
   if (!isNaN(want)) { const at = j.findIndex(r => r.inv === want); if (at === -1) { posAlert('Prev Trans', `Transaction #${want} is not in this lane's journal.`); renderLposAll(); return; } pos.ejCursor = at; }
   else pos.ejCursor = Math.max(0, Math.min(j.length - 1, pos.ejCursor + step));
   emit('journal_browse', { inv: j[pos.ejCursor].inv });
-  posAlert(`Lane journal (${pos.ejCursor + 1}/${j.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${j[pos.ejCursor].receiptText}</pre>${state.networkDown ? '<div class="trainer-note" style="margin-top:8px;"><span class="trainer-tag">Trainer</span><span>Assumed behaviour: browsing the lane journal while the network is down is not confirmed in the manuals.</span></div>' : ''}`);
+  posAlert(`Lane journal (${pos.ejCursor + 1}/${j.length})`, `<pre style="margin:0; font-size:12px; font-family:Consolas,monospace;">${j[pos.ejCursor].receiptText}</pre>${state.networkDown ? '<div class="trainer-note" style="margin-top:8px;"><span class="trainer-tag">Training aid</span><span>Assumed behaviour: browsing the lane journal while the network is down is not confirmed in the manuals.</span></div>' : ''}`);
 }
 
 function pressAccountNum() {
@@ -808,7 +808,7 @@ function printInvoice() {
     ${row('Subtotal', fmtMoney(s.sub))}${s.tax1 ? row(escHtml(tp.t1.name), fmtMoney(s.tax1)) : ''}${s.tax2 ? row(escHtml(tp.t2.name), fmtMoney(s.tax2)) : ''}${row('Total', fmtMoney(s.total), true)}
     ${paid.map(r => row(escHtml(r.desc.replace('TENDER: ', 'Paid: ')), fmtMoney(r.total))).join('')}${s.change > 0 ? row('Change', fmtMoney(s.change)) : ''}
     </tbody></table></div>
-    <div class="trainer-note" style="margin-top:10px;"><span class="trainer-tag">Trainer</span><span>On a lane this prints on the Windows default printer set in the printer set-up (DG §3.9). The layout here is an example; stores can customise it.</span></div>
+    <div class="trainer-note" style="margin-top:10px;"><span class="trainer-tag">Training aid</span><span>On a lane this prints on the Windows default printer set in the printer set-up (DG §3.9). The layout here is an example; stores can customise it.</span></div>
     <div style="text-align:right; margin-top:8px;"><button class="lv-btn lv-btn-primary" onclick="closeModal()">Close</button></div>`);
 }
 // PG §16.1 F9 "Function Menu list" / DG §1 [FUNCTION MENUS]: the functions used rarely or only by management.

@@ -130,7 +130,7 @@ function exitLessonMode(silent) {
   clearLessonSpotlight(); clearTimeout(idleTimer);
   L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
   document.body.classList.remove('lesson-active', 'aids-hidden', 'lesson-scan');
-  setReadOnlyBanner(false);
+  setReadOnlyBanner(false); renderReadStage();
   if (typeof renderStoreTabs === 'function') renderStoreTabs();
   if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
   if (!silent) { switchView('learn'); }
@@ -359,18 +359,37 @@ function setReadOnlyBanner(on, mode) {
   if (!b) {
     const view = document.getElementById('view-lboss'); if (!view) return;
     b = document.createElement('div'); b.id = 'lboss-readonly-banner'; b.className = 'trainer-note';
-    b.innerHTML = '<span class="trainer-tag">Trainer</span><span>Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.</span>';
-    view.insertBefore(b, view.children[1] || null);
+    b.innerHTML = '<span class="trainer-tag">Training aid</span><span>Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.</span>';
+    view.insertBefore(b, view.firstElementChild);   // above the L-BOSS window
   }
   b.lastElementChild.innerHTML = mode === 'free'
-    ? 'Look, don\'t change: in the Guided register L-BOSS is read-only until Module 3. Switch the register to <strong>Full</strong> in the Trainer bar to change things now.'
+    ? 'Look, don\'t change: in the Guided register L-BOSS is read-only until Module 3. Choose <strong>Full</strong> at the top of the page to change things now.'
     : 'Look, don\'t change: in this lesson L-BOSS is read-only. Editing is covered in Module 3.';
   b.classList.toggle('hidden', !on);
 }
 
 // ---------- Rail ----------
 function stripTags(h) { return String(h).replace(/<[^>]+>/g, ''); }
+// Reading lessons (0.1, 0.3): the page text sits in the main area in a reading panel, instead of a dimmed Home page
+// with a "Continue" card for the lesson you are already in (design fix, 17 Dec). During the quick check the panel
+// shows every page, so the trainee can look back while answering in the rail.
+function renderReadStage() {
+  const on = !!(L && L.lesson.kind === 'read' && (L.phase === 'read' || L.phase === 'quiz'));
+  document.body.classList.toggle('read-stage-on', on);
+  let st = document.getElementById('read-stage');
+  if (!on) { if (st) st.innerHTML = ''; return; }
+  if (!st) { const host = document.querySelector('.view-container'); if (!host) return; st = document.createElement('section'); st.id = 'read-stage'; st.className = 'read-stage'; st.setAttribute('aria-live', 'polite'); host.prepend(st); }
+  const { lesson } = L, mod = lesson.module, n = lesson.pages.length, quiz = L.phase === 'quiz';
+  const kicker = `${mod.label ? escHtml(mod.label) : 'Module ' + escHtml(String(mod.num))} · Lesson ${escHtml(lesson.id)}`;
+  st.innerHTML = `<div class="rs-kicker">${kicker} · ${quiz ? 'Quick check' : `Page ${L.page + 1} of ${n}`}</div>
+    <h2 class="rs-title">${escHtml(lesson.title)}</h2>
+    ${quiz ? `<p class="rs-note">Answer the quick check on the left. The pages are here if you want to look back.</p>
+      <div class="rs-body">${lesson.pages.join('<hr class="rs-sep">')}</div>`
+    : `<div class="rs-body">${lesson.pages[L.page]}</div>
+      <div class="rs-actions"><button class="lv-btn" onclick="readPage(-1)" ${L.page === 0 ? 'disabled' : ''}>← Back</button><button class="lv-btn lv-btn-primary" onclick="readPage(1)">${L.page === n - 1 ? 'Quick check →' : 'Next →'}</button></div>`}`;
+}
 function renderRail() {
+  renderReadStage();
   const rail = document.getElementById('lesson-rail'); if (!rail) return;
   if (!L) { rail.innerHTML = ''; return; }
   const { lesson } = L, mod = lesson.module, mLessons = mod.lessons;
@@ -434,7 +453,7 @@ function renderRail() {
   } else if (L.phase === 'read') {
     const n = lesson.pages.length;
     body = `<div class="rail-phase">Read · ${L.page + 1} of ${n}</div><p class="rail-why">${escHtml(lesson.why)}</p>
-      <div class="rail-read">${lesson.pages[L.page]}</div>
+      <p class="rail-why">The page is in the main area. Use Next when you have read it.</p>
       <div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="readPage(-1)" ${L.page === 0 ? 'disabled' : ''}>← Back</button><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="readPage(1)">${L.page === n - 1 ? 'Quick check →' : 'Next →'}</button></div>`;
   } else if (L.phase === 'quiz') {
     const q = lesson.quiz[L.quiz], a = L.answered;

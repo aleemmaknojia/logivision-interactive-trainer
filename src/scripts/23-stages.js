@@ -63,7 +63,7 @@ function markSoftLocks() {
     let b = document.getElementById('tools-locked-banner');
     if (!b && lockAll) {
       b = document.createElement('div'); b.id = 'tools-locked-banner'; b.className = 'trainer-note';
-      b.innerHTML = '<span class="trainer-tag">Trainer</span><span>PosSetup &amp; Tools are covered in the stretch modules (6 and 7). Look around if you like; to use them now, switch the register to <button class="lv-btn lv-btn-sm" onclick="setRegisterMode(\'full\')">Full</button></span>';
+      b.innerHTML = '<span class="trainer-tag">Training aid</span><span>PosSetup &amp; Tools are covered in the stretch modules (6 and 7). Look around if you like; to use them now, switch the register to <button class="lv-btn lv-btn-sm" onclick="setRegisterMode(\'full\')">Full</button></span>';
       tv.insertBefore(b, tv.children[1] || null);
     }
     if (b) b.classList.toggle('hidden', !lockAll);

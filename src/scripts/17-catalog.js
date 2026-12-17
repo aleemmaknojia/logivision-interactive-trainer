@@ -416,7 +416,7 @@ function renderCatalogWizard() {
     next = `<button class="lv-btn lv-btn-primary" ${W.busy ? 'disabled' : ''} onclick="wzLoad()">${W.busy ? 'Saving to this PC…' : CAT && W.mode === 'update' ? 'Update catalog' : 'Load catalog'}</button>`;
   } else {
     body = `<h3>✓ Catalog loaded</h3><p class="wz-lead">"${escHtml(CAT.meta.name)}": ${CAT.rows.length.toLocaleString()} items. Free practice now uses it.</p>
-      <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>The items are in L-BOSS now. The registers sell them after <strong>Events/Tasks â†’ Deploy all changes</strong>. Until then a store item scanned at a lane is not found there, the same as a real item that was never sent.</span></div>
+      <div class="trainer-note"><span class="trainer-tag">Trainer</span><span>The items are in L-BOSS now. The registers sell them after <strong>Events/Tasks → Deploy all changes</strong>. Until then a store item scanned at a lane is not found there, the same as a real item that was never sent.</span></div>
       ${W.saved === 'session' ? '<div class="wz-error" role="alert">This browser cannot keep the catalog. It works until you close the app. Load the file again next time.</div>' : ''}
       <div class="wz-row"><button class="lv-btn lv-btn-primary" onclick="W=null; switchView('lboss'); lbossSub('tasks')">Open L-BOSS Events/Tasks</button><button class="lv-btn" onclick="W=null; switchView('lpos')">Open L-POS</button><button class="lv-btn" onclick="W=null; switchView('lboss'); lbossSub('maint')">Open the L-BOSS PLU list</button><button class="lv-btn" onclick="openLbossExport()">Make L-BOSS import file…</button><button class="lv-btn" onclick="closeCatalogWizard(); openTrainerTools()">Back to Trainer tools</button></div>`;
   }
@@ -538,11 +538,14 @@ window.removeCatalog = async function() {
 };
 
 // ---------- Catalog chip (UX3): store bar + Trainer button ----------
+// The "not on this lane yet" warning is for trainers (and a PC nobody signed in on); trainees just see the catalog,
+// since loading and deploying it is the trainer's job (design fix, 17 Dec).
+function catalogWarnShown() { return catalogWaitingDeploy() && !(typeof signedRole === 'function' && signedRole() === 'student'); }
 function catalogChipText(short) {
   if (catalogSuspended && L) return 'Catalog: Demo (lesson)';
   if (!CAT || state.catalogOn === false) return 'Catalog: Demo store';
-  const wait = catalogWaitingDeploy();   // IM8: in L-BOSS, not yet on the lane you are at
-  return short ? `Catalog: Store (${CAT.rows.length.toLocaleString()})${wait ? ' ⚠ not on this lane yet' : ''}` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items${wait ? ' (in L-BOSS; not on this lane until Deploy all changes)' : ''}`;
+  const wait = catalogWarnShown();   // IM8: in L-BOSS, not yet on the lane you are at (trainers only)
+  return short ? `Catalog (${CAT.rows.length.toLocaleString()})${wait ? ' ⚠ not on lane yet' : ''}` : `Catalog: ${CAT.meta.name}, ${CAT.rows.length.toLocaleString()} items${wait ? ' (in L-BOSS; not on this lane until Deploy all changes)' : ''}`;
 }
 
 // ---------- L-BOSS PLU list: Find + 200-row pages (IM9) ----------
@@ -601,7 +604,7 @@ function renderStoreShelfChip() {
   const on = typeof laneCatalogActive === 'function' && laneCatalogActive();
   if (!on) { if (chip) chip.remove(); return; }
   if (!chip) { chip = document.createElement('button'); chip.id = 'chip-store-shelf'; chip.className = 'scan-chip trainer-aid'; chip.onclick = () => openStoreShelf(); box.appendChild(chip); }
-  chip.innerHTML = '<span class="trainer-tag">Trainer</span> Shelf: store items ▸';
+  chip.innerHTML = '<span class="trainer-tag">Training aid</span> Shelf: store items ▸';
 }
 function storeShelfItems() {
   const q = storeShelf.q.trim().toLowerCase(), sdp = storeShelf.sdp;
@@ -617,7 +620,7 @@ window.openStoreShelf = function() {
   if (!laneCatalogActive()) return;
   const sdps = [...CAT.subDepts.values()].sort((a, b) => (+a.no) - (+b.no));
   openModal(`Shelf: ${CAT.meta.name}`, `<div id="barcode-shelf" class="lv-toolbar" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-      <span class="trainer-tag">Trainer</span>
+      <span class="trainer-tag">Training aid</span>
       <input id="ss-q" class="lv-input" style="flex:1; min-width:180px;" placeholder="Search: PLU or description" value="${escHtml(storeShelf.q)}" oninput="storeShelf.q = this.value; renderStoreShelf()"/>
       <select id="ss-sdp" class="lv-select" style="width:auto;" onchange="storeShelf.sdp = this.value; storeShelf.seed = []; renderStoreShelf()"><option value="">All sub-departments</option>${sdps.map(s => `<option value="${escHtml(String(s.no))}" ${String(s.no) === storeShelf.sdp ? 'selected' : ''}>${escHtml(String(s.no))} — ${escHtml(s.name || s.dept || '')}</option>`).join('')}</select>
       <button class="lv-btn lv-btn-sm" onclick="storeShelf.seed = []; renderStoreShelf()">Shuffle</button>

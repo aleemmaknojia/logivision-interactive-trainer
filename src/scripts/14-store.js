@@ -192,14 +192,22 @@ function renderStoreBar() {
   const bar = document.getElementById('store-bar'); if (!bar) return;
   if (typeof renderStoreShelfChip === 'function') renderStoreShelfChip();   // the store-items shelf follows the lane (IM8)
   const show = STORE_BAR_VIEWS.includes(currentView) && state.storeBarOn !== false;
-  bar.classList.toggle('hidden', !show); renderStoreTabs(); renderLaneSwitch(); if (!show) return;
+  bar.classList.toggle('hidden', !show); renderStoreTabs(); renderLaneSwitch();
+  // Outside lessons the page header is shown, so the mode, Timeline and ⚙ buttons sit there: the bar stays one row and
+  // the register or L-BOSS starts higher up (design fix, 17 Dec). In lessons the header hides and they stay in the bar.
+  const top = document.getElementById('store-bar-tools'), inTop = !!top && show && !L;
+  if (top) { top.classList.toggle('hidden', !inTop); if (!inTop) top.innerHTML = ''; }
+  if (!show) return;
   const c = storeCounts(), up = laneReachable(), run = state.lane.posRunning;
-  const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok">✓ Online</span>`;
+  const laneState = !up ? `<span class="sb-bad">⛔ Not reachable</span>` : !run ? `<span class="sb-warn">⚠ L-POS not running</span>` : `<span class="sb-ok" title="Online">✓</span>`;
   const toLane = c.localOutbox + c.laneInbox;
   const posted = c.posted + c.deployOnly;
   const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
-  bar.innerHTML = `<span class="trainer-tag sb-keep">Trainer</span>
-    ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), catalogWaitingDeploy() ? 'sb-warn' : '', catalogWaitingDeploy() ? 'The store items are in L-BOSS but not on this lane yet. Send them with Events/Tasks → Deploy all changes.' : L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
+  const tools = `${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
+    <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
+    <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+  bar.innerHTML = `<span class="trainer-tag sb-keep">Training aid</span>
+    ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), catalogWarnShown() ? 'sb-warn' : '', catalogWarnShown() ? 'The store items are in L-BOSS but not on this lane yet. Send them with Events/Tasks → Deploy all changes.' : L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
     <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
     ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
     ${chip(`⇢ ${c.salesWaiting} sale${c.salesWaiting === 1 ? '' : 's'} waiting`, c.salesWaiting ? 'warn' : '', 'Sales still in the register Outbox, not yet collected by polling. Real: View Log → Status → Terminal 001 Outbox.', "openStoreStatus()")}
@@ -208,10 +216,8 @@ function renderStoreBar() {
       return `<button class="sb-chip" title="The other register. Click to walk to it." onclick="walkToLane('${id}')">▣ ${laneName(id)} ${st}${w ? ` · ${w} waiting` : ''}</button>`; }).join('')}
     <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
     ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
-    <span class="sb-spacer"></span>
-    ${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
-    <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
-    <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+    ${inTop ? '' : '<span class="sb-spacer"></span>' + tools}`;
+  if (inTop) top.innerHTML = tools;
 }
 // ---------- Program tabs (plan §5.4, switcher layout) ----------
 // One program at a time at full size, with tabs to switch, in lessons and tickets that use both L-POS and L-BOSS.
@@ -254,7 +260,7 @@ window.openStoreTimeline = function() {
   const body = rows.length ? rows.map((r, i) => `<div class="tl-row"><span class="tl-time">${new Date(r.t).toLocaleTimeString()}</span><span class="tl-src tl-${r.src.toLowerCase().replace('-', '')}">${r.src}</span><span class="tl-text">${escHtml(r.text)}
       <details class="tl-why"><summary>Why?</summary>${escHtml(r.why)}</details></span><button class="lv-btn lv-btn-sm" onclick="timelineShow(${i})">Show</button></div>`).join('')
     : '<p style="color:var(--muted);">Nothing has happened in the store yet. Ring a sale or post a change in L-BOSS.</p>';
-  openModal('Store timeline', `<div class="trainer-note u-mb10"><span class="trainer-tag">Trainer</span><span>A real store has no single timeline. Technicians piece this together from <strong>View Log</strong> (U/S/N/Ck/Lo), the <strong>Polling</strong> viewer and <strong>View Internal Process</strong>. [Show] opens the real screen.</span></div><div class="tl-list">${body}</div>`);
+  openModal('Store timeline', `<div class="trainer-note u-mb10"><span class="trainer-tag">Training aid</span><span>A real store has no single timeline. Technicians piece this together from <strong>View Log</strong> (U/S/N/Ck/Lo), the <strong>Polling</strong> viewer and <strong>View Internal Process</strong>. [Show] opens the real screen.</span></div><div class="tl-list">${body}</div>`);
   window._tlRows = rows;
 };
 window.timelineShow = function(i) {

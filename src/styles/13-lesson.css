@@ -123,3 +123,18 @@ body.lesson-active .lesson-rail {
 .qs-why { margin: 0; line-height: 1.5; }
 .quiz-opt:disabled { cursor: default; }
 .warmup-btn { margin: 6px 0 2px; }
+
+/* Reading lessons (0.1, 0.3): the page in the main area, at a comfortable reading size (design fix, 17 Dec) */
+.read-stage { display: none; }
+body.read-stage-on .read-stage { display: block; max-width: 720px; margin: 8px auto 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 32px; }
+body.read-stage-on .view-section { display: none !important; }
+.rs-kicker { font-size: var(--fs-label); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.rs-title { font-size: 21px; margin: 4px 0 14px; color: var(--text); }
+.rs-note { font-size: var(--fs-small); color: var(--text-2); margin: 0 0 12px; }
+.rs-body { font-size: 15px; line-height: 1.6; color: var(--text); max-width: 70ch; }
+.rs-body p { margin: 0 0 10px; }
+.rs-body ul { padding-left: 20px; margin: 6px 0 12px; }
+.rs-body li { margin-bottom: 4px; }
+.rs-sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+.rs-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+:is(body.text-large, body.text-larger) .read-stage { zoom: var(--tz); }

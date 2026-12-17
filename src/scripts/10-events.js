@@ -71,7 +71,7 @@ function keyIsDimmed(label) { return !!(focusKeys && !focusKeys.has(label)); }
 function keyBlockedByFocus(label) {
   if (!keyIsDimmed(label)) return false;
   const n = KEY_MODULE[label];
-  showToast(`Trainer: [${label}] is covered ${n ? 'in Module ' + n : 'later in the course'}. ${L ? 'It is switched off in this lesson.' : 'Switch the register to Full in the Trainer bar to use it now.'}`);
+  showToast(`Trainer: [${label}] is covered ${n ? 'in Module ' + n : 'later in the course'}. ${L ? 'It is switched off in this lesson.' : 'Choose Full at the top of the page to use it now.'}`);
   emit('key_blocked', { label });
   return true;
 }
