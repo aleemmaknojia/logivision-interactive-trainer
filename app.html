@@ -2457,7 +2457,7 @@
     }
     function createInitialState() {
       const s = createInitialStateBase();
-      s.activeLane = '001'; s.parkedLanes = { '002': makeParkedLane(s.posDb) };
+      s.activeLane = '001'; s.parkedLanes = { '002': makeParkedLane(s.posDb) }; s.ckAligned = true;
       return s;
     }
     function createInitialStateBase() {
@@ -2549,6 +2549,10 @@
       if (!s.activeLane) s.activeLane = '001';
       if (!s.parkedLanes || typeof s.parkedLanes !== 'object') s.parkedLanes = {};
       if (s.activeLane === '001' && !s.parkedLanes['002']) s.parkedLanes['002'] = makeParkedLane(s.posDb);
+      if (!s.ckAligned) {   // once: older saves dropped Outbox sales in ticket setups but kept them in the journal
+        const keep = new Set((s.ejLog || []).map(r => r.inv).concat((s.posOutbox || []).map(r => r.inv)));
+        s.laneJournal = (s.laneJournal || []).filter(r => keep.has(r.inv)); s.ckAligned = true;
+      }
       return s;
     }
 
@@ -2746,7 +2750,8 @@
         ${row('Licence', 'demo/training install vs. hardware key (KeyRdr)', state.demoMode ? `⚠ Demo (${fmtMoney(state.demoSalesTotal)} / $100)` : '✓ Sentinel key', `<button class="lv-btn lv-btn-sm" onclick="toggleDemoKey()">${state.demoMode ? 'Use Sentinel key' : 'Use demo licence'}</button>`)}
         ${row('L-BOSS program', 'closed for FileMaint, or crashed', state.lbossOpen ? '✓ Running' : '⛔ Closed', `<button class="lv-btn lv-btn-sm" onclick="toggleLbossOpen(); openTrainerTools()">${state.lbossOpen ? 'Close L-BOSS' : 'Re-launch L-BOSS'}</button>`)}
         ${row('Store catalog', 'not a fault: a supervisor loads a store\'s item list so practice uses familiar products', typeof catalogLoaded === 'function' && catalogLoaded() ? escHtml(catalogChipText(false)) : 'Demo store only', L ? '<span style="font-size:12px; color:var(--muted);">Finish or leave the lesson first</span>' : '<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="openCatalogWizard()">Load a store catalog…</button>' + (typeof catalogLoaded === 'function' && catalogLoaded() ? '<button class="lv-btn lv-btn-sm" onclick="openLbossExport()">Make L-BOSS import file…</button>' : '') + '</span>')}
-        ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>`)}`);
+        ${row('Bad import file', 'a file with a broken line was dropped in the Inbox; L-BOSS moved it to Unprocessed', state.unprocessed.length ? `⚠ ${state.unprocessed.length} unprocessed` : '✓ None', `<span style="display:flex; gap:6px;"><button class="lv-btn lv-btn-sm" onclick="injectFault(); openTrainerTools()">Put one in the Inbox</button>${state.unprocessed.length ? '<button class="lv-btn lv-btn-sm" onclick="state.unprocessed = []; saveState(); renderLbossSub(); openTrainerTools()">Clear</button>' : ''}</span>`)}
+        ${row('Polling', 'someone used Quit polling in the Polling viewer', state.pollingStopped ? '⛔ Stopped' : '✓ Running', `<button class="lv-btn lv-btn-sm" onclick="togglePolling(); openTrainerTools()">${state.pollingStopped ? 'Start polling' : 'Quit polling'}</button>`)}`);
     };
     window.toggleNetwork = function(id) {
       id = id || state.activeLane;
@@ -3389,7 +3394,8 @@
     }
     // Polling visits every lane (plan P4.2): each one gets its Local Outbox files and gives up its Outbox sales.
     function runPollingCycle(isManual) {
-      if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Restart Polling first.'); return; }
+      if (!state.lbossOpen) return;   // polling runs inside L-BOSS
+      if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Polling was stopped (Quit polling). Press <strong>Start All</strong>, or close and launch L-BOSS again.'); return; }
       if (!isManual && Date.now() < autoPollHoldUntil) return;
       const res = LANE_IDS.map(id => withLane(id, () => Object.assign({ id, host: laneHost() }, pollLane())));
       const down = res.filter(r => r.down), delivered = res.reduce((t, r) => t + (r.delivered || 0), 0), count = res.reduce((t, r) => t + (r.count || 0), 0);
@@ -3408,30 +3414,30 @@
       const delivered = flushLocalOutbox();
       if (state.demoMode && state.demoSalesTotal >= 100) return { delivered, demoBlocked: true };
       let count = 0;
-      while (state.posOutbox.length) {
-        const rec = state.posOutbox.shift();
-        if (rec.offline) markFlag('offlineSaleRecovered');
-        state.ejLog.unshift(rec);
-        state.demoSalesTotal = +(state.demoSalesTotal + rec.total).toFixed(2);
-        (rec.items || []).forEach(it => {
-          if (it.type === 'item' && it.plu) {
-            [state.lbossDb.plus, state.posDb.plus].forEach(arr => {
-              const p = arr.find(x => x.plu === it.plu);
-              if (p) {
-                p.soldQty = +((p.soldQty || 0) + (it.qty || 1)).toFixed(2);
-                p.soldAmt = +((p.soldAmt || 0) + (it.total || 0)).toFixed(2);
-                p.stock = +((p.stock ?? 50) - (it.qty || 1)).toFixed(2);
-              }
-            });
-          }
-        });
-        state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} absorbed Inv#${rec.inv} (${fmtMoney(rec.total)})`);
-        addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
-        state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
-        count++;
-      }
+      while (state.posOutbox.length) { postSale(state.posOutbox.shift(), 'absorbed'); count++; }
       if (count > 0) emit('poll_collected', { count });
       return { delivered, count };
+    }
+    // L-BOSS posts one sale from the lane swapped in (polling, or Ck → Reprocess day).
+    function postSale(rec, how) {
+      if (rec.offline) markFlag('offlineSaleRecovered');
+      state.ejLog.unshift(rec);
+      state.demoSalesTotal = +(state.demoSalesTotal + rec.total).toFixed(2);
+      (rec.items || []).forEach(it => {
+        if (it.type === 'item' && it.plu) {
+          [state.lbossDb.plus, state.posDb.plus].forEach(arr => {
+            const p = arr.find(x => x.plu === it.plu);
+            if (p) {
+              p.soldQty = +((p.soldQty || 0) + (it.qty || 1)).toFixed(2);
+              p.soldAmt = +((p.soldAmt || 0) + (it.total || 0)).toFixed(2);
+              p.stock = +((p.stock ?? 50) - (it.qty || 1)).toFixed(2);
+            }
+          });
+        }
+      });
+      state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} ${how} Inv#${rec.inv} (${fmtMoney(rec.total)})`);
+      addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
+      state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
     }
 
     function finalizeSale(tots, lastMethod) {
@@ -3658,9 +3664,23 @@
     let currentLbossSub = 'maint', currentMaintTab = 'plu', currentViewLogTab = 'S', loViewIdx = 0, vipFrozen = false, vipStopped = false;
     function lbossSub(sub) { if (!state.lbossOpen) { posAlert('L-BOSS Closed', 'Re-Launch L-BOSS first.'); return; } currentLbossSub = sub; renderLbossSub(); emit('lboss_screen', { sub }); }
     window.lbossSub = lbossSub;
-    window.toggleLbossOpen = function() { state.lbossOpen = !state.lbossOpen; saveState(); renderLbossSub(); };
+    // Closing L-BOSS stops polling; launching it again starts polling again, even after Quit polling (PG §13.4.3).
+    window.toggleLbossOpen = function() {
+      state.lbossOpen = !state.lbossOpen;
+      if (state.lbossOpen && state.pollingStopped) { state.pollingStopped = false; state.pollingLog.unshift(`${nowTime()} L-BOSS started: polling started`); emit('polling', { on: true }); }
+      emit('lboss_open', { open: state.lbossOpen });
+      saveState(); renderLbossSub(); renderStoreBar();
+      if (state.lbossOpen && state.autoPoll) setTimeout(() => runPollingCycle(false), 350);
+    };
+    // Polling viewer: Quit polling / Start All.
+    window.togglePolling = function() {
+      state.pollingStopped = !state.pollingStopped;
+      state.pollingLog.unshift(`${nowTime()} ${state.pollingStopped ? 'Quit polling: polling stopped by the user' : 'Start All: polling started'}`);
+      emit('polling', { on: !state.pollingStopped });
+      saveState(); renderLbossSub(); renderStoreBar();
+    };
     // PG p.108/p.121: an import with errors raises an Urgent message and the file moves to Unprocessed (Reprocess after fixing).
-    window.injectFault = function() { state.urgentMsgs.push('Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.'); state.unprocessed.push({ name: 'PRICES.csv', reason: 'Line 4: price field is not a number' }); saveState(); renderLbossSub(); showToast('Trainer: a bad import file is now in Unprocessed'); };
+    window.injectFault = function() { state.urgentMsgs.push('Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.'); state.unprocessed.push({ name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }); saveState(); renderLbossSub(); showToast('Trainer: a bad import file is now in Unprocessed'); };
     window.lbossAction = function(act) { if (act === 'login') openModal('L-BOSS Login / Security Level', `<div style="margin-bottom:10px;">Current: <strong>Level ${state.lbossLevel} - ${state.lbossUser}</strong></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${[[0,'No User (Locked)'],[2,'Cashier'],[3,'Clerk'],[4,'Assistant Mgr'],[5,'Manager'],[6,'Owner'],[7,'Programmer']].map(([l,n])=>`<button class="lv-btn" style="justify-content:flex-start;" onclick="setLbossLogin(${l},'${n}')">Level ${l}: ${n}</button>`).join('')}</div>`); };
     window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; markFlag('securityLoginSwitched'); closeModal(); saveState(); renderLbossSub(); };
     window.maintTab = function(t) { currentMaintTab = t; renderLbossSub(); emit('maint_tab', { tab: t }); };
@@ -3829,20 +3849,51 @@
       const b = document.getElementById('viewlog-body'); if (!b) return;
       if (currentViewLogTab === 'U') b.innerHTML = state.urgentMsgs.length ? state.urgentMsgs.map((m, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><span style="color:#b91c1c; font-weight:700;">${m}</span><button class="win-btn" onclick="state.urgentMsgs.splice(${i},1); emit('urgent_deleted'); saveState(); renderLbossSub()">X Delete</button></div>`).join('') : 'No Urgent Messages.';
       else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '(Archive bit ON!)' : ''}</div>${(() => { const n = LANE_IDS.reduce((t, id) => t + laneData(id).localOutbox.length, 0), who = LANE_IDS.filter(id => laneData(id).localOutbox.length).map(id => laneName(id)).join(', ');
-      return `<div style="padding-left:16px; ${n ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${n}) ${n ? `← waiting for an unreachable lane (${who})` : ''}</div>`; })()}<div style="padding-left:16px;">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div>${LANE_IDS.map(id => { const d = laneData(id); return `<div>[-] 001 ${id} Terminal ${Number(id)} ${d.networkDown ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${d.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${d.lane.inbox.length}) ${d.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${d.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${d.posOutbox.length}) ${d.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div>`; }).join('')}</div>`;
+      return `<div style="padding-left:16px; ${n ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${n}) ${n ? `← waiting for an unreachable lane (${who})` : ''}</div>`; })()}<div style="padding-left:16px; ${state.unprocessed.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" id="lb-reprocess" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div>${state.unprocessed.map(f => `<div style="padding-left:34px; font-size:11.5px;">${escHtml(f.name)}</div>`).join('')}${LANE_IDS.map(id => { const d = laneData(id); return `<div>[-] 001 ${id} Terminal ${Number(id)} ${d.networkDown ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${d.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${d.lane.inbox.length}) ${d.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${d.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${d.posOutbox.length}) ${d.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div>`; }).join('')}</div>`;
       else if (currentViewLogTab === 'N') b.innerHTML = state.normalMsgs.map(m => `<div>• ${m}</div>`).join('');
       else if (currentViewLogTab === 'Ck') {
-        const bossTot = state.ejLog.reduce((s, r) => s + r.total, 0), regTot = bossTot + LANE_IDS.reduce((t, id) => t + laneData(id).posOutbox.reduce((s, r) => s + r.total, 0), 0), diff = +(regTot - bossTot).toFixed(2), unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
-        b.innerHTML = `<strong>Ck — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th></tr><tr><td>001 001 Terminal 1</td><td>${fmtMoney(bossTot)}</td><td>${fmtMoney(regTot)}</td><td style="font-weight:700; color:${diff ? '#b91c1c' : '#15803d'};">${fmtMoney(diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td></tr></table>`;
+        const unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
+        b.innerHTML = `<strong>Ck — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th><th></th></tr>${LANE_IDS.map(id => { const c = ckLane(id);
+          return `<tr><td>001 ${id} Terminal ${Number(id)}</td><td>${fmtMoney(c.posted)}</td><td>${fmtMoney(c.reg)}</td><td style="font-weight:700; color:${c.diff ? '#b91c1c' : '#15803d'};">${fmtMoney(c.diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td><td>${c.diff ? `<button class="win-btn" id="lb-reprocess-day-${id}" onclick="reprocessDay('${id}')">Reprocess day</button>` : ''}</td></tr>`; }).join('')}</table>`;
       } else if (currentViewLogTab === 'Lo') {
         const titles = ['View 1: Sent to lanes (No status returned)', 'View 2: Received by POS (Failed)', 'View 3: ALL Files Transferred (30-day log)'];
         b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${(loViewIdx === 2 ? state.loLog : []).map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px;">${x.time} | ${x.file} | ${x.dir} | ${x.status}</div>`).join('') || 'No entries (click Lo to cycle 1->2->3).'}</div>`;
       }
     }
-    window.reprocessUnproc = function() { state.unprocessed = []; state.normalMsgs.unshift('Reprocessed files successfully.'); saveState(); renderLbossSub(); };
+    // Reprocess tries each file again: a file that was only locked imports; a file with a bad line comes straight back (PG §13.1.1).
+    window.reprocessUnproc = function() {
+      if (!state.unprocessed.length) return;
+      const ok = state.unprocessed.filter(f => f.retryOk), bad = state.unprocessed.filter(f => !f.retryOk);
+      ok.forEach(f => state.normalMsgs.unshift(`${nowTime().slice(0, 8)} Reprocessed ${f.name}: imported OK.`));
+      bad.forEach(f => { f.tries = (f.tries || 0) + 1; state.urgentMsgs.push(`Import errors in ${f.name} (${f.reason.charAt(0).toLowerCase() + f.reason.slice(1)}). File moved to Unprocessed again.`); });
+      state.unprocessed = bad;
+      emit('reprocess', { ok: ok.length, failed: bad.length, names: bad.map(f => f.name) });
+      saveState(); renderLbossSub();
+      showToast(bad.length ? `${ok.length} file(s) imported; ${bad.map(f => f.name).join(', ')} went back to Unprocessed` : `${ok.length} file(s) imported`);
+    };
+    // Ck for one lane: the lane's own journal against what L-BOSS has posted. Missing sales are either still in the
+    // register Outbox (polling will bring them) or were collected but not posted (Reprocess day).
+    function ckLane(id) {
+      const d = laneData(id), posted = new Set(state.ejLog.map(r => r.inv)), out = new Set(d.posOutbox.map(r => r.inv));
+      const reg = +d.laneJournal.reduce((t, r) => t + r.total, 0).toFixed(2), missing = d.laneJournal.filter(r => !posted.has(r.inv));
+      const diff = +missing.reduce((t, r) => t + r.total, 0).toFixed(2);
+      return { reg, posted: +(reg - diff).toFixed(2), diff, unposted: missing.filter(r => !out.has(r.inv)), waiting: missing.filter(r => out.has(r.inv)).length };
+    }
+    function ckDiffTotal() { return +LANE_IDS.reduce((t, id) => t + Math.abs(ckLane(id).diff), 0).toFixed(2); }
+    window.reprocessDay = function(id) {
+      const d = laneData(id);
+      if (d.networkDown) { posAlert('Reprocess day', `Cannot reach ${laneName(id)}: L-BOSS needs the lane's journal to reprocess the day.`); return; }
+      const c = ckLane(id);
+      withLane(id, () => c.unposted.forEach(rec => postSale(clone(rec), 'reprocessed')));
+      state.ejLog.sort((a, b) => b.inv - a.inv);
+      state.normalMsgs.unshift(`${nowTime().slice(0, 8)} Reprocess day 001 ${id}: ${c.unposted.length} sale(s) posted from the lane journal.`);
+      emit('reprocess_day', { lane: id, count: c.unposted.length });
+      saveState(); renderLbossSub();
+      posAlert('Reprocess day', `${c.unposted.length} sale(s) from ${laneName(id)} posted to L-BOSS.` + (c.waiting ? `<br>${c.waiting} sale(s) are still in the register Outbox; polling collects those.` : ''));
+    };
     function renderVip(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>View Internal Process (Mailslot Live Monitor)</strong><div style="display:flex; gap:6px; margin:6px 0;"><button class="win-btn" onclick="vipFreezeToggle()">${vipFrozen ? 'Unfreeze' : 'Freeze (no skip)'}</button><button class="win-btn" onclick="vipStopped=!vipStopped; renderLbossSub()">${vipStopped ? 'Restart (Files>Stop)' : 'Files > Stop (skips lines)'}</button><button class="win-btn" onclick="addMailslot('Send Key MailSlot'); addMailslot('Mailslot received: Key info'); saveState(); renderLbossSub()">Read Key</button></div><div class="win-inset" style="height:290px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px;">${vipStopped ? '<em>[Display Stopped]</em>' : state.mailslotLog.map(l => `<div>${l}</div>`).join('')}</div></div>`; }
     window.vipFreezeToggle = function() { vipFrozen = !vipFrozen; renderLbossSub(); };
-    function renderPolling(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong>Polling.exe (System Tray Utility)</strong><label style="font-size:12px; font-weight:600; cursor:pointer;"><input type="checkbox" ${state.autoPoll ? 'checked' : ''} onchange="state.autoPoll=this.checked; saveState(); renderLbossSub();"/> Auto-Poll Sales from all lanes</label></div><div class="win-inset" style="height:150px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px; margin:8px 0;">${state.pollingLog.map(l => `<div>${l}</div>`).join('')}</div><table class="sim-table"><tr><th>Store</th><th>Term</th><th>Status</th><th>Outbox</th><th>Actions</th></tr>${LANE_IDS.map((id, i) => { const d = laneData(id); return `<tr><td>001</td><td>${id}</td><td>${state.pollingStopped ? 'Stopped' : (d.networkDown ? 'Offline' : 'Running')}</td><td>${d.posOutbox.length} files</td>${i ? '' : `<td rowspan="${LANE_IDS.length}"><button class="win-btn" id="lb-comm-now" onclick="communicateNow()">Communicate Now</button> <button class="win-btn" onclick="state.pollingStopped=!state.pollingStopped; saveState(); renderLbossSub()">${state.pollingStopped ? 'Start All' : 'Quit Polling'}</button></td>`}</tr>`; }).join('')}</table></div>`; }
+    function renderPolling(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong>Polling.exe (System Tray Utility)</strong><label style="font-size:12px; font-weight:600; cursor:pointer;"><input type="checkbox" ${state.autoPoll ? 'checked' : ''} onchange="state.autoPoll=this.checked; saveState(); renderLbossSub();"/> Auto-Poll Sales from all lanes</label></div><div class="win-inset" style="height:150px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px; margin:8px 0;">${state.pollingLog.map(l => `<div>${l}</div>`).join('')}</div><table class="sim-table"><tr><th>Store</th><th>Term</th><th>Status</th><th>Outbox</th><th>Actions</th></tr>${LANE_IDS.map((id, i) => { const d = laneData(id); return `<tr><td>001</td><td>${id}</td><td>${state.pollingStopped ? 'Stopped' : (d.networkDown ? 'Offline' : 'Running')}</td><td>${d.posOutbox.length} files</td>${i ? '' : `<td rowspan="${LANE_IDS.length}"><button class="win-btn" id="lb-comm-now" onclick="communicateNow()">Communicate Now</button> <button class="win-btn" id="lb-poll-toggle" onclick="togglePolling()">${state.pollingStopped ? 'Start All' : 'Quit Polling'}</button></td>`}</tr>`; }).join('')}</table></div>`; }
     window.communicateNow = function() { runPollingCycle(true); };
     function renderEJ(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Electronic Journal (EJ) — ${state.ejLog.length} Recorded Sale(s)</strong><div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">${state.ejLog.map(r => `<pre class="win-inset" style="margin:0; padding:8px; font-size:11.5px; font-family:Consolas,monospace;">${r.receiptText}</pre>`).join('') || '<div class="win-inset" style="padding:10px;">No sales recorded in EJ yet.</div>'}</div></div>`; }
     function renderReportSql(ws) {
@@ -5008,7 +5059,7 @@
         ]
       },
       {
-        id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Stores with more than one register: one lane up to date, another behind. View Log, Polling, Unprocessed files.', stretch: true, missions: [],
+        id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Communication between the registers and L-BOSS: a lane left behind, stopped polling, Unprocessed files and the Ck check. The help fades as in 5a.', stretch: true, missions: [],
         lessons: [
           {
             id: '5b.1', title: 'Lane 2 rings the old price', minutes: 9, kind: 'ticket', fade: 1, views: ['lpos', 'lboss'],
@@ -5027,6 +5078,58 @@
               { t: 'The new price was never sent.', ok: false, why: 'It was sent: Lane 1 got it straight away. View Log showed the copy for Lane 2 waiting in the Local Outbox.' },
               { t: 'Lane 2 needed a Price Modify.', ok: false, why: 'Price Modify changes one sale. The item price comes from L-BOSS.' } ] } ],
             debrief: { did: ['Compared the two lanes, found the Lane 2 copy waiting in the Local Outbox, restored the link and proved the price on Lane 2.'], matters: 'One lane right and one wrong → the change was sent; look at what is different about the wrong lane. View Log → Status lists each terminal.', mistake: 'Sending the price again from L-BOSS: it only adds another copy to the Local Outbox until the lane is reachable.', real: 'Each register has its own Inbox and Outbox. View Log → Status lists them per terminal (001 001, 001 002).' }
+          },
+          {
+            id: '5b.2', title: 'Nothing has polled since this morning', minutes: 7, kind: 'ticket', fade: 2, views: ['lboss', 'lpos'],
+            ticket: { from: 'Store owner, by phone', priority: 'High', text: 'The office report has not moved since about nine this morning. Both lanes are ringing fine and the network light is on.' },
+            why: 'The goals are hidden. Follow the sales from the lanes to the office and find where they stop.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => seedLaneSales(3, false)); withLane('002', () => seedLaneSales(2, false)); state.pollingStopped = true; state.pollingLog.unshift('09:02:11.410 Quit polling: polling stopped by the user'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Get both lanes\' sales into L-BOSS and prove nothing is missing.', steps: [
+              { text: 'Find where the sales are (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: both lanes reachable, sales in both register Outboxes.' },
+              { text: 'Check the polling program', on: e => e.type === 'lboss_screen' && e.sub === 'polling', hint: 'L-BOSS → File: <strong>View Polling Status</strong>. What does the Status column say?' },
+              { text: 'Start polling again', done: () => !state.pollingStopped, hint: 'Polling viewer → <strong>Start All</strong>. Closing and launching L-BOSS again also restarts it (PG §13.4.3).' },
+              { text: 'Get the waiting sales in', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length), hint: '<strong>Communicate Now</strong> collects them at once.' },
+              { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>: $ Difference $0.00 on both terminals.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'Someone used Quit polling, so L-BOSS stopped collecting sales from every lane.', ok: true, why: 'Right. The lanes and the network were fine; the Polling viewer said Stopped.' },
+              { t: 'The network to the lanes was down.', ok: false, why: 'View Log → S showed both lanes reachable. Only the collecting had stopped.' },
+              { t: 'The lanes were not saving their sales.', ok: false, why: 'The sales were in the register Outboxes, waiting to be collected.' } ] } ],
+            debrief: { did: ['Followed the sales to the register Outboxes, found polling stopped, restarted it and checked Ck.'], matters: 'Every lane stuck at once points at the office side (polling, L-BOSS), not at one lane.', mistake: 'Restarting the lane PCs: they were fine, and it loses time on a busy morning.', real: 'If polling stops again by itself, note the time and escalate: something on the server is stopping it.' }
+          },
+          {
+            id: '5b.3', title: 'Unprocessed is flashing', minutes: 7, kind: 'ticket', fade: 2, views: ['lboss'],
+            ticket: { from: 'Assistant manager, by phone', priority: 'Normal', text: 'There is an orange "Unprocessed" button flashing on the L-BOSS screen since the price files came in this morning. What do we do?' },
+            why: 'Read what L-BOSS says before you press anything. Then decide what is yours to fix.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.unprocessed = [{ name: 'SALEPRICE.csv', reason: 'File was in use by another program during the import', retryOk: true }, { name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }]; state.urgentMsgs = ['Import errors in SALEPRICE.csv (file was in use by another program during the import). File moved to Unprocessed.', 'Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Get the good file imported and deal with the one that cannot be.', steps: [
+              { text: 'Read why the files failed (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>U</strong>.' },
+              { text: 'Find the files (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>S</strong> → Unprocessed.' },
+              { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → S → Unprocessed → <strong>Reprocess Files</strong>.' },
+              { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'SALEPRICE.csv was only locked during the import, so Reprocess fixed it. PRICES.csv has a bad line, so it came back and has to be fixed at the source.', ok: true, why: 'Right: reprocess once; if a file comes back, read why and escalate.' },
+              { t: 'Both files were bad.', ok: false, why: 'SALEPRICE.csv imported as soon as it was reprocessed: it had only been in use.' },
+              { t: 'Delete the Unprocessed files to stop the flashing.', ok: false, why: 'Then the prices in them are lost and nobody knows. Escalate instead.' } ] } ],
+            debrief: { did: ['Read the urgent messages, reprocessed the files and escalated the one with a bad line.'], matters: 'Reprocess fixes timing problems (a file in use). It cannot fix a bad file.', mistake: 'Opening the store\'s price file and editing it yourself: it belongs to whoever sends it.', real: 'On site you right-click Unprocessed in View Log → Status → Reprocess (PG §13.1.1).' }
+          },
+          {
+            id: '5b.4', title: 'The report does not match the registers', minutes: 8, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
+            ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Lane 1\'s tape says it took more today than the L-BOSS sales report shows. L-BOSS was closed for a backup around lunch.' },
+            why: 'No store status chips: use what L-BOSS gives you to compare the lanes with the office.',
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => { seedLaneSales(3, false); state.posOutbox = []; }); state.normalMsgs.unshift('12:31:07 Polling 001 001: 3 file(s) collected; posting stopped (L-BOSS closed for FileMaint).'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            solo: { goal: 'Make L-BOSS agree with Lane 1 for today.', steps: [
+              { text: 'Compare L-BOSS with the lanes (View Log → Ck)', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck', hint: 'View Log → <strong>Ck</strong>: the $ Difference per terminal.' },
+              { text: 'Check nothing is still waiting on the lanes (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'Both register Outboxes are empty: the sales were collected, so they are not lost on the lane.' },
+              { text: 'Reprocess the day for Lane 1', on: e => e.type === 'reprocess_day' && e.lane === '001' && e.count > 0, hint: 'View Log → Ck → <strong>Reprocess day</strong> on 001 001.' },
+              { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005 }
+            ] },
+            quiz: [ { q: 'What was wrong?', options: [
+              { t: 'The sales were collected, but L-BOSS stopped posting them when it was closed for the backup, so Ck showed a difference until the day was reprocessed.', ok: true, why: 'Right. Ck compares each lane with what L-BOSS posted; the difference should be zero.' },
+              { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → S showed the Outbox empty: polling had collected them.' },
+              { t: 'A cashier voided the sales.', ok: false, why: 'The lane journal still has them; voided sales would not be on the tape either.' } ] } ],
+            debrief: { did: ['Used Ck to find the difference, ruled out the Outbox, reprocessed the day and checked Ck again.'], matters: 'The Ck difference should be zero. If it is not, find out whether sales are waiting (S) or were missed (reprocess).', mistake: 'Telling the owner the sales are lost: the lane journal still had every one.', real: 'View Log → Check icon; reprocess the day when the difference is not zero (PG §13.1.1).' }
           }
         ]
       },
@@ -5559,7 +5662,7 @@
     // ---------- L-BOSS look-don't-change mode (plan §4.3, review Q3) ----------
     const LBOSS_EDIT_ACTIONS = ['openNewPluForm','saveNewPluRecord','postPluChange','deploySingleSatellite','addClientRecord','addOperatorRecord','addPriceBatch','applyBatchBestPrice',
       'stageImportCsv','toggleImportArchiveBit','runInboxImport','executeSqlFile','deployAllChanges','reprocessUnproc','setSecRule','postInventoryEntry','saveFormObj','editFormObj',
-      'toggleTermGroup','linkTlzr','communicateNow','vipFreezeToggle','setLbossLogin','toggleLbossOpen','runSqlTest'];
+      'toggleTermGroup','linkTlzr','communicateNow','togglePolling','reprocessDay','vipFreezeToggle','setLbossLogin','toggleLbossOpen','runSqlTest'];
     // Called from 20-startup.js, after every script has defined its actions.
     function guardLbossActions() { LBOSS_EDIT_ACTIONS.forEach(name => {
       const orig = window[name]; if (typeof orig !== 'function') return;
@@ -6019,9 +6122,15 @@
     setInterval(() => { if (state.autoPoll && !state.pollingStopped && LANE_IDS.some(id => { const d = laneData(id); return d && !d.networkDown && (d.posOutbox.length || d.localOutbox.length); })) runPollingCycle(false); }, 15000);
 
     // ---------- Ticket scenarios: put the store into a known broken state ----------
+    // The lane journal keeps only sales L-BOSS has posted or that still wait in the register Outbox.
+    function alignLaneJournal(lane) {
+      const keep = new Set(state.ejLog.map(r => r.inv).concat(lane.posOutbox.map(r => r.inv)));
+      lane.laneJournal = lane.laneJournal.filter(r => keep.has(r.inv));
+    }
     function resetStoreQueues() {
       resetOtherLanes();
       state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true;
+      alignLaneJournal(state);   // sales thrown away with the Outbox leave the journal too, so Ck starts at $0.00
       state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
       state.urgentMsgs = []; state.demoMode = false; state.demoSalesTotal = 0;
     }

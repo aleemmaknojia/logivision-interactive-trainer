@@ -253,9 +253,15 @@ window.timelineShow = function(i) {
 setInterval(() => { if (state.autoPoll && !state.pollingStopped && LANE_IDS.some(id => { const d = laneData(id); return d && !d.networkDown && (d.posOutbox.length || d.localOutbox.length); })) runPollingCycle(false); }, 15000);
 
 // ---------- Ticket scenarios: put the store into a known broken state ----------
+// The lane journal keeps only sales L-BOSS has posted or that still wait in the register Outbox.
+function alignLaneJournal(lane) {
+  const keep = new Set(state.ejLog.map(r => r.inv).concat(lane.posOutbox.map(r => r.inv)));
+  lane.laneJournal = lane.laneJournal.filter(r => keep.has(r.inv));
+}
 function resetStoreQueues() {
   resetOtherLanes();
   state.posOutbox = []; state.localOutbox = []; state.lane.inbox = []; state.lane.posRunning = true;
+  alignLaneJournal(state);   // sales thrown away with the Outbox leave the journal too, so Ck starts at $0.00
   state.pendingDeployItems = []; state.pendingOps = []; state.pendingClients = []; state.pendingBatchPlus = []; state.pendingPosSetupDeploy = false;
   state.urgentMsgs = []; state.demoMode = false; state.demoSalesTotal = 0;
 }

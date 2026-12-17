@@ -58,7 +58,7 @@ function makeParkedLane(posDb) {
 }
 function createInitialState() {
   const s = createInitialStateBase();
-  s.activeLane = '001'; s.parkedLanes = { '002': makeParkedLane(s.posDb) };
+  s.activeLane = '001'; s.parkedLanes = { '002': makeParkedLane(s.posDb) }; s.ckAligned = true;
   return s;
 }
 function createInitialStateBase() {
@@ -150,6 +150,10 @@ function migrateState(s) {
   if (!s.activeLane) s.activeLane = '001';
   if (!s.parkedLanes || typeof s.parkedLanes !== 'object') s.parkedLanes = {};
   if (s.activeLane === '001' && !s.parkedLanes['002']) s.parkedLanes['002'] = makeParkedLane(s.posDb);
+  if (!s.ckAligned) {   // once: older saves dropped Outbox sales in ticket setups but kept them in the journal
+    const keep = new Set((s.ejLog || []).map(r => r.inv).concat((s.posOutbox || []).map(r => r.inv)));
+    s.laneJournal = (s.laneJournal || []).filter(r => keep.has(r.inv)); s.ckAligned = true;
+  }
   return s;
 }
 

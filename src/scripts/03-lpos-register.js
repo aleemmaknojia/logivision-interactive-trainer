@@ -496,7 +496,8 @@ function tenderPayment(method) {
 }
 // Polling visits every lane (plan P4.2): each one gets its Local Outbox files and gives up its Outbox sales.
 function runPollingCycle(isManual) {
-  if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Restart Polling first.'); return; }
+  if (!state.lbossOpen) return;   // polling runs inside L-BOSS
+  if (state.pollingStopped) { if (isManual) posAlert('Polling Stopped', 'Polling was stopped (Quit polling). Press <strong>Start All</strong>, or close and launch L-BOSS again.'); return; }
   if (!isManual && Date.now() < autoPollHoldUntil) return;
   const res = LANE_IDS.map(id => withLane(id, () => Object.assign({ id, host: laneHost() }, pollLane())));
   const down = res.filter(r => r.down), delivered = res.reduce((t, r) => t + (r.delivered || 0), 0), count = res.reduce((t, r) => t + (r.count || 0), 0);
@@ -515,30 +516,30 @@ function pollLane() {
   const delivered = flushLocalOutbox();
   if (state.demoMode && state.demoSalesTotal >= 100) return { delivered, demoBlocked: true };
   let count = 0;
-  while (state.posOutbox.length) {
-    const rec = state.posOutbox.shift();
-    if (rec.offline) markFlag('offlineSaleRecovered');
-    state.ejLog.unshift(rec);
-    state.demoSalesTotal = +(state.demoSalesTotal + rec.total).toFixed(2);
-    (rec.items || []).forEach(it => {
-      if (it.type === 'item' && it.plu) {
-        [state.lbossDb.plus, state.posDb.plus].forEach(arr => {
-          const p = arr.find(x => x.plu === it.plu);
-          if (p) {
-            p.soldQty = +((p.soldQty || 0) + (it.qty || 1)).toFixed(2);
-            p.soldAmt = +((p.soldAmt || 0) + (it.total || 0)).toFixed(2);
-            p.stock = +((p.stock ?? 50) - (it.qty || 1)).toFixed(2);
-          }
-        });
-      }
-    });
-    state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} absorbed Inv#${rec.inv} (${fmtMoney(rec.total)})`);
-    addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
-    state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
-    count++;
-  }
+  while (state.posOutbox.length) { postSale(state.posOutbox.shift(), 'absorbed'); count++; }
   if (count > 0) emit('poll_collected', { count });
   return { delivered, count };
+}
+// L-BOSS posts one sale from the lane swapped in (polling, or Ck → Reprocess day).
+function postSale(rec, how) {
+  if (rec.offline) markFlag('offlineSaleRecovered');
+  state.ejLog.unshift(rec);
+  state.demoSalesTotal = +(state.demoSalesTotal + rec.total).toFixed(2);
+  (rec.items || []).forEach(it => {
+    if (it.type === 'item' && it.plu) {
+      [state.lbossDb.plus, state.posDb.plus].forEach(arr => {
+        const p = arr.find(x => x.plu === it.plu);
+        if (p) {
+          p.soldQty = +((p.soldQty || 0) + (it.qty || 1)).toFixed(2);
+          p.soldAmt = +((p.soldAmt || 0) + (it.total || 0)).toFixed(2);
+          p.stock = +((p.stock ?? 50) - (it.qty || 1)).toFixed(2);
+        }
+      });
+    }
+  });
+  state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} ${how} Inv#${rec.inv} (${fmtMoney(rec.total)})`);
+  addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
+  state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime() });
 }
 
 function finalizeSale(tots, lastMethod) {

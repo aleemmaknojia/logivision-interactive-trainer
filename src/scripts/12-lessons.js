@@ -318,7 +318,7 @@ function onOrientationDone() {
 // ---------- L-BOSS look-don't-change mode (plan §4.3, review Q3) ----------
 const LBOSS_EDIT_ACTIONS = ['openNewPluForm','saveNewPluRecord','postPluChange','deploySingleSatellite','addClientRecord','addOperatorRecord','addPriceBatch','applyBatchBestPrice',
   'stageImportCsv','toggleImportArchiveBit','runInboxImport','executeSqlFile','deployAllChanges','reprocessUnproc','setSecRule','postInventoryEntry','saveFormObj','editFormObj',
-  'toggleTermGroup','linkTlzr','communicateNow','vipFreezeToggle','setLbossLogin','toggleLbossOpen','runSqlTest'];
+  'toggleTermGroup','linkTlzr','communicateNow','togglePolling','reprocessDay','vipFreezeToggle','setLbossLogin','toggleLbossOpen','runSqlTest'];
 // Called from 20-startup.js, after every script has defined its actions.
 function guardLbossActions() { LBOSS_EDIT_ACTIONS.forEach(name => {
   const orig = window[name]; if (typeof orig !== 'function') return;

@@ -2,9 +2,23 @@
 let currentLbossSub = 'maint', currentMaintTab = 'plu', currentViewLogTab = 'S', loViewIdx = 0, vipFrozen = false, vipStopped = false;
 function lbossSub(sub) { if (!state.lbossOpen) { posAlert('L-BOSS Closed', 'Re-Launch L-BOSS first.'); return; } currentLbossSub = sub; renderLbossSub(); emit('lboss_screen', { sub }); }
 window.lbossSub = lbossSub;
-window.toggleLbossOpen = function() { state.lbossOpen = !state.lbossOpen; saveState(); renderLbossSub(); };
+// Closing L-BOSS stops polling; launching it again starts polling again, even after Quit polling (PG §13.4.3).
+window.toggleLbossOpen = function() {
+  state.lbossOpen = !state.lbossOpen;
+  if (state.lbossOpen && state.pollingStopped) { state.pollingStopped = false; state.pollingLog.unshift(`${nowTime()} L-BOSS started: polling started`); emit('polling', { on: true }); }
+  emit('lboss_open', { open: state.lbossOpen });
+  saveState(); renderLbossSub(); renderStoreBar();
+  if (state.lbossOpen && state.autoPoll) setTimeout(() => runPollingCycle(false), 350);
+};
+// Polling viewer: Quit polling / Start All.
+window.togglePolling = function() {
+  state.pollingStopped = !state.pollingStopped;
+  state.pollingLog.unshift(`${nowTime()} ${state.pollingStopped ? 'Quit polling: polling stopped by the user' : 'Start All: polling started'}`);
+  emit('polling', { on: !state.pollingStopped });
+  saveState(); renderLbossSub(); renderStoreBar();
+};
 // PG p.108/p.121: an import with errors raises an Urgent message and the file moves to Unprocessed (Reprocess after fixing).
-window.injectFault = function() { state.urgentMsgs.push('Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.'); state.unprocessed.push({ name: 'PRICES.csv', reason: 'Line 4: price field is not a number' }); saveState(); renderLbossSub(); showToast('Trainer: a bad import file is now in Unprocessed'); };
+window.injectFault = function() { state.urgentMsgs.push('Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.'); state.unprocessed.push({ name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }); saveState(); renderLbossSub(); showToast('Trainer: a bad import file is now in Unprocessed'); };
 window.lbossAction = function(act) { if (act === 'login') openModal('L-BOSS Login / Security Level', `<div style="margin-bottom:10px;">Current: <strong>Level ${state.lbossLevel} - ${state.lbossUser}</strong></div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${[[0,'No User (Locked)'],[2,'Cashier'],[3,'Clerk'],[4,'Assistant Mgr'],[5,'Manager'],[6,'Owner'],[7,'Programmer']].map(([l,n])=>`<button class="lv-btn" style="justify-content:flex-start;" onclick="setLbossLogin(${l},'${n}')">Level ${l}: ${n}</button>`).join('')}</div>`); };
 window.setLbossLogin = function(lvl, nm) { state.lbossLevel = lvl; state.lbossUser = nm; state.securityTested = true; markFlag('securityLoginSwitched'); closeModal(); saveState(); renderLbossSub(); };
 window.maintTab = function(t) { currentMaintTab = t; renderLbossSub(); emit('maint_tab', { tab: t }); };
@@ -173,20 +187,51 @@ function drawViewLogBody() {
   const b = document.getElementById('viewlog-body'); if (!b) return;
   if (currentViewLogTab === 'U') b.innerHTML = state.urgentMsgs.length ? state.urgentMsgs.map((m, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><span style="color:#b91c1c; font-weight:700;">${m}</span><button class="win-btn" onclick="state.urgentMsgs.splice(${i},1); emit('urgent_deleted'); saveState(); renderLbossSub()">X Delete</button></div>`).join('') : 'No Urgent Messages.';
   else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '(Archive bit ON!)' : ''}</div>${(() => { const n = LANE_IDS.reduce((t, id) => t + laneData(id).localOutbox.length, 0), who = LANE_IDS.filter(id => laneData(id).localOutbox.length).map(id => laneName(id)).join(', ');
-  return `<div style="padding-left:16px; ${n ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${n}) ${n ? `← waiting for an unreachable lane (${who})` : ''}</div>`; })()}<div style="padding-left:16px;">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div>${LANE_IDS.map(id => { const d = laneData(id); return `<div>[-] 001 ${id} Terminal ${Number(id)} ${d.networkDown ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${d.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${d.lane.inbox.length}) ${d.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${d.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${d.posOutbox.length}) ${d.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div>`; }).join('')}</div>`;
+  return `<div style="padding-left:16px; ${n ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${n}) ${n ? `← waiting for an unreachable lane (${who})` : ''}</div>`; })()}<div style="padding-left:16px; ${state.unprocessed.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" id="lb-reprocess" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div>${state.unprocessed.map(f => `<div style="padding-left:34px; font-size:11.5px;">${escHtml(f.name)}</div>`).join('')}${LANE_IDS.map(id => { const d = laneData(id); return `<div>[-] 001 ${id} Terminal ${Number(id)} ${d.networkDown ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${d.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${d.lane.inbox.length}) ${d.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${d.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${d.posOutbox.length}) ${d.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div>`; }).join('')}</div>`;
   else if (currentViewLogTab === 'N') b.innerHTML = state.normalMsgs.map(m => `<div>• ${m}</div>`).join('');
   else if (currentViewLogTab === 'Ck') {
-    const bossTot = state.ejLog.reduce((s, r) => s + r.total, 0), regTot = bossTot + LANE_IDS.reduce((t, id) => t + laneData(id).posOutbox.reduce((s, r) => s + r.total, 0), 0), diff = +(regTot - bossTot).toFixed(2), unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
-    b.innerHTML = `<strong>Ck — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th></tr><tr><td>001 001 Terminal 1</td><td>${fmtMoney(bossTot)}</td><td>${fmtMoney(regTot)}</td><td style="font-weight:700; color:${diff ? '#b91c1c' : '#15803d'};">${fmtMoney(diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td></tr></table>`;
+    const unlinked = state.lbossDb.functions.filter(f => !f.tlzr).length;
+    b.innerHTML = `<strong>Ck — Data Integrity Check</strong><table class="sim-table" style="margin-top:8px;"><tr><th>Station</th><th>L-BOSS Posted</th><th>Register Total</th><th>$ Difference</th><th>Qty Diff</th><th></th></tr>${LANE_IDS.map(id => { const c = ckLane(id);
+      return `<tr><td>001 ${id} Terminal ${Number(id)}</td><td>${fmtMoney(c.posted)}</td><td>${fmtMoney(c.reg)}</td><td style="font-weight:700; color:${c.diff ? '#b91c1c' : '#15803d'};">${fmtMoney(c.diff)}</td><td style="color:${unlinked ? '#b45309' : '#15803d'};">${unlinked ? `${unlinked} unlinked function` : '0'}</td><td>${c.diff ? `<button class="win-btn" id="lb-reprocess-day-${id}" onclick="reprocessDay('${id}')">Reprocess day</button>` : ''}</td></tr>`; }).join('')}</table>`;
   } else if (currentViewLogTab === 'Lo') {
     const titles = ['View 1: Sent to lanes (No status returned)', 'View 2: Received by POS (Failed)', 'View 3: ALL Files Transferred (30-day log)'];
     b.innerHTML = `<strong>${titles[loViewIdx]}</strong><div style="margin-top:6px;">${(loViewIdx === 2 ? state.loLog : []).map(x => `<div style="padding:3px 0; border-bottom:1px solid #e2e8f0; font-family:Consolas,monospace; font-size:11.5px;">${x.time} | ${x.file} | ${x.dir} | ${x.status}</div>`).join('') || 'No entries (click Lo to cycle 1->2->3).'}</div>`;
   }
 }
-window.reprocessUnproc = function() { state.unprocessed = []; state.normalMsgs.unshift('Reprocessed files successfully.'); saveState(); renderLbossSub(); };
+// Reprocess tries each file again: a file that was only locked imports; a file with a bad line comes straight back (PG §13.1.1).
+window.reprocessUnproc = function() {
+  if (!state.unprocessed.length) return;
+  const ok = state.unprocessed.filter(f => f.retryOk), bad = state.unprocessed.filter(f => !f.retryOk);
+  ok.forEach(f => state.normalMsgs.unshift(`${nowTime().slice(0, 8)} Reprocessed ${f.name}: imported OK.`));
+  bad.forEach(f => { f.tries = (f.tries || 0) + 1; state.urgentMsgs.push(`Import errors in ${f.name} (${f.reason.charAt(0).toLowerCase() + f.reason.slice(1)}). File moved to Unprocessed again.`); });
+  state.unprocessed = bad;
+  emit('reprocess', { ok: ok.length, failed: bad.length, names: bad.map(f => f.name) });
+  saveState(); renderLbossSub();
+  showToast(bad.length ? `${ok.length} file(s) imported; ${bad.map(f => f.name).join(', ')} went back to Unprocessed` : `${ok.length} file(s) imported`);
+};
+// Ck for one lane: the lane's own journal against what L-BOSS has posted. Missing sales are either still in the
+// register Outbox (polling will bring them) or were collected but not posted (Reprocess day).
+function ckLane(id) {
+  const d = laneData(id), posted = new Set(state.ejLog.map(r => r.inv)), out = new Set(d.posOutbox.map(r => r.inv));
+  const reg = +d.laneJournal.reduce((t, r) => t + r.total, 0).toFixed(2), missing = d.laneJournal.filter(r => !posted.has(r.inv));
+  const diff = +missing.reduce((t, r) => t + r.total, 0).toFixed(2);
+  return { reg, posted: +(reg - diff).toFixed(2), diff, unposted: missing.filter(r => !out.has(r.inv)), waiting: missing.filter(r => out.has(r.inv)).length };
+}
+function ckDiffTotal() { return +LANE_IDS.reduce((t, id) => t + Math.abs(ckLane(id).diff), 0).toFixed(2); }
+window.reprocessDay = function(id) {
+  const d = laneData(id);
+  if (d.networkDown) { posAlert('Reprocess day', `Cannot reach ${laneName(id)}: L-BOSS needs the lane's journal to reprocess the day.`); return; }
+  const c = ckLane(id);
+  withLane(id, () => c.unposted.forEach(rec => postSale(clone(rec), 'reprocessed')));
+  state.ejLog.sort((a, b) => b.inv - a.inv);
+  state.normalMsgs.unshift(`${nowTime().slice(0, 8)} Reprocess day 001 ${id}: ${c.unposted.length} sale(s) posted from the lane journal.`);
+  emit('reprocess_day', { lane: id, count: c.unposted.length });
+  saveState(); renderLbossSub();
+  posAlert('Reprocess day', `${c.unposted.length} sale(s) from ${laneName(id)} posted to L-BOSS.` + (c.waiting ? `<br>${c.waiting} sale(s) are still in the register Outbox; polling collects those.` : ''));
+};
 function renderVip(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>View Internal Process (Mailslot Live Monitor)</strong><div style="display:flex; gap:6px; margin:6px 0;"><button class="win-btn" onclick="vipFreezeToggle()">${vipFrozen ? 'Unfreeze' : 'Freeze (no skip)'}</button><button class="win-btn" onclick="vipStopped=!vipStopped; renderLbossSub()">${vipStopped ? 'Restart (Files>Stop)' : 'Files > Stop (skips lines)'}</button><button class="win-btn" onclick="addMailslot('Send Key MailSlot'); addMailslot('Mailslot received: Key info'); saveState(); renderLbossSub()">Read Key</button></div><div class="win-inset" style="height:290px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px;">${vipStopped ? '<em>[Display Stopped]</em>' : state.mailslotLog.map(l => `<div>${l}</div>`).join('')}</div></div>`; }
 window.vipFreezeToggle = function() { vipFrozen = !vipFrozen; renderLbossSub(); };
-function renderPolling(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong>Polling.exe (System Tray Utility)</strong><label style="font-size:12px; font-weight:600; cursor:pointer;"><input type="checkbox" ${state.autoPoll ? 'checked' : ''} onchange="state.autoPoll=this.checked; saveState(); renderLbossSub();"/> Auto-Poll Sales from all lanes</label></div><div class="win-inset" style="height:150px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px; margin:8px 0;">${state.pollingLog.map(l => `<div>${l}</div>`).join('')}</div><table class="sim-table"><tr><th>Store</th><th>Term</th><th>Status</th><th>Outbox</th><th>Actions</th></tr>${LANE_IDS.map((id, i) => { const d = laneData(id); return `<tr><td>001</td><td>${id}</td><td>${state.pollingStopped ? 'Stopped' : (d.networkDown ? 'Offline' : 'Running')}</td><td>${d.posOutbox.length} files</td>${i ? '' : `<td rowspan="${LANE_IDS.length}"><button class="win-btn" id="lb-comm-now" onclick="communicateNow()">Communicate Now</button> <button class="win-btn" onclick="state.pollingStopped=!state.pollingStopped; saveState(); renderLbossSub()">${state.pollingStopped ? 'Start All' : 'Quit Polling'}</button></td>`}</tr>`; }).join('')}</table></div>`; }
+function renderPolling(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong>Polling.exe (System Tray Utility)</strong><label style="font-size:12px; font-weight:600; cursor:pointer;"><input type="checkbox" ${state.autoPoll ? 'checked' : ''} onchange="state.autoPoll=this.checked; saveState(); renderLbossSub();"/> Auto-Poll Sales from all lanes</label></div><div class="win-inset" style="height:150px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:11.5px; margin:8px 0;">${state.pollingLog.map(l => `<div>${l}</div>`).join('')}</div><table class="sim-table"><tr><th>Store</th><th>Term</th><th>Status</th><th>Outbox</th><th>Actions</th></tr>${LANE_IDS.map((id, i) => { const d = laneData(id); return `<tr><td>001</td><td>${id}</td><td>${state.pollingStopped ? 'Stopped' : (d.networkDown ? 'Offline' : 'Running')}</td><td>${d.posOutbox.length} files</td>${i ? '' : `<td rowspan="${LANE_IDS.length}"><button class="win-btn" id="lb-comm-now" onclick="communicateNow()">Communicate Now</button> <button class="win-btn" id="lb-poll-toggle" onclick="togglePolling()">${state.pollingStopped ? 'Start All' : 'Quit Polling'}</button></td>`}</tr>`; }).join('')}</table></div>`; }
 window.communicateNow = function() { runPollingCycle(true); };
 function renderEJ(ws) { ws.innerHTML = `<div class="win-frame" style="padding:10px;"><strong>Electronic Journal (EJ) — ${state.ejLog.length} Recorded Sale(s)</strong><div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">${state.ejLog.map(r => `<pre class="win-inset" style="margin:0; padding:8px; font-size:11.5px; font-family:Consolas,monospace;">${r.receiptText}</pre>`).join('') || '<div class="win-inset" style="padding:10px;">No sales recorded in EJ yet.</div>'}</div></div>`; }
 function renderReportSql(ws) {

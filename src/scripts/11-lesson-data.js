@@ -567,7 +567,7 @@ const COURSE = [
     ]
   },
   {
-    id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Stores with more than one register: one lane up to date, another behind. View Log, Polling, Unprocessed files.', stretch: true, missions: [],
+    id: 'M5b', num: '5b', title: 'Communication (stretch)', blurb: 'Communication between the registers and L-BOSS: a lane left behind, stopped polling, Unprocessed files and the Ck check. The help fades as in 5a.', stretch: true, missions: [],
     lessons: [
       {
         id: '5b.1', title: 'Lane 2 rings the old price', minutes: 9, kind: 'ticket', fade: 1, views: ['lpos', 'lboss'],
@@ -586,6 +586,58 @@ const COURSE = [
           { t: 'The new price was never sent.', ok: false, why: 'It was sent: Lane 1 got it straight away. View Log showed the copy for Lane 2 waiting in the Local Outbox.' },
           { t: 'Lane 2 needed a Price Modify.', ok: false, why: 'Price Modify changes one sale. The item price comes from L-BOSS.' } ] } ],
         debrief: { did: ['Compared the two lanes, found the Lane 2 copy waiting in the Local Outbox, restored the link and proved the price on Lane 2.'], matters: 'One lane right and one wrong → the change was sent; look at what is different about the wrong lane. View Log → Status lists each terminal.', mistake: 'Sending the price again from L-BOSS: it only adds another copy to the Local Outbox until the lane is reachable.', real: 'Each register has its own Inbox and Outbox. View Log → Status lists them per terminal (001 001, 001 002).' }
+      },
+      {
+        id: '5b.2', title: 'Nothing has polled since this morning', minutes: 7, kind: 'ticket', fade: 2, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store owner, by phone', priority: 'High', text: 'The office report has not moved since about nine this morning. Both lanes are ringing fine and the network light is on.' },
+        why: 'The goals are hidden. Follow the sales from the lanes to the office and find where they stop.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => seedLaneSales(3, false)); withLane('002', () => seedLaneSales(2, false)); state.pollingStopped = true; state.pollingLog.unshift('09:02:11.410 Quit polling: polling stopped by the user'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get both lanes\' sales into L-BOSS and prove nothing is missing.', steps: [
+          { text: 'Find where the sales are (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'L-BOSS → View Log → <strong>S</strong>: both lanes reachable, sales in both register Outboxes.' },
+          { text: 'Check the polling program', on: e => e.type === 'lboss_screen' && e.sub === 'polling', hint: 'L-BOSS → File: <strong>View Polling Status</strong>. What does the Status column say?' },
+          { text: 'Start polling again', done: () => !state.pollingStopped, hint: 'Polling viewer → <strong>Start All</strong>. Closing and launching L-BOSS again also restarts it (PG §13.4.3).' },
+          { text: 'Get the waiting sales in', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length), hint: '<strong>Communicate Now</strong> collects them at once.' },
+          { text: 'Prove it: View Log → Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Ck</strong>: $ Difference $0.00 on both terminals.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'Someone used Quit polling, so L-BOSS stopped collecting sales from every lane.', ok: true, why: 'Right. The lanes and the network were fine; the Polling viewer said Stopped.' },
+          { t: 'The network to the lanes was down.', ok: false, why: 'View Log → S showed both lanes reachable. Only the collecting had stopped.' },
+          { t: 'The lanes were not saving their sales.', ok: false, why: 'The sales were in the register Outboxes, waiting to be collected.' } ] } ],
+        debrief: { did: ['Followed the sales to the register Outboxes, found polling stopped, restarted it and checked Ck.'], matters: 'Every lane stuck at once points at the office side (polling, L-BOSS), not at one lane.', mistake: 'Restarting the lane PCs: they were fine, and it loses time on a busy morning.', real: 'If polling stops again by itself, note the time and escalate: something on the server is stopping it.' }
+      },
+      {
+        id: '5b.3', title: 'Unprocessed is flashing', minutes: 7, kind: 'ticket', fade: 2, views: ['lboss'],
+        ticket: { from: 'Assistant manager, by phone', priority: 'Normal', text: 'There is an orange "Unprocessed" button flashing on the L-BOSS screen since the price files came in this morning. What do we do?' },
+        why: 'Read what L-BOSS says before you press anything. Then decide what is yours to fix.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.unprocessed = [{ name: 'SALEPRICE.csv', reason: 'File was in use by another program during the import', retryOk: true }, { name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }]; state.urgentMsgs = ['Import errors in SALEPRICE.csv (file was in use by another program during the import). File moved to Unprocessed.', 'Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get the good file imported and deal with the one that cannot be.', steps: [
+          { text: 'Read why the files failed (View Log → U)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>U</strong>.' },
+          { text: 'Find the files (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>S</strong> → Unprocessed.' },
+          { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → S → Unprocessed → <strong>Reprocess Files</strong>.' },
+          { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'SALEPRICE.csv was only locked during the import, so Reprocess fixed it. PRICES.csv has a bad line, so it came back and has to be fixed at the source.', ok: true, why: 'Right: reprocess once; if a file comes back, read why and escalate.' },
+          { t: 'Both files were bad.', ok: false, why: 'SALEPRICE.csv imported as soon as it was reprocessed: it had only been in use.' },
+          { t: 'Delete the Unprocessed files to stop the flashing.', ok: false, why: 'Then the prices in them are lost and nobody knows. Escalate instead.' } ] } ],
+        debrief: { did: ['Read the urgent messages, reprocessed the files and escalated the one with a bad line.'], matters: 'Reprocess fixes timing problems (a file in use). It cannot fix a bad file.', mistake: 'Opening the store\'s price file and editing it yourself: it belongs to whoever sends it.', real: 'On site you right-click Unprocessed in View Log → Status → Reprocess (PG §13.1.1).' }
+      },
+      {
+        id: '5b.4', title: 'The report does not match the registers', minutes: 8, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Lane 1\'s tape says it took more today than the L-BOSS sales report shows. L-BOSS was closed for a backup around lunch.' },
+        why: 'No store status chips: use what L-BOSS gives you to compare the lanes with the office.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); withLane('001', () => { seedLaneSales(3, false); state.posOutbox = []; }); state.normalMsgs.unshift('12:31:07 Polling 001 001: 3 file(s) collected; posting stopped (L-BOSS closed for FileMaint).'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Make L-BOSS agree with Lane 1 for today.', steps: [
+          { text: 'Compare L-BOSS with the lanes (View Log → Ck)', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck', hint: 'View Log → <strong>Ck</strong>: the $ Difference per terminal.' },
+          { text: 'Check nothing is still waiting on the lanes (View Log → S)', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'Both register Outboxes are empty: the sales were collected, so they are not lost on the lane.' },
+          { text: 'Reprocess the day for Lane 1', on: e => e.type === 'reprocess_day' && e.lane === '001' && e.count > 0, hint: 'View Log → Ck → <strong>Reprocess day</strong> on 001 001.' },
+          { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005 }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The sales were collected, but L-BOSS stopped posting them when it was closed for the backup, so Ck showed a difference until the day was reprocessed.', ok: true, why: 'Right. Ck compares each lane with what L-BOSS posted; the difference should be zero.' },
+          { t: 'The sales were still in the Lane 1 Outbox.', ok: false, why: 'View Log → S showed the Outbox empty: polling had collected them.' },
+          { t: 'A cashier voided the sales.', ok: false, why: 'The lane journal still has them; voided sales would not be on the tape either.' } ] } ],
+        debrief: { did: ['Used Ck to find the difference, ruled out the Outbox, reprocessed the day and checked Ck again.'], matters: 'The Ck difference should be zero. If it is not, find out whether sales are waiting (S) or were missed (reprocess).', mistake: 'Telling the owner the sales are lost: the lane journal still had every one.', real: 'View Log → Check icon; reprocess the day when the difference is not zero (PG §13.1.1).' }
       }
     ]
   },
