@@ -29,5 +29,5 @@ renderPosButtons();
 renderLposAll();
 evaluateMissions();
 applyTheme();
-// Every start opens on the sign-in screen (Student / Trainer, or the local admin); see 19-class.js.
+// Every start opens on the sign-in screen (Student / Trainer); see 19-class.js.
 classGateStart();

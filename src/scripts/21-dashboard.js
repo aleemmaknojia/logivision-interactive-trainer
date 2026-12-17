@@ -2,7 +2,6 @@
 
 // ---------- Greeting (Home only) ----------
 function firstName() {
-  if (typeof CLS !== 'undefined' && CLS && CLS.role === 'local') return '';
   const n = (typeof CLS !== 'undefined' && CLS && CLS.name) || (state.learner && state.learner.name) || '';
   return String(n).trim().split(/\s+/)[0] || '';
 }

@@ -1,12 +1,3 @@
-// ================== DESKTOP HOST PERSISTENCE BRIDGE ==================
-const HAS_HOST_API = location.protocol === 'http:' && location.hostname === '127.0.0.1';
-if (HAS_HOST_API) {
-  setInterval(() => { fetch('/api/ping').catch(() => {}); }, 2500);
-  window.addEventListener('pagehide', () => {
-    try { if (navigator.sendBeacon) navigator.sendBeacon('/api/bye', '1'); } catch (e) {}
-  });
-}
-
 // Store tax profiles. Tax 1 / Tax 2 keep their L-POS key names; captions use the province's tax names.
 // Manitoba is the default (owner decision, Dec 2026): GST 5% + RST 7%, RST charged on the price before GST.
 const TAX_PRESETS = {
@@ -151,19 +142,13 @@ try {
   if (localRaw) state = migrateState(JSON.parse(localRaw));
 } catch (e) {}
 // The sign-in screen waits for this before it touches progress (class accounts, 19-class.js).
-window.LV_STATE_READY = !HAS_HOST_API ? Promise.resolve() :
-  fetch('/api/load').then(r => r.ok ? r.json() : null).then(d => {
-    if (d && d.lbossDb) { state = migrateState(d); if (typeof rehydrateDeltas === 'function') rehydrateDeltas(); restorePosFromState(); renderPosButtons(); renderLposAll(); evaluateMissions(); refreshLearnerUi(); }
-  }).catch(() => {});
+window.LV_STATE_READY = Promise.resolve();
 
 function saveState() {
   state.heldSales = pos.heldSales; state.holdSeq = pos.holdSeq;
-  // Changed store-catalog items are saved without their descriptions (progress.json stays catalog-free).
+  // Changed store-catalog items are saved without their descriptions (the saved state stays catalog-free).
   const json = JSON.stringify(state, typeof catalogSaveReplacer === 'function' ? catalogSaveReplacer : undefined);
   try { localStorage.setItem('lv_winapp_v1', json); } catch (e) {}
-  if (HAS_HOST_API) {
-    fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json }).catch(() => {});
-  }
   refreshGlobalChrome();
   evaluateMissions();
 }

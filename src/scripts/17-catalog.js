@@ -1,9 +1,9 @@
 // ================== STORE CATALOG (TRAINER AID, IM4–IM9, UX2–UX3) ==================
 // A supervisor can load a store's item list so free practice uses familiar products.
 // Rules (docs/item-import-review-expert.md §3, docs/item-import-ux-design.md §2):
-//  - The catalog is NEVER put in `state` (so never in progress.json). State keeps only a short reference and
+//  - The catalog is NEVER put in `state` (so never in the saved progress). State keeps only a short reference and
 //    the items a student changed (deltas). Descriptions of changed catalog items are stripped when saved.
-//  - Stored on this PC only: the exe writes catalog.json next to progress.json (/api/catalog); the browser uses IndexedDB.
+//  - Stored in this browser only (IndexedDB), never sent to the class server.
 //  - Lessons, checks and tickets always use the demo store: presetStore() suspends the catalog.
 //  - The catalog adds to the demo items; a demo PLU always wins.
 var catalogSuspended = false;                        // set by presetStore while a lesson runs
@@ -87,21 +87,18 @@ function rehydrateDeltas() {
 }
 function catalogSaveReplacer(k, v) { return (v && v.cat === 1 && v.desc) ? Object.assign({}, v, { desc: '', posDesc: '', vendorSku: '' }) : v; }
 
-// ---------- Storage: exe file or IndexedDB; never localStorage, never progress.json ----------
+// ---------- Storage: IndexedDB; never localStorage, never the saved progress ----------
 const IDB_NAME = 'lv_catalog', IDB_STORE = 'catalog';
 function idb() { return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no IndexedDB')); const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function idbDo(mode, fn) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, mode), st = tx.objectStore(IDB_STORE), rq = fn(st); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); }); }
 async function storeCatalog(data) {
-  if (HAS_HOST_API) { const r = await fetch('/api/catalog', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); if (!r.ok) throw new Error('save failed'); return 'file'; }
   try { await idbDo('readwrite', st => st.put(data, 'active')); return 'idb'; } catch (e) { return 'session'; }
 }
 async function fetchCatalog() {
-  if (HAS_HOST_API) { const r = await fetch('/api/catalog'); return r.ok ? r.json() : null; }
   try { return (await idbDo('readonly', st => st.get('active'))) || null; } catch (e) { return null; }
 }
 async function deleteCatalog() {
-  if (HAS_HOST_API) await fetch('/api/catalog', { method: 'DELETE' }).catch(() => {});
-  else await idbDo('readwrite', st => st.delete('active')).catch(() => {});
+  await idbDo('readwrite', st => st.delete('active')).catch(() => {});
 }
 async function loadStoredCatalog() {
   try { const d = await fetchCatalog(); if (d && d.v === 1 && Array.isArray(d.rows)) { buildCatalogIndex(d); rehydrateDeltas(); refreshCatalogUi(); } } catch (e) {}

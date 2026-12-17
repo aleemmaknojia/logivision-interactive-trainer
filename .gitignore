@@ -6,7 +6,7 @@ desktop.ini
 .vs/
 .vscode/
 
-# Catalog saves from the exe (dump/ is committed on purpose: the owner approved it for this private repo)
+# Old catalog saves (dump/ is committed on purpose: the owner approved it for this private repo)
 catalog*.json
 *.dump.csv
 /samples-private/
@@ -14,3 +14,6 @@ claude-chat/redact.txt
 
 classserver.txt
 LogiVision Training.url
+
+# Built by build.ps1 and embedded in LogiVisionServerSetup.exe (commit only the setup tool)
+LogiVisionClassServer.exe

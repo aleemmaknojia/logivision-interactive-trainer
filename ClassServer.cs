@@ -1,5 +1,5 @@
-// Class server: accounts + live course progress, stored in SQL Server, run on a site server
-// (LogiVisionTrainer.exe --class-server). Plain HTTP on the training network (see docs/class-accounts-plan.md).
+// Class server: the LogiVision web app, accounts and live course progress, stored in SQL Server.
+// Runs as the Windows service in LogiVisionClassServer.exe (ServerMain.cs). Plain HTTP on the company network (see docs/class-accounts-plan.md).
 // C# 5 (csc v4.0.30319): no newer syntax.
 using System;
 using System.Collections.Generic;
@@ -231,7 +231,7 @@ DELETE dbo.LvLessonResults WHERE Username = @u;", "@u", username, "@d", dataJson
         private Thread _worker;
         private volatile bool _running;
 
-        public byte[] HtmlBytes;   // GET / serves the trainer itself, so a PC without the exe can use a browser
+        public byte[] HtmlBytes;   // GET / serves the web app itself
         public Action<string> Log;
         public int Port { get; private set; }
 
