@@ -118,7 +118,7 @@ function renderClassPage() {
   const strip = stuck.length ? `<div class="tv-card"><div class="tv-head"><h2>⚠ Stuck now <span class="tv-user">(${stuck.length})</span></h2><span class="tv-lead u-m0">Online, in a lesson for a long time or using many hints or quiz tries.</span></div>
     <div class="tv-stuck">${stuck.map(i => `<button type="button" class="tv-stuck-card" onclick="openStudentDrawer('${escHtml(i.a.username)}')"><span class="n">${escHtml(i.a.name)}</span><span class="l">${escHtml(i.stuck.id)} ${escHtml(i.stuck.title)}</span><span class="m">⚠ ${escHtml(i.stuck.why.join(' · '))}</span></button>`).join('')}</div></div>` : '';
   box.innerHTML = `${tvErrorBanner()}${strip}<div class="tv-card">
-    <div class="tv-head"><h2>Class <span class="tv-user">(${all.length} student${all.length === 1 ? '' : 's'}${clsLive.counts ? ', ' + all.filter(i => i.online).length + ' online' : ''})</span></h2>
+    <div class="tv-head"><h2>Students <span class="tv-user">(${all.length} student${all.length === 1 ? '' : 's'}${clsLive.counts ? ', ' + all.filter(i => i.online).length + ' online' : ''})</span></h2>
       <span class="tv-head-right">${tvUpdatedHtml()}<button class="lv-btn lv-btn-sm" onclick="loadLive()">Refresh</button></span></div>
     <div class="tv-chips" role="group" aria-label="Show">${chips}</div>
     ${body}</div>`;
@@ -196,7 +196,7 @@ function renderLessonsPage() {
       <td class="num hide-sm">${r.notStarted}</td></tr>
     ${TV.open === r.l.id ? `<tr class="tv-expand"><td colspan="7">${r.strug.length ? `<div class="tv-who">${r.strug.map(p => `<span>${escHtml(p.i.a.name)}: ${escHtml(p.i.stuck && p.i.stuck.id === r.l.id ? 'stuck now, ' + p.i.stuck.why.join(', ') : p.why.join(', '))}</span>`).join('')}</div>` : '<span class="tv-cur">Nobody is struggling with this lesson.</span>'}
       <p style="margin:8px 0 0;"><button class="lv-btn lv-btn-sm" onclick="event.stopPropagation(); previewLesson('${r.l.id}')">Answer key</button></p></td></tr>` : ''}`).join('');
-  box.innerHTML = `${tvErrorBanner()}<div class="tv-card"><div class="tv-head"><h2>Lessons</h2><span class="tv-head-right">${tvUpdatedHtml()}<button class="lv-btn lv-btn-sm" onclick="loadLive()">Refresh</button></span></div>
+  box.innerHTML = `${tvErrorBanner()}<div class="tv-card"><div class="tv-head"><h2>By lesson</h2><span class="tv-head-right">${tvUpdatedHtml()}<button class="lv-btn lv-btn-sm" onclick="loadLive()">Refresh</button></span></div>
     <p class="tv-lead">Hardest first: students stuck now, then lessons finished with help, many hints or quiz misses. Click a lesson to see who struggles with it. Use it to plan what to re-teach.</p>
     ${!n && clsLive.accounts ? '<p class="tv-quiet">No students yet.</p>' : `<div class="u-scroll-x"><table class="tv-table"><caption class="sr-only">Lessons, hardest first</caption><thead><tr><th scope="col">Lesson</th><th scope="col">Finished</th><th scope="col" class="num hide-sm">Without help</th><th scope="col" class="num">Avg hints</th><th scope="col" class="num hide-sm">Quiz misses</th><th scope="col">Needs attention</th><th scope="col" class="num hide-sm">Not started</th></tr></thead><tbody>${table}</tbody></table></div>`}</div>`;
 }
@@ -215,7 +215,7 @@ function tvAccountsTable(list, admin) {
 function renderAccountsPage() {
   const box = document.getElementById('t-accounts'); if (!box) return;
   const list = (clsLive.accounts || []).slice().sort((a, b) => (a.role === b.role ? 0 : a.role === 'trainer' ? -1 : 1) || String(a.name).localeCompare(String(b.name)));
-  box.innerHTML = `${tvErrorBanner()}<div class="tv-card"><div class="tv-head"><h2>Accounts <span class="tv-user">(${list.filter(a => a.role === 'student').length} students, ${list.filter(a => a.role === 'trainer').length} trainers)</span></h2>
+  box.innerHTML = `${tvErrorBanner()}<div class="tv-card"><div class="tv-head"><h2>All accounts <span class="tv-user">(${list.filter(a => a.role === 'student').length} students, ${list.filter(a => a.role === 'trainer').length} trainers)</span></h2>
       <span class="tv-head-right"><button class="lv-btn lv-btn-sm lv-btn-primary" onclick="openAddMany()">+ Add students</button><button class="lv-btn lv-btn-sm" onclick="openAddAccount()">+ Add one account</button></span></div>
     <p class="tv-lead">New accounts get a temporary password and a login slip to send. They choose their own password the first time they sign in.</p>
     ${clsLive.accounts === null ? '<p class="tv-quiet">Loading…</p>' : tvAccountsTable(list, false)}</div>

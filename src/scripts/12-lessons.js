@@ -55,12 +55,17 @@ function startLesson(id, phase) {
   if (lesson.kind === 'tour') { saveState(); startGuidedTour(0); return; }
   L = { lesson, phase: lesson.kind === 'read' ? 'read' : (lesson.kind === 'ticket' || lesson.kind === 'check') ? 'brief' : (phase === 'solo' ? 'solo' : 'guided'), done: [], idx: 0, wrong: 0, hintLevel: 0, help: false, feedback: '', page: 0, quiz: 0, quizMiss: 0, answered: null };
   document.body.classList.add('lesson-active');
+  document.body.classList.toggle('lesson-scan', lessonUsesScanner(lesson));
   focusKeys = lesson.keys ? new Set(lesson.keys) : null;
   if (L.phase === 'brief') { switchView((lesson.views || ['lpos'])[0]); renderRail(); }
   else if (L.phase === 'solo') beginSolo(); else beginGuided();
   saveState();
 }
 window.startLesson = startLesson;
+// Compact lesson mode: the scanner bar above the register shows only in lessons that scan, or when asked for,
+// so the register itself has more room. The register and its keys are never hidden.
+function lessonUsesScanner(lesson) { return /\bscan|barcode|product shelf/i.test(JSON.stringify(lesson, (k, v) => k === 'module' ? undefined : v)); }
+window.toggleLessonScanner = () => { if (!L) return; document.body.classList.toggle('lesson-scan'); renderRail(); };
 
 // ---------- Tickets (plan §3.3): a brief, every goal visible and done in any order, then "What was wrong?" ----------
 function beginTicket() {
@@ -124,7 +129,7 @@ window.restartLessonPhase = (sure) => {
 function exitLessonMode(silent) {
   clearLessonSpotlight(); clearTimeout(idleTimer);
   L = null; focusKeys = null; focusCaptions = false; spotKey = null; catalogSuspended = false;
-  document.body.classList.remove('lesson-active', 'aids-hidden');
+  document.body.classList.remove('lesson-active', 'aids-hidden', 'lesson-scan');
   setReadOnlyBanner(false);
   if (typeof renderStoreTabs === 'function') renderStoreTabs();
   if (typeof applyFreePractice === 'function') applyFreePractice(); else renderPosButtons();
@@ -457,7 +462,7 @@ function renderRail() {
       </div>`;
   }
   rail.innerHTML = `<div class="rail-head">
-      <button class="rail-back" onclick="leaveLesson()" title="Back to the course map (your place is kept)">◄ Course</button>
+      <div class="rail-top"><button class="rail-back" onclick="leaveLesson()" title="Back to the course map (your place is kept)">◄ Course</button>${(lesson.views || []).includes('lpos') ? `<button class="rail-back rail-scan" onclick="toggleLessonScanner()" aria-pressed="${document.body.classList.contains('lesson-scan')}">${document.body.classList.contains('lesson-scan') ? 'Hide scanner' : 'Show scanner'}</button>` : ''}</div>
       <div class="rail-module">${mod.label ? escHtml(mod.label) : 'Module ' + escHtml(String(mod.num))} · ${escHtml(mod.title)}</div>
       <h2 class="rail-title">${escHtml(lesson.id)} ${escHtml(lesson.title)}</h2>
       <div class="rail-dots" aria-label="Lesson ${pos_ + 1} of ${mLessons.length}">${dots}<span class="rail-count">Lesson ${pos_ + 1} of ${mLessons.length}</span></div>
@@ -471,27 +476,49 @@ function missionChip(id) {
   const ok = !!state.missionsDone[id], [gv, gs] = m.go;
   return `<button class="mission-chip ${ok ? 'done' : ''}" onclick="jumpToMissionTarget('${gv}', ${gs ? `'${gs}'` : 'null'})" title="${escHtml(stripTags(m.desc))}">${ok ? '✓' : '○'} ${escHtml(m.title.replace(/^\d+\.\s*/, ''))}</button>`;
 }
+// Which module cards are open. Starts with the module of the next lesson; the trainee's own clicks are kept.
+let openModules = null, lastNextModule = null;
+window.toggleModule = (id, open) => { if (!openModules) return; open ? openModules.add(id) : openModules.delete(id); };
+function moduleState(m, p) { return p.total && p.done >= p.total ? ['Done', 'badge-ok'] : p.done || m.lessons.some(l => lessonResult(l.id).started) ? ['In progress', 'badge-blue'] : ['Not started', 'badge']; }
+function renderCourseNext(cur, nx) {
+  const box = document.getElementById('course-next'); if (!box) return;
+  const req = ALL_LESSONS.filter(coreLesson), doneN = req.filter(l => lessonDone(l.id)).length;
+  const resuming = !!(cur && lessonById(cur.id));
+  box.innerHTML = nx ? `<div class="cn-text"><div class="cn-label">${resuming ? 'Continue where you left off' : doneN ? 'Up next' : 'Start here'} · Module ${escHtml(String(nx.module.num))}</div>
+      <h2 class="card-title">${escHtml(nx.id)} ${escHtml(nx.title)}</h2>
+      <p class="card-desc">${escHtml(nx.why || '')} About ${nx.minutes} min.</p></div>
+    <div class="cn-actions"><button class="lv-btn lv-btn-primary" onclick="continueLearning()">${resuming ? 'Continue' : 'Start lesson'}</button>
+      <span class="u-muted-sm">${doneN} of ${req.length} required done · <button class="link-btn" onclick="switchView('progress')">Results and report</button></span></div>`
+    : `<div class="cn-text"><h2 class="card-title">All required lessons done</h2><p class="card-desc">Print your report from the Progress page, or try the stretch modules and challenges below.</p></div>
+    <div class="cn-actions"><button class="lv-btn lv-btn-primary" onclick="switchView('progress')">Open Progress</button></div>`;
+}
 function renderCourseMap() {
   const box = document.getElementById('course-map'); if (!box) return;
   const cur = state.learning.current;
+  const nx = (cur && lessonById(cur.id)) || nextLesson();
+  if (!openModules) openModules = new Set();
+  // When the next lesson moves on to a new module, open that module too.
+  if (nx && nx.module.id !== lastNextModule) { openModules.add(nx.module.id); lastNextModule = nx.module.id; }
+  renderCourseNext(cur, nx);
   const card = m => {
     if (!m.lessons) return `<div class="module-card soon ${m.stretch ? 'stretch' : ''}">
         <div class="module-head"><span class="module-num">Module ${escHtml(String(m.num))}</span><span class="badge">Lessons in ${escHtml(m.soon)}</span></div>
         <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
         ${m.missions.length ? `<div class="rail-label u-mt8">Practise now</div><div class="mission-chips">${m.missions.map(missionChip).join('')}</div>` : ''}
       </div>`;
-    const p = moduleProgress(m);
-    return `<div class="module-card">
-      <div class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="badge ${p.done === p.total ? 'badge-ok' : 'badge-blue'}">${p.done} / ${p.total} ${p.total === 1 ? 'lesson' : 'lessons'}</span></div>
-      <div class="module-title">${escHtml(m.title)}</div><div class="module-blurb">${escHtml(m.blurb)}</div>
+    const p = moduleProgress(m), [stTxt, stCls] = moduleState(m, p);
+    return `<details class="module-card" ${openModules.has(m.id) ? 'open' : ''} ontoggle="toggleModule('${m.id}', this.open)">
+      <summary><span class="module-sum">
+        <span class="module-head"><span class="module-num">${m.label ? escHtml(m.label) : 'Module ' + escHtml(String(m.num))}</span><span class="module-badges"><span class="badge ${stCls}">${stTxt}</span><span class="badge">${p.done} / ${p.total}</span></span></span>
+        <span class="module-title">${escHtml(m.title)}</span><span class="module-blurb">${escHtml(m.blurb)}</span></span></summary>
       ${typeof warmupButton === 'function' ? warmupButton(m) : ''}
       <ul class="lesson-list">${m.lessons.map(l => {
-        const mk = lessonMark(l.id), resume = cur && cur.id === l.id;
-        return `<li><span class="lesson-pill ${mk.cls}" title="${mk.label}" aria-label="${mk.label}">${mk.sym}</span>
-          <span class="lesson-name">${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : l.kind === 'check' ? '<span class="badge badge-blue">check</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}</span>
+        const mk = lessonMark(l.id), resume = cur && cur.id === l.id, isNext = nx && nx.id === l.id;
+        return `<li class="${isNext ? 'is-next' : ''}"><span class="lesson-pill ${mk.cls}" title="${mk.label}" aria-label="${mk.label}">${mk.sym}</span>
+          <span class="lesson-name">${l.kind === 'ticket' ? '<span class="badge badge-warn">ticket</span> ' : l.kind === 'check' ? '<span class="badge badge-blue">check</span> ' : ''}${escHtml(l.id)} ${escHtml(l.title)}${l.optional ? ' <span class="badge">optional</span>' : ''}${isNext ? ' <span class="next-tag">Up next</span>' : ''}</span>
           <span class="lesson-min">${l.minutes} min</span>
-          <button class="lv-btn lv-btn-sm ${resume ? 'lv-btn-primary' : ''}" onclick="startLesson('${l.id}'${resume ? `, '${cur.phase}'` : ''})">${resume ? 'Continue' : lessonDone(l.id) ? 'Review' : 'Start'}</button></li>`;
-      }).join('')}</ul></div>`;
+          <button class="lv-btn lv-btn-sm ${isNext ? 'lv-btn-primary' : ''}" onclick="startLesson('${l.id}'${resume ? `, '${cur.phase}'` : ''})">${resume ? 'Continue' : lessonDone(l.id) ? 'Review' : 'Start'}</button></li>`;
+      }).join('')}</ul></details>`;
   };
   const core = COURSE.filter(m => !m.stretch), stretch = COURSE.filter(m => m.stretch);
   box.innerHTML = `<div class="course-grid">

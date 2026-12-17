@@ -54,9 +54,9 @@ function renderProgressPage() {
     : `${m.check.quizBest === null ? '<span class="pg-muted">Quiz not taken</span>' : `Quiz ${m.check.quizBest}%${m.check.quizPassed ? ' ✓' : ''}`} · ${m.check.practical ? 'Practical ✓' : '<span class="pg-muted">Practical to do</span>'}`;
   box.innerHTML = `
     <div class="card pg-head">
-      <div><h2 class="card-title u-text-lg">${escHtml(l.name || 'Your progress')}</h2>
+      <div><h2 class="card-title u-text-lg">${escHtml(l.name || 'Your report')}</h2>
         <p class="card-desc">${l.startedAt ? `Started ${escHtml(l.startedAt)} · ` : ''}${l.track === 'core+support' ? 'Core + support stretch' : 'Core track'}. A module is complete when its module check is passed: the quiz (80 %) and the practical with no hints.</p></div>
-      <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save results file</button></div>
+      <div class="pg-actions"><button class="lv-btn lv-btn-primary" onclick="printCertificate()">Print my report</button><button class="lv-btn" onclick="saveResultsFile()">Save results file</button><button class="lv-btn trainer-only" onclick="openClassResults()" title="For trainers: open many trainees' results files">Trainer: class results</button></div>
     </div>
     <div class="pg-tiles">
       ${tile(`${reqDone} / ${req.length}`, 'Required lessons done', 'Lessons, tickets and module checks')}
