@@ -2468,7 +2468,7 @@
       return {
         schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, learning: { current: null, results: {} }, flags: {}, heldSales: [], holdSeq: 1,
         demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
-        pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
+        pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, refundPriceConfirm: false, couponMultiplier: 2, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
         securityRules: { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } },
         securityTested: false,
         lbossDb: {
@@ -2981,7 +2981,7 @@
       return true;
     }
     function pressDigit(d) { if (pos.buffer.length <= 16 && !(d === '.' && pos.buffer.includes('.'))) { pos.buffer += d; renderLposAll(); } }
-    function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; if (pos.mode !== 'price_modify_new') pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
+    function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; if (pos.mode !== 'price_modify_new' && pos.mode !== 'refund_confirm') pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
     function pressCashierId() {
       const val = pos.buffer.trim();
       if (pos.lockedBy) {
@@ -3181,6 +3181,12 @@
     function pressPLU(fromScanner) {
       if (!requireCashier()) { if (fromScanner) playScanBeep(false); return; }
       const code = pos.buffer.trim(); if (!code) return;
+      if (pos.mode === 'refund_confirm') {
+        const amt = parseFloat(code), item = pos.modeData.item;
+        if (isNaN(amt) || amt <= 0) { posAlert('Refund', 'Enter the refund amount, then press [PLU].'); return; }
+        addItemToReceipt(item, 1, amt, true); emit('refund_confirmed', { plu: item.plu, amount: amt, changed: Math.abs(amt - (item.salePrice !== null ? item.salePrice : item.price)) > 0.001 });
+        pos.mode = null; pos.buffer = ''; renderLposAll(); return;
+      }
       if (pos.mode === 'price_modify_new') {
         const newP = parseFloat(code), item = pos.modeData.item;
         if (!isNaN(newP) && newP >= 0) {
@@ -3217,7 +3223,11 @@
       if (pos.mode === 'bottle_scan') { pos.mode = null; const dep = item.bottle > 0 ? item.bottle : 0.10; pos.receipt.push({ lineId: pos.nextLineId++, type: 'dept', desc: `BOTTLE RETURN (${item.desc.slice(0,10)})`, qty: 1, unitPrice: -dep, total: -dep, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false }); renderLposAll(); return; }
       if (pos.mode === 'price_check_once' || pos.mode === 'price_check_lock') { showPriceCheckItem(item); if (pos.mode === 'price_check_once') pos.mode = null; renderLposAll(); return; }
       if (pos.mode === 'price_modify_scan') { pos.mode = 'price_modify_new'; pos.modeData = { item }; pos.buffer = String(item.price.toFixed(2)); renderLposAll(); return; }
-      if (pos.mode === 'refund') { addItemToReceipt(item, 1, null, true); pos.mode = null; renderLposAll(); return; }
+      if (pos.mode === 'refund') {
+        // DG §3.4: with Force price confirmation on, the lane shows the current price; [PLU] confirms it, or type another amount first.
+        if (state.refundPriceConfirm) { pos.mode = 'refund_confirm'; pos.modeData = { item }; pos.buffer = String((item.salePrice !== null ? item.salePrice : item.price).toFixed(2)); showPriceCheckItem(item); renderLposAll(); return; }
+        addItemToReceipt(item, 1, null, true); pos.mode = null; renderLposAll(); return;
+      }
       const qty = pos.pendingQty !== null ? pos.pendingQty : 1; pos.pendingQty = null; pos.pendingFor = null;
       addItemToReceipt(item, qty, null, false); renderLposAll();
     }
@@ -3245,7 +3255,7 @@
       if (pos.mode === 'open_dept') pos.mode = null;
       pos.pendingQty = null; pos.pendingFor = null;
       const t2Def = !!tax2Def;
-      const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false };
+      const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false, cpn: pos.shifts.cpn };
       const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: t2, fs, wic: false, disc: true, voided: false };
       pos.receipt.push(line); pos.selectedLineId = line.lineId; updateItemDetailCard(line); renderLposAll();
     }
@@ -3273,12 +3283,43 @@
       pos.receipt.push({ lineId: pos.nextLineId++, type: 'disc', desc: 'SENIOR DISCOUNT 5%', qty: 1, unitPrice: -red, total: -red, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
       renderLposAll();
     }
-    function applyCoupon(name, taxable) {
+    function applyCoupon(name, taxable, tax2, deptLabel) {
       if (!requireCashier()) return;
-      const amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert(name, `Enter coupon amount first.`); return; }
+      let amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert(name, `Enter coupon amount first.`); return; }
       pos.buffer = '';
-      pos.receipt.push({ lineId: pos.nextLineId++, type: 'cpn', desc: name.toUpperCase(), qty: 1, unitPrice: -amt, total: -amt, tax1: taxable, tax2: false, fs: false, wic: false, disc: false, voided: false });
+      // DG §3.6 / PG §16.1 Alt-2: the Double cpn shift multiplies the next coupon by the factor set in PosSetup.
+      let desc = name.toUpperCase() + (deptLabel ? ` (${deptLabel})` : '');
+      if (pos.shifts.cpn) { const f = state.couponMultiplier || 2; desc += ` x${f}`; amt = +(amt * f).toFixed(2); pos.shifts.cpn = false; }
+      pos.receipt.push({ lineId: pos.nextLineId++, type: 'cpn', desc, qty: 1, unitPrice: -amt, total: -amt, tax1: !!taxable, tax2: !!tax2, fs: false, wic: false, disc: false, voided: false });
+      emit('coupon', { name, amount: amt, dept: deptLabel || null });
       renderLposAll();
+    }
+    // DG §3.6 [Department coupon]: type the amount, press the key, then pick the department the reduction comes off.
+    // It is not on the default touch screen; the trainer puts it on Shift-F12, which PG §16.1 leaves free.
+    function startDeptCoupon() {
+      if (!requireCashier()) return;
+      const amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert('Department Coupon', 'Enter the coupon amount first, then press [Department Coupon] (Shift-F12).'); return; }
+      const depts = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco'];
+      openModal('Department Coupon: pick the department', `<div style="margin-bottom:8px;">Coupon ${fmtMoney(amt)}. Which department does it come off?</div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${depts.map((d, i) => `<button class="lv-btn" style="justify-content:flex-start;" onclick="pickDeptCoupon('${d}')">${i + 1} — ${d}</button>`).join('')}</div>`);
+    }
+    window.pickDeptCoupon = function(d) { closeModal(); const t = DEPT_TAX[d] || [false, false]; applyCoupon('Dept Coupon', t[0], t[1], d); };
+    function toggleDoubleCoupon() { if (!requireCashier()) return; pos.shifts.cpn = !pos.shifts.cpn; renderLposAll(); }
+    // DG §3.5 [Subtotal discount] (Ctrl-F6): takes the discount off every discountable item in the sale.
+    // Type a percentage first; with none, the trainer uses 10% (the manuals give no preset figure).
+    // One line per tax group, so the tax is worked out on the discounted price.
+    function applySubtotalDiscount() {
+      if (!requireCashier()) return;
+      const pct = parseFloat(pos.buffer) || 10; pos.buffer = '';
+      if (pct <= 0 || pct > 100) { posAlert('Subtotal Discount', 'Enter a percentage from 1 to 100.'); return; }
+      const groups = {};
+      pos.receipt.filter(r => !r.voided && r.disc && r.total > 0 && (r.type === 'item' || r.type === 'dept')).forEach(r => {
+        const k = [!!r.tax1, !!r.tax2, !!r.fs, !!r.exempt].join(); (groups[k] = groups[k] || { base: 0, r }).base += r.total;
+      });
+      const keys = Object.keys(groups); if (!keys.length) { posAlert('Subtotal Discount', 'No discountable items in this sale.'); return; }
+      let total = 0;
+      keys.forEach(k => { const g = groups[k], red = +(g.base * pct / 100).toFixed(2); if (red <= 0) return; total += red;
+        pos.receipt.push({ lineId: pos.nextLineId++, type: 'disc', desc: `SUBTL DSC ${pct}%`, qty: 1, unitPrice: -red, total: -red, tax1: g.r.tax1, tax2: g.r.tax2, fs: g.r.fs, exempt: g.r.exempt, wic: false, disc: false, voided: false }); });
+      emit('subtotal_discount', { pct, amount: +total.toFixed(2) }); renderLposAll();
     }
     function errorCorrect() { if (!requireCashier()) return; const target = pos.receipt.find(r => r.lineId === pos.selectedLineId && !r.voided) || [...pos.receipt].reverse().find(r => !r.voided); if (!target) { posAlert('Error Correc', 'No active line.'); return; } target.voided = true; renderLposAll(); }
     function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
@@ -3360,7 +3401,7 @@
     function pressAccountNum() {
       if (!requireCashier()) return;
       const num = pos.buffer.trim(); if (!num) { posAlert('Accnt #', 'Enter Customer Account # (try <strong>1</strong>), then press [Accnt #].'); return; }
-      if (pos.mode === 'price_check_once' || pos.mode === 'price_check_lock') { const c = state.posDb.clients.find(x => x.id === num); pos.buffer = ''; pos.mode = null; posAlert('Account Balance Check', c ? `Customer: <strong>${c.name}</strong><br/>Balance: <strong>${fmtMoney(c.balance)}</strong>` : 'Account not found.'); return; }
+      if (pos.mode === 'price_check_once' || pos.mode === 'price_check_lock') { const c = state.posDb.clients.find(x => x.id === num); pos.buffer = ''; emit('account_balance_check', { id: num, found: !!c }); if (pos.mode === 'price_check_once') pos.mode = null; renderLposAll(); posAlert('Account Balance Check', c ? `Customer: <strong>${c.name}</strong><br/>Balance: <strong>${fmtMoney(c.balance)}</strong>` : 'Account not found.'); return; }
       if (state.networkDown) { openModal('Network Down', `<div style="margin-bottom:12px;"><strong>"Server not available - continue anyway?"</strong></div><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">No</button><button class="lv-btn lv-btn-primary" onclick="attachAccount('${num}')">Yes (Manager Allow)</button></div>`); pos.buffer = ''; return; }
       pos.buffer = ''; attachAccount(num);
     }
@@ -3531,6 +3572,7 @@
       else if (pos.mode === 'price_modify_scan') promptTxt = 'PRICE MODIFY: Scan/Enter PLU';
       else if (pos.mode === 'price_modify_new') promptTxt = `NEW PRICE for ${pos.modeData.item.desc}:`;
       else if (pos.mode === 'refund') promptTxt = 'REFUND MODE: Scan PLU or Dept';
+      else if (pos.mode === 'refund_confirm') promptTxt = `REFUND ${pos.modeData.item.desc}: confirm price, press PLU`;
       else if (pos.mode === 'bottle_scan') promptTxt = 'BOTTLE RETURN: Scan bottle';
       else if (pos.mode === 'open_dept') promptTxt = 'OPEN DEPT: Enter price, press dept key';
       else if (pos.pendingQty !== null && pos.pendingFor !== null) promptTxt = `${pos.pendingQty} @ ${pos.pendingFor} for:`;
@@ -3540,7 +3582,7 @@
       document.getElementById('lpos-buffer').textContent = pos.mode === 'cshr_pw' ? '*'.repeat(pos.buffer.length) : (pos.buffer || '0');
       const icons = [];
       if (state.receiptOn) icons.push('Receipt ON'); if (pos.heldSales.length) icons.push(`Hold (${pos.heldSales.length})`); if (pos.trainingMode) icons.push('TRAINING');
-      if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
+      if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR'); if (pos.shifts.cpn) icons.push('CPN x' + (state.couponMultiplier || 2));
       document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
       document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
       document.getElementById('lpos-notrunning').classList.toggle('hidden', state.lane.posRunning);
@@ -3582,7 +3624,7 @@
 
     // PC keyboard shortcuts from PG §16.1, each mapped to the touch-screen key that does the same job.
     // Left out on purpose: Alt-F4 (Windows closes the browser), Ctrl-PgUp/PgDn (the browser switches tabs),
-    // and functions the trainer has no key for (F9 Function menu, Ctrl-F6 Subtl Discount, Sh-F6, Ctrl-F4, Alt-F5, Sh-F5).
+    // and functions the trainer has no key for (F9 Function menu, Sh-F6, Ctrl-F4, Alt-F5, Sh-F5). Ctrl-F6, Alt-2 and Shift-F12 are in LPOS_KEY_ONLY below..
     const LPOS_SHORTCUTS = {
       'Shift-F1': '$ Foreign', 'Alt-F1': 'No Sale', 'Shift-F2': 'Managr ID#', 'F3': 'Check', 'Alt-F3': 'Sbtl Foreign',
       'Shift-F3': 'Tax 1 Shift', 'Ctrl-F3': 'Rcpt On-Off', 'F4': 'House Charge', 'Shift-F4': 'Price Modify', 'F5': 'MC Visa',
@@ -3591,6 +3633,8 @@
       'F12': 'Store Cpn', 'Alt-F12': 'Vendor Cpn', 'Alt-1': 'Grocery', 'Alt-B': 'Bottle Return', 'Alt-F': 'Flip Chart',
       'Alt-I': 'Print Invoice', 'Alt-R': 'R/A', 'Alt-S': 'Scale', 'Ctrl-F': 'Food Stamp'
     };
+    // Keys the default touch screen does not have (PG §16.1 and DG §3.5–3.6). Shift-F12 is the trainer's choice: PG leaves it free.
+    const LPOS_KEY_ONLY = { 'Ctrl-F6': ['Subtl Discount', applySubtotalDiscount], 'Alt-2': ['Double Cpn', toggleDoubleCoupon], 'Shift-F12': ['Dept Coupon', startDeptCoupon] };
     // Runs a register key by its label, as a click would, and logs it as a keyboard press. False if the key is not on this lane.
     function pressKeyByLabel(label) {
       const def = visibleKeys([...LPOS_TOP_MAIN, ...LPOS_BOT_MAIN, ...LPOS_TENDER]).find(b => b.l === label);
@@ -3617,6 +3661,7 @@
       }
       const combo = (e.ctrlKey ? 'Ctrl-' : '') + (e.altKey ? 'Alt-' : '') + (e.shiftKey ? 'Shift-' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
       if (LPOS_SHORTCUTS[combo] && pressKeyByLabel(LPOS_SHORTCUTS[combo])) { e.preventDefault(); wedgeBuf = ''; return; }
+      if (LPOS_KEY_ONLY[combo]) { e.preventDefault(); wedgeBuf = ''; const [label, fn] = LPOS_KEY_ONLY[combo]; if (!keyBlockedByFocus(label)) { emit('key', { label, via: 'keyboard' }); fn(); } return; }
       if (e.key === 'Enter') {
         e.preventDefault();
         if (wedgeBuf.length >= 6 || /[A-Za-z]/.test(wedgeBuf)) {
@@ -4033,7 +4078,7 @@
       document.querySelectorAll('#tool-tabs [data-tool]').forEach(b => b.classList.toggle('win-btn-active', b.dataset.tool === currentTool));
       const ws = document.getElementById('tool-workspace');
       if (currentTool === 'possetup') {
-        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>PosSetup.exe — Buttons, Keys &amp; Target Groups</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px;"><div class="win-frame" style="padding:10px;"><strong>Cash (101) Function Properties</strong><label style="display:block; margin:10px 0; cursor:pointer;"><input type="checkbox" id="ps-compulsory" ${state.cashCompulsoryTender ? 'checked' : ''} onchange="toggleCompulsoryCash(this.checked)"/> <strong>Compulsory tender (exact cash entry required)</strong></label><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" id="ps-apply" onclick="applyPosSetupFromLane()">Apply Immediately (from L-POS Bar)</button><button class="win-btn" id="ps-deploy" onclick="deployAllChanges()">Deploy All Changes</button></div><hr style="border-color:#808080; margin:10px 0;"/><strong>[Price modify] Button Property</strong><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${!state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(false)"/> Current entry only (default)</label><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(true)"/> Update back office and deploy (server online only)</label><hr style="border-color:#808080; margin:10px 0;"/><strong>Assign Key:</strong> <select class="win-input" onchange="state.cashShortcutKey=this.value; saveState();"><option ${state.cashShortcutKey==='F1'?'selected':''}>F1</option><option ${state.cashShortcutKey==='F12'?'selected':''}>F12</option></select></div><div class="win-frame" style="padding:10px;"><strong>PosSetup &gt; Groups (Split Scanner.pal &rarr; Scanner.001)</strong><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;"><div class="win-inset" style="padding:8px;"><strong>PAL</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups.PAL.includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('PAL','Scanner',this.checked)"/> Scanner.pal</label></div><div class="win-inset" style="padding:8px;"><strong>001 (Lane 1)</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups['001'].includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('001','Scanner',this.checked)"/> Scanner.001</label></div></div></div></div>`;
+        ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>PosSetup.exe — Buttons, Keys &amp; Target Groups</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px;"><div class="win-frame" style="padding:10px;"><strong>Cash (101) Function Properties</strong><label style="display:block; margin:10px 0; cursor:pointer;"><input type="checkbox" id="ps-compulsory" ${state.cashCompulsoryTender ? 'checked' : ''} onchange="toggleCompulsoryCash(this.checked)"/> <strong>Compulsory tender (exact cash entry required)</strong></label><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="win-btn" id="ps-apply" onclick="applyPosSetupFromLane()">Apply Immediately (from L-POS Bar)</button><button class="win-btn" id="ps-deploy" onclick="deployAllChanges()">Deploy All Changes</button></div><hr style="border-color:#808080; margin:10px 0;"/><strong>[Price modify] Button Property</strong><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${!state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(false)"/> Current entry only (default)</label><label style="display:block; margin:6px 0; cursor:pointer;"><input type="radio" name="pm-opt" ${state.priceModifyUpdatesBackOffice ? 'checked' : ''} onchange="setPriceModifyOption(true)"/> Update back office and deploy (server online only)</label><hr style="border-color:#808080; margin:10px 0;"/><strong>[Refund] Button Property</strong><label style="display:block; margin:6px 0; cursor:pointer;"><input type="checkbox" id="ps-refund-confirm" ${state.refundPriceConfirm ? 'checked' : ''} onchange="setPosSetupOption('refundPriceConfirm', this.checked)"/> Force price confirmation</label><strong>Coupon multiplication</strong> <span style="font-size:11px;">(used by the Double cpn shift, Alt-2)</span><br/><select class="win-input" id="ps-cpn-mult" onchange="setPosSetupOption('couponMultiplier', +this.value)">${[2, 3, 4].map(f => `<option value="${f}" ${(state.couponMultiplier || 2) === f ? 'selected' : ''}>x${f}${f === 2 ? ' (double)' : f === 3 ? ' (triple)' : ''}</option>`).join('')}</select><hr style="border-color:#808080; margin:10px 0;"/><strong>Assign Key:</strong> <select class="win-input" onchange="state.cashShortcutKey=this.value; saveState();"><option ${state.cashShortcutKey==='F1'?'selected':''}>F1</option><option ${state.cashShortcutKey==='F12'?'selected':''}>F12</option></select></div><div class="win-frame" style="padding:10px;"><strong>PosSetup &gt; Groups (Split Scanner.pal &rarr; Scanner.001)</strong><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;"><div class="win-inset" style="padding:8px;"><strong>PAL</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups.PAL.includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('PAL','Scanner',this.checked)"/> Scanner.pal</label></div><div class="win-inset" style="padding:8px;"><strong>001 (Lane 1)</strong><br/><label><input type="checkbox" ${state.lbossDb.posSetupGroups['001'].includes('Scanner')?'checked':''} onchange="togglePosSetupGroup('001','Scanner',this.checked)"/> Scanner.001</label></div></div></div></div>`;
       } else if (currentTool === 'scanner') {
         const r = state.scannerRules[0], s0 = r.raw.slice(0, r.keyLen), s1 = r.raw.slice(r.pluStart, r.pluStart + r.pluLen), rem = r.raw.slice(Math.max(r.keyLen, r.pluStart + r.pluLen));
         ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>Scanner Definition Table</span></div><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap:10px;"><div><div><strong>Line 1 (UPC-A Prefix Rule):</strong> <code>${r.raw}</code></div><div class="win-inset" style="padding:10px 12px; font-family:Consolas,monospace; font-size:20px; margin:8px 0;"><span style="text-decoration:underline; color:#000; font-weight:700;">${s0}</span><span style="color:#dc2626; font-weight:700;">${s1}</span><span style="color:#64748b;">${rem}</span></div><div style="display:flex; flex-wrap:wrap; gap:6px;"><button class="win-btn" style="text-decoration:underline; font-weight:700;" id="sc-key" onclick="setScannerRuleKey()">1-Key: Mark "A0" Black</button><button class="win-btn" style="color:#dc2626; text-decoration:underline; font-weight:700;" id="sc-plu" onclick="setScannerRulePlu()">2-PLU: Mark "6489057600" Red</button><button class="win-btn ${state.scannerExtend?'win-btn-sat':''}" onclick="state.scannerExtend=!state.scannerExtend; saveState(); renderToolTab()">4-EXTEND: ${state.scannerExtend ? 'ON' : 'OFF'}</button><button class="win-btn" id="sc-test" onclick="testScannerRule()">▶ Test Rule</button></div><div style="margin-top:10px; font-size:12px;"><strong>Line 2 (UPC-2 Meat Label):</strong> <code><span style="text-decoration:underline;">2</span><span style="color:#dc2626; font-weight:700;">054900</span><span style="color:#1d4ed8; font-weight:700;">0399</span></code></div></div><div class="win-inset" style="padding:10px;"><strong>Buttons:</strong><div>• <strong>1-Key (Black):</strong> Discard prefix</div><div>• <strong>2-PLU (Red):</strong> PLU lookup</div><div>• <strong>3-PRICE (Blue):</strong> Embedded price</div><div>• <strong>4-EXTEND:</strong> UPC-E &rarr; UPC-A</div><div id="scanner-test-out" style="margin-top:8px; font-weight:700; color:#1d4ed8;"></div></div></div>`;
@@ -4045,6 +4090,8 @@
         ws.innerHTML = `<div class="win-title" style="margin-bottom:10px;"><span>KeyRdr.exe — PrgForm</span></div><div>Serial: <strong>405614</strong> | Tag: <strong>642</strong> | Option 1: <strong>03F4</strong> | Option 2: <strong>01FF</strong> | Key Code: <strong>165-040-0214</strong></div><div style="margin:6px 0;">PT600 RF requires PT600 + Batch/Inventory modules registered in key!</div><button class="win-btn" onclick="state.demoMode=!state.demoMode; saveState(); renderToolTab()">Toggle Demo vs Active Key</button> <button class="win-btn" onclick="posAlert('2nd Copy Warning!','Key Reader disabled (second copy)!')">Simulate 2nd KeyRdr Launch</button>`;
       }
     }
+    // DG §3.4 / §3.6: Refund price confirmation and coupon multiplication. Like [Price modify], these apply to the lanes at once in the trainer.
+    window.setPosSetupOption = function(key, v) { state[key] = v; saveState(); emit('possetup', { key, on: v }); showToast(key === 'refundPriceConfirm' ? (v ? '[Refund] now asks to confirm the price' : '[Refund] refunds the current price') : 'Coupon multiplication: x' + v); };
     window.setPriceModifyOption = function(v) { state.priceModifyUpdatesBackOffice = !!v; saveState(); emit('possetup', { key: 'price_modify', on: !!v }); showToast(v ? '[Price modify] now updates the back office' : '[Price modify] changes the current entry only'); };
     window.togglePosSetupGroup = function(grp, item, on) { const arr = state.lbossDb.posSetupGroups[grp]; if (on && !arr.includes(item)) arr.push(item); if (!on) state.lbossDb.posSetupGroups[grp] = arr.filter(x => x !== item); saveState(); renderToolTab(); };
     window.toggleCompulsoryCash = function(val) { state.cashCompulsoryTender = val; state.pendingPosSetupDeploy = true; saveState(); emit('possetup', { key: 'compulsory', on: !!val }); };
@@ -5667,6 +5714,7 @@
       closeModal();
       // Settings that change how every lane works go back to the store's defaults (Modules 6–7 change them).
       state.cashCompulsoryTender = false; state.posDb.cashCompulsoryTender = false; state.pendingPosSetupDeploy = false;
+      state.refundPriceConfirm = false; state.couponMultiplier = 2;
       state.securityRules = { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } };
       state.lbossLevel = 7; state.lbossUser = 'Programmer';
       if (typeof resetVipView === 'function') resetVipView();

@@ -28,6 +28,7 @@ function presetStore(opts) {
   closeModal();
   // Settings that change how every lane works go back to the store's defaults (Modules 6–7 change them).
   state.cashCompulsoryTender = false; state.posDb.cashCompulsoryTender = false; state.pendingPosSetupDeploy = false;
+  state.refundPriceConfirm = false; state.couponMultiplier = 2;
   state.securityRules = { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } };
   state.lbossLevel = 7; state.lbossUser = 'Programmer';
   if (typeof resetVipView === 'function') resetVipView();

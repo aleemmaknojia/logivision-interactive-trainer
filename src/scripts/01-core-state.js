@@ -65,7 +65,7 @@ function createInitialStateBase() {
   return {
     schemaVersion: SCHEMA_VERSION, taxProvince: 'MB', learner: null, learning: { current: null, results: {} }, flags: {}, heldSales: [], holdSeq: 1,
     demoMode: false, demoSalesTotal: 0, networkDown: false, lbossOpen: true, lbossLevel: 7, lbossUser: 'Programmer',
-    pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
+    pollingStopped: false, autoPoll: true, scannerBeep: true, scannerExtend: false, cashCompulsoryTender: false, priceModifyUpdatesBackOffice: false, refundPriceConfirm: false, couponMultiplier: 2, cashShortcutKey: 'F1', receiptOn: true, invoiceNum: 70,
     securityRules: { Maintenance: { access: 2, modify: 0, addDel: 0 }, Items: { access: 3, modify: 5, addDel: 5 }, Department: { access: 2, modify: 4, addDel: 4 }, Client: { access: 2, modify: 5, addDel: 0 } },
     securityTested: false,
     lbossDb: {

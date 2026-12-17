@@ -79,7 +79,7 @@ function requireCashier() {
   return true;
 }
 function pressDigit(d) { if (pos.buffer.length <= 16 && !(d === '.' && pos.buffer.includes('.'))) { pos.buffer += d; renderLposAll(); } }
-function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; if (pos.mode !== 'price_modify_new') pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
+function pressClear() { if (pos.buffer !== '') { pos.buffer = ''; if (pos.mode !== 'price_modify_new' && pos.mode !== 'refund_confirm') pos.mode = null; } else { pos.mode = null; pos.pendingQty = null; pos.pendingFor = null; pos.drawerMode = null; } renderLposAll(); }
 function pressCashierId() {
   const val = pos.buffer.trim();
   if (pos.lockedBy) {
@@ -279,6 +279,12 @@ function bottleReturnAction() {
 function pressPLU(fromScanner) {
   if (!requireCashier()) { if (fromScanner) playScanBeep(false); return; }
   const code = pos.buffer.trim(); if (!code) return;
+  if (pos.mode === 'refund_confirm') {
+    const amt = parseFloat(code), item = pos.modeData.item;
+    if (isNaN(amt) || amt <= 0) { posAlert('Refund', 'Enter the refund amount, then press [PLU].'); return; }
+    addItemToReceipt(item, 1, amt, true); emit('refund_confirmed', { plu: item.plu, amount: amt, changed: Math.abs(amt - (item.salePrice !== null ? item.salePrice : item.price)) > 0.001 });
+    pos.mode = null; pos.buffer = ''; renderLposAll(); return;
+  }
   if (pos.mode === 'price_modify_new') {
     const newP = parseFloat(code), item = pos.modeData.item;
     if (!isNaN(newP) && newP >= 0) {
@@ -315,7 +321,11 @@ function pressPLU(fromScanner) {
   if (pos.mode === 'bottle_scan') { pos.mode = null; const dep = item.bottle > 0 ? item.bottle : 0.10; pos.receipt.push({ lineId: pos.nextLineId++, type: 'dept', desc: `BOTTLE RETURN (${item.desc.slice(0,10)})`, qty: 1, unitPrice: -dep, total: -dep, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false }); renderLposAll(); return; }
   if (pos.mode === 'price_check_once' || pos.mode === 'price_check_lock') { showPriceCheckItem(item); if (pos.mode === 'price_check_once') pos.mode = null; renderLposAll(); return; }
   if (pos.mode === 'price_modify_scan') { pos.mode = 'price_modify_new'; pos.modeData = { item }; pos.buffer = String(item.price.toFixed(2)); renderLposAll(); return; }
-  if (pos.mode === 'refund') { addItemToReceipt(item, 1, null, true); pos.mode = null; renderLposAll(); return; }
+  if (pos.mode === 'refund') {
+    // DG §3.4: with Force price confirmation on, the lane shows the current price; [PLU] confirms it, or type another amount first.
+    if (state.refundPriceConfirm) { pos.mode = 'refund_confirm'; pos.modeData = { item }; pos.buffer = String((item.salePrice !== null ? item.salePrice : item.price).toFixed(2)); showPriceCheckItem(item); renderLposAll(); return; }
+    addItemToReceipt(item, 1, null, true); pos.mode = null; renderLposAll(); return;
+  }
   const qty = pos.pendingQty !== null ? pos.pendingQty : 1; pos.pendingQty = null; pos.pendingFor = null;
   addItemToReceipt(item, qty, null, false); renderLposAll();
 }
@@ -343,7 +353,7 @@ function ringSubDept(deptName, tax1Def, fsDef, tax2Def) {
   if (pos.mode === 'open_dept') pos.mode = null;
   pos.pendingQty = null; pos.pendingFor = null;
   const t2Def = !!tax2Def;
-  const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false };
+  const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false, cpn: pos.shifts.cpn };
   const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: t2, fs, wic: false, disc: true, voided: false };
   pos.receipt.push(line); pos.selectedLineId = line.lineId; updateItemDetailCard(line); renderLposAll();
 }
@@ -371,12 +381,43 @@ function applySeniorDiscount() {
   pos.receipt.push({ lineId: pos.nextLineId++, type: 'disc', desc: 'SENIOR DISCOUNT 5%', qty: 1, unitPrice: -red, total: -red, tax1: false, tax2: false, fs: false, wic: false, disc: false, voided: false });
   renderLposAll();
 }
-function applyCoupon(name, taxable) {
+function applyCoupon(name, taxable, tax2, deptLabel) {
   if (!requireCashier()) return;
-  const amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert(name, `Enter coupon amount first.`); return; }
+  let amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert(name, `Enter coupon amount first.`); return; }
   pos.buffer = '';
-  pos.receipt.push({ lineId: pos.nextLineId++, type: 'cpn', desc: name.toUpperCase(), qty: 1, unitPrice: -amt, total: -amt, tax1: taxable, tax2: false, fs: false, wic: false, disc: false, voided: false });
+  // DG §3.6 / PG §16.1 Alt-2: the Double cpn shift multiplies the next coupon by the factor set in PosSetup.
+  let desc = name.toUpperCase() + (deptLabel ? ` (${deptLabel})` : '');
+  if (pos.shifts.cpn) { const f = state.couponMultiplier || 2; desc += ` x${f}`; amt = +(amt * f).toFixed(2); pos.shifts.cpn = false; }
+  pos.receipt.push({ lineId: pos.nextLineId++, type: 'cpn', desc, qty: 1, unitPrice: -amt, total: -amt, tax1: !!taxable, tax2: !!tax2, fs: false, wic: false, disc: false, voided: false });
+  emit('coupon', { name, amount: amt, dept: deptLabel || null });
   renderLposAll();
+}
+// DG §3.6 [Department coupon]: type the amount, press the key, then pick the department the reduction comes off.
+// It is not on the default touch screen; the trainer puts it on Shift-F12, which PG §16.1 leaves free.
+function startDeptCoupon() {
+  if (!requireCashier()) return;
+  const amt = parseFloat(pos.buffer); if (isNaN(amt) || amt <= 0) { posAlert('Department Coupon', 'Enter the coupon amount first, then press [Department Coupon] (Shift-F12).'); return; }
+  const depts = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco'];
+  openModal('Department Coupon: pick the department', `<div style="margin-bottom:8px;">Coupon ${fmtMoney(amt)}. Which department does it come off?</div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">${depts.map((d, i) => `<button class="lv-btn" style="justify-content:flex-start;" onclick="pickDeptCoupon('${d}')">${i + 1} — ${d}</button>`).join('')}</div>`);
+}
+window.pickDeptCoupon = function(d) { closeModal(); const t = DEPT_TAX[d] || [false, false]; applyCoupon('Dept Coupon', t[0], t[1], d); };
+function toggleDoubleCoupon() { if (!requireCashier()) return; pos.shifts.cpn = !pos.shifts.cpn; renderLposAll(); }
+// DG §3.5 [Subtotal discount] (Ctrl-F6): takes the discount off every discountable item in the sale.
+// Type a percentage first; with none, the trainer uses 10% (the manuals give no preset figure).
+// One line per tax group, so the tax is worked out on the discounted price.
+function applySubtotalDiscount() {
+  if (!requireCashier()) return;
+  const pct = parseFloat(pos.buffer) || 10; pos.buffer = '';
+  if (pct <= 0 || pct > 100) { posAlert('Subtotal Discount', 'Enter a percentage from 1 to 100.'); return; }
+  const groups = {};
+  pos.receipt.filter(r => !r.voided && r.disc && r.total > 0 && (r.type === 'item' || r.type === 'dept')).forEach(r => {
+    const k = [!!r.tax1, !!r.tax2, !!r.fs, !!r.exempt].join(); (groups[k] = groups[k] || { base: 0, r }).base += r.total;
+  });
+  const keys = Object.keys(groups); if (!keys.length) { posAlert('Subtotal Discount', 'No discountable items in this sale.'); return; }
+  let total = 0;
+  keys.forEach(k => { const g = groups[k], red = +(g.base * pct / 100).toFixed(2); if (red <= 0) return; total += red;
+    pos.receipt.push({ lineId: pos.nextLineId++, type: 'disc', desc: `SUBTL DSC ${pct}%`, qty: 1, unitPrice: -red, total: -red, tax1: g.r.tax1, tax2: g.r.tax2, fs: g.r.fs, exempt: g.r.exempt, wic: false, disc: false, voided: false }); });
+  emit('subtotal_discount', { pct, amount: +total.toFixed(2) }); renderLposAll();
 }
 function errorCorrect() { if (!requireCashier()) return; const target = pos.receipt.find(r => r.lineId === pos.selectedLineId && !r.voided) || [...pos.receipt].reverse().find(r => !r.voided); if (!target) { posAlert('Error Correc', 'No active line.'); return; } target.voided = true; renderLposAll(); }
 function cancelEntireSale() { if (!requireCashier()) return; if (pos.receipt.length) emit('sale_cancelled'); pos.receipt = []; pos.customer = null; pos.taxExempt = false; pos.screen = 'main'; renderPosButtons(); renderLposAll(); }
@@ -458,7 +499,7 @@ function browseEJ(step) {
 function pressAccountNum() {
   if (!requireCashier()) return;
   const num = pos.buffer.trim(); if (!num) { posAlert('Accnt #', 'Enter Customer Account # (try <strong>1</strong>), then press [Accnt #].'); return; }
-  if (pos.mode === 'price_check_once' || pos.mode === 'price_check_lock') { const c = state.posDb.clients.find(x => x.id === num); pos.buffer = ''; pos.mode = null; posAlert('Account Balance Check', c ? `Customer: <strong>${c.name}</strong><br/>Balance: <strong>${fmtMoney(c.balance)}</strong>` : 'Account not found.'); return; }
+  if (pos.mode === 'price_check_once' || pos.mode === 'price_check_lock') { const c = state.posDb.clients.find(x => x.id === num); pos.buffer = ''; emit('account_balance_check', { id: num, found: !!c }); if (pos.mode === 'price_check_once') pos.mode = null; renderLposAll(); posAlert('Account Balance Check', c ? `Customer: <strong>${c.name}</strong><br/>Balance: <strong>${fmtMoney(c.balance)}</strong>` : 'Account not found.'); return; }
   if (state.networkDown) { openModal('Network Down', `<div style="margin-bottom:12px;"><strong>"Server not available - continue anyway?"</strong></div><div style="display:flex; gap:8px; justify-content:flex-end;"><button class="lv-btn" onclick="closeModal()">No</button><button class="lv-btn lv-btn-primary" onclick="attachAccount('${num}')">Yes (Manager Allow)</button></div>`); pos.buffer = ''; return; }
   pos.buffer = ''; attachAccount(num);
 }
@@ -629,6 +670,7 @@ function renderLposAll() {
   else if (pos.mode === 'price_modify_scan') promptTxt = 'PRICE MODIFY: Scan/Enter PLU';
   else if (pos.mode === 'price_modify_new') promptTxt = `NEW PRICE for ${pos.modeData.item.desc}:`;
   else if (pos.mode === 'refund') promptTxt = 'REFUND MODE: Scan PLU or Dept';
+  else if (pos.mode === 'refund_confirm') promptTxt = `REFUND ${pos.modeData.item.desc}: confirm price, press PLU`;
   else if (pos.mode === 'bottle_scan') promptTxt = 'BOTTLE RETURN: Scan bottle';
   else if (pos.mode === 'open_dept') promptTxt = 'OPEN DEPT: Enter price, press dept key';
   else if (pos.pendingQty !== null && pos.pendingFor !== null) promptTxt = `${pos.pendingQty} @ ${pos.pendingFor} for:`;
@@ -638,7 +680,7 @@ function renderLposAll() {
   document.getElementById('lpos-buffer').textContent = pos.mode === 'cshr_pw' ? '*'.repeat(pos.buffer.length) : (pos.buffer || '0');
   const icons = [];
   if (state.receiptOn) icons.push('Receipt ON'); if (pos.heldSales.length) icons.push(`Hold (${pos.heldSales.length})`); if (pos.trainingMode) icons.push('TRAINING');
-  if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR');
+  if (pos.taxExempt) icons.push('TAX-EXEMPT'); if (pos.shifts.tax1) icons.push('T1-SHIFT'); if (pos.shifts.tax2) icons.push('T2-SHIFT'); if (pos.managerOverride) icons.push('MGR-OVR'); if (pos.shifts.cpn) icons.push('CPN x' + (state.couponMultiplier || 2));
   document.getElementById('lpos-icons-left').textContent = icons.join(' • ') || 'L-POS Ready';
   document.getElementById('lpos-icons-right').textContent = state.networkDown ? 'OFFLINE (Local DB)' : 'Online';
   document.getElementById('lpos-notrunning').classList.toggle('hidden', state.lane.posRunning);
@@ -680,7 +722,7 @@ function openPosMenuModal() { openModal('L-POS Top Bar Menu', `<div style="margi
 
 // PC keyboard shortcuts from PG §16.1, each mapped to the touch-screen key that does the same job.
 // Left out on purpose: Alt-F4 (Windows closes the browser), Ctrl-PgUp/PgDn (the browser switches tabs),
-// and functions the trainer has no key for (F9 Function menu, Ctrl-F6 Subtl Discount, Sh-F6, Ctrl-F4, Alt-F5, Sh-F5).
+// and functions the trainer has no key for (F9 Function menu, Sh-F6, Ctrl-F4, Alt-F5, Sh-F5). Ctrl-F6, Alt-2 and Shift-F12 are in LPOS_KEY_ONLY below..
 const LPOS_SHORTCUTS = {
   'Shift-F1': '$ Foreign', 'Alt-F1': 'No Sale', 'Shift-F2': 'Managr ID#', 'F3': 'Check', 'Alt-F3': 'Sbtl Foreign',
   'Shift-F3': 'Tax 1 Shift', 'Ctrl-F3': 'Rcpt On-Off', 'F4': 'House Charge', 'Shift-F4': 'Price Modify', 'F5': 'MC Visa',
@@ -689,6 +731,8 @@ const LPOS_SHORTCUTS = {
   'F12': 'Store Cpn', 'Alt-F12': 'Vendor Cpn', 'Alt-1': 'Grocery', 'Alt-B': 'Bottle Return', 'Alt-F': 'Flip Chart',
   'Alt-I': 'Print Invoice', 'Alt-R': 'R/A', 'Alt-S': 'Scale', 'Ctrl-F': 'Food Stamp'
 };
+// Keys the default touch screen does not have (PG §16.1 and DG §3.5–3.6). Shift-F12 is the trainer's choice: PG leaves it free.
+const LPOS_KEY_ONLY = { 'Ctrl-F6': ['Subtl Discount', applySubtotalDiscount], 'Alt-2': ['Double Cpn', toggleDoubleCoupon], 'Shift-F12': ['Dept Coupon', startDeptCoupon] };
 // Runs a register key by its label, as a click would, and logs it as a keyboard press. False if the key is not on this lane.
 function pressKeyByLabel(label) {
   const def = visibleKeys([...LPOS_TOP_MAIN, ...LPOS_BOT_MAIN, ...LPOS_TENDER]).find(b => b.l === label);
@@ -715,6 +759,7 @@ document.addEventListener('keydown', (e) => {
   }
   const combo = (e.ctrlKey ? 'Ctrl-' : '') + (e.altKey ? 'Alt-' : '') + (e.shiftKey ? 'Shift-' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
   if (LPOS_SHORTCUTS[combo] && pressKeyByLabel(LPOS_SHORTCUTS[combo])) { e.preventDefault(); wedgeBuf = ''; return; }
+  if (LPOS_KEY_ONLY[combo]) { e.preventDefault(); wedgeBuf = ''; const [label, fn] = LPOS_KEY_ONLY[combo]; if (!keyBlockedByFocus(label)) { emit('key', { label, via: 'keyboard' }); fn(); } return; }
   if (e.key === 'Enter') {
     e.preventDefault();
     if (wedgeBuf.length >= 6 || /[A-Za-z]/.test(wedgeBuf)) {
