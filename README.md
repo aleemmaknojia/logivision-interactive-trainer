@@ -1,108 +1,147 @@
-# LogiVision Training Studio (L-POS & L-BOSS Simulator)
+# LogiVision Training Studio
 
-**Author:** Aleem Maknojia  
-**Edition:** Practicum Training Edition (2026)
+**Author:** Aleem Maknojia · **Edition:** Practicum Training Edition (2026) · Internal tool
 
-A web-based training simulator and searchable reference manual built for practicum students learning **LogiVision L-POS**, **L-BOSS**, **PosSetup**, and **POS General Staging Procedures**.
+A browser-based training simulator for technicians learning to support **LogiVision L-POS** (the register),
+**L-BOSS** (the back office), **PosSetup** and the **General Staging Procedure**. Trainees practise on simulated
+L-POS and L-BOSS screens, work through a guided course and support tickets, and their trainer follows their
+progress live.
 
-## How it runs
+Nothing is installed on the training PCs: one server hosts the app, and everyone opens it in Edge or Chrome.
 
-Everything is hosted on the company's servers; nothing is installed on the training PCs.
+---
 
-- **Web server:** `LogiVisionClassServer.exe` runs as the Windows service **LogiVision class server**. It serves the web app and the class accounts on one address, for example `http://trainingsrv:7400`.
-- **Database server:** SQL Server (Express is fine), on the web server itself or on a separate database server. It holds accounts and progress.
-- **Training PCs:** open the address in Edge or Chrome (a desktop shortcut is made for you) and sign in as Student or Trainer.
+## Who uses it
 
-**Set it up on Windows:** download **`LogiVisionServerSetup.exe`** from the repository's **Releases** page, copy it to the web server and double-click it (it asks for Administrator rights). The wizard installs SQL Server Express or connects to your SQL Server, creates the database and the admin account, installs and starts the service, opens the firewall port and writes the shortcut for the training PCs. Run it again to update the program or reset the admin password, or to remove it.
+| Role | What they do |
+|---|---|
+| **Trainee** | Signs in, follows the course, practises in the store, prints a progress report or certificate. |
+| **Trainer** | Adds trainee (and trainer) accounts, resets trainee passwords, sees every trainee's progress live, loads a real store's item list for free practice, uses the trainer switches (network down, L-POS closed, demo licence…). |
+| **Admin** | The account made during setup. Everything a trainer can do, plus resetting or removing trainers. |
 
-**Set it up on Linux or in Docker:** the same class server also runs on a Linux server (a systemd service, from `LogiVisionClassServer-linux-x64.tar.gz` on the Releases page) or in Docker (`docker-compose.yml`, with SQL Server Express in a second container). Step-by-step instructions for IT: [`deploy/README-linux-docker.md`](deploy/README-linux-docker.md).
+## Hosting it
 
-**Releases:** every release has the Windows setup tool, the Linux package and the source code (zip and tar.gz). To publish one, push a version tag: `git tag v1.1.0` then `git push origin v1.1.0`. GitHub Actions builds and tests everything and creates the release.
+One server runs the web app and the class accounts on **port 7400** (for example `http://trainingsrv:7400`).
+Accounts and progress are stored in **Microsoft SQL Server** (Express is fine). Keep it on the company network:
+it uses plain HTTP.
 
-## What's Inside
+Download the files from the repository's **Releases** page.
 
-- **Home:** one "Continue" card with your next step, plus your progress. First launch shows a short Welcome (name, track) and a 3-stop orientation.
-- **L-POS Register:** sign on/off (`6` + [Cshr ID #]), PLU entry and barcode scanning (incl. scanner prefix and UPC-2 meat labels), `@/for` quantity and split pricing, sub-departments, Hold & Recall (saved), Error Correc / Cancel Sale, refunds, coupons and discounts, Price Check, Price Modify, cash / card / debit / cheque / account tenders (no change on card payments), Pickup / Loan / Media Swap / Check Cash, Training mode, journal browse and reversal.
-- **Taxes:** Canadian store profile, **Manitoba by default** (Tax 1 = GST 5%, Tax 2 = RST 7%, RST on the price before GST). Other provinces in **Settings**. US-only keys (WIC, food stamps) are hidden.
-- **L-BOSS Back Office:** PLU / client / operator maintenance, Satellite send and Deploy all changes, Price Batches (best price), CSV import (archive bit), Execute command file (`Report_Blank.sql`), View Log (`U/S/N/Ck/Lo`), Polling, View Internal Process, Journal, reports and SQL preview, Entry, Form Manager, security levels.
-- **PosSetup & Utilities:** Pos-Setup tender options (compulsory cash, [Price modify] option, target groups), Scanner Definition Table, FileMaint (Paradox), FixSIL, KeyRdr.
-- **Staging Lab:** BOH / lane configuration check and the general staging checklist. The password in the trainer is a made-up training value (`Training123`); the real one comes from your supervisor.
-- **Guide & Reference:** beginner key map, demo logins, and the searchable reference built from the *Programmer's Guide*, *Demo Guide* and *General Staging Procedure Checklist*.
-- **Course (lesson player):** Module 0 (orientation), Module 1 (register basics, 7 lessons) Module 2 (Hold & Recall, Refund, Price Modify, Training mode, Pickup and Loan) and Module 3 (change a price, add an item, add a cashier, promotions and Deploy all changes: each one done in L-BOSS, sent, then checked on the lane) are playable, plus five **tickets** (T1–T5: sales not reaching the office, demo licence limit, lane rings the old price, new cashier cannot sign on, price change stuck while the lane was down): a support brief, goals you can do in any order, a "What was wrong?" question and a debrief. Each lesson has a short "why", guided practice with steps that tick themselves, a Hint ladder, **Show me** (a pointer does the step on the live register), "Try it yourself" with no steps shown, and a debrief. Keys not taught yet are dimmed with a note saying which module covers them. Lesson 1.6 opens L-BOSS read-only to find your own sale in the Journal. Your place is saved, so **Continue** on Home or the top bar picks up where you left off. Later modules show their practice challenges until their lessons are written.
-- **12 Practice challenges** (on the Course page): auto-graded hands-on tasks. Checks require the real steps (for example, challenge 7 only passes after a sale made while offline is collected).
-- **Store bar (Trainer view, dashed):** above the register, L-BOSS and Tools. Shows the network, changes waiting to be sent, sales waiting to be collected and whether the L-POS program is running; each count opens the real screen (View Log → Status, Tasks). **Timeline** explains what just moved between the office and the lane. The store model follows the real one: Satellite sends PLU, client and operator changes; everything else waits for Deploy all changes; offline changes wait in the L-BOSS Local Outbox, and sales wait in the register Outbox.
-- **Load a store catalog (Trainer tools):** a 5-step wizard reads an `.xlsx` report export or CSV of a store's items in the browser (nothing is uploaded) so free practice uses that store's items. It finds a shifted price column, sets tax by sub-department, and runs checks named after the real L-BOSS Tests. The catalog is kept in that browser (IndexedDB), never inside progress and never on the server. Lessons always use the demo items. Try it with **Use the sample catalog** (made-up items). Remove it in Settings.
-- **Make L-BOSS import file (draft):** from a loaded catalog, saves `STOREPLU.csv` + `STOREPLU.hdr` in the shape L-BOSS imports (PG p.107–110), including edits made in Maintenance. Fields F01, F02, F04, F30, F31 come from the manuals; POS description, vendor SKU, Tax 1, Tax 2 and scale are `TBC_…` placeholders until the supervisor confirms the ServDic field numbers, so **do not load it into a real L-BOSS yet**.
-- **Results (no server needed):** on the Course page, **Save my results** writes a small results file (lessons, stars, hints, tickets; no store data) for the trainee to send in, and **Print certificate / report** shows a progress report, or a certificate once every module is done, to print or save as PDF. **Instructor: class results** opens many results files at once and shows the class side by side (per-module progress, who needs a look, a CSV summary). Files opened there stay in memory on that PC. With class accounts, the same page also shows signed-in students live.
-- **Class accounts (live progress):** every start opens on a sign-in screen: **Student** (left) or **Trainer** (right), username + password only. Trainers add and remove accounts, reset passwords and send each student a login slip (Copy / Email…); new accounts must change the temporary password at first sign-in. Students' course progress and practice store are saved to the class server's SQL Server database as they work, follow them to any PC, and progress shows live on **Instructor: class results**. **Web only:** the class opens the trainer in Edge or Chrome from the web server (`LogiVisionServerSetup.exe` sets it up and writes a desktop shortcut).
-- **Trainer tools** (sidebar, dashed): network up/down, the L-POS program closed/started, demo licence, close L-BOSS, inject an import error, load a store catalog. They are not part of LogiVision; each names the real cause it stands for.
-- **Settings:** your name, province, theme, **Reset store** (keeps progress) and **Reset everything**.
+| Server | How | Details |
+|---|---|---|
+| **Windows** | Run `LogiVisionServerSetup.exe` (Administrator). The wizard installs SQL Server Express or connects to an existing SQL Server, creates the database and the admin, installs the Windows service, opens the firewall port and writes a desktop shortcut for the training PCs. Run it again to update, reset the admin password, or remove it. | `--quiet` for scripted installs |
+| **Linux** | Unpack `LogiVisionClassServer-linux-x64.tar.gz` and run `sudo ./install-linux.sh --sql "…" --admin admin`. Installs a systemd service; no .NET install needed. | [deploy/README-linux-docker.md](deploy/README-linux-docker.md) |
+| **Docker** | `cp deploy/.env.example .env`, fill it in, then `docker compose up -d --build`. Runs the class server and SQL Server 2022 Express as two containers. | [deploy/README-linux-docker.md](deploy/README-linux-docker.md) |
 
-Not simulated yet: the side-by-side Store view.
+After setup, open the address in a browser, sign in as the admin, and add the trainers.
 
-## Project Layout (for the next student maintaining this)
+## What's in the app
 
-**Edit the files in `src/`, then run `build.ps1`.** `app.html` is generated — changes made directly to it are overwritten on the next build.
+- **Course:** 41 lessons and tickets in nine modules, each module ending with a check (a short quiz plus a
+  practical with no hints), and a capstone. Lessons have a short "why", guided steps that tick themselves, hints,
+  **Show me**, a "try it yourself" round and a debrief. Tickets are support calls: a brief from the store, goals in
+  any order, "What was wrong?" and a debrief.
 
-```
-src/
-  index.html        Page skeleton. Lines like  <!-- @include views/topbar.html -->  pull in the files below.
-  styles/           CSS, one file per area (base colours/theme, app shell, L-POS, classic Win32 look, L-BOSS, tour, guide, drawer/modals, 12-ui: trainer aids, focus rings, compact register, 13-lesson: lesson rail, dimmed keys, course map)
-  views/            HTML markup: sidebar, top bar, one file per view (view-0-home … view-6-learn), lesson rail, modal, tour popover
-  scripts/          JavaScript, loaded in numbered order:
-    01-core-state.js       saved state + migration, tax profiles, modal/prompt helpers, toasts
-    02-navigation.js       switching views, Trainer tools, Settings, resets
-    03-lpos-register.js    L-POS register engine (keys, scanning, tenders, reads)
-    04-lboss.js            L-BOSS back office screens
-    05-tools.js            PosSetup & utilities tab
-    06-staging.js          Staging Lab checklist
-    07-guide.js            Complete Guide content + search
-    08-missions.js         the 12 practice challenges and their auto-grading checks
-    09-tour.js             3-stop orientation and the optional full tour
-    10-events.js           event log: emit()/onEvent(), state watcher for the register, focus-mode key dimming
-    11-lesson-data.js      the course: modules, lessons, steps and their checks (add lessons here)
-    12-lessons.js          lesson player: rail, hints, Show me, quizzes, read-only L-BOSS, course map, Home continue
-    14-store.js            store model: lane inbox/outbox, Satellite and Deploy all, Store bar, timeline, ticket setup helpers
-    16-catalog-io.js       reads .xlsx (built-in unzip) and CSV files in the browser
-    17-catalog.js          store catalog: wizard, checks, lookup, storage, PLU list Find + pages, L-BOSS import file export
-    18-results.js          results file, certificate / progress report, instructor class results
-    19-class.js            class accounts: start-up sign-in screen, progress sync, live dashboard
-    20-startup.js          Welcome screen on first run; runs once the page has loaded
-  data/sample-catalog.js   made-up sample catalog (messy report layout) for trying the wizard
-```
+  | Module | Topic |
+  |---|---|
+  | 0 | Orientation: the store, the lanes and the office |
+  | 1 | Register basics: sign on, ringing items, tenders, the journal |
+  | 2 | Exceptions and the drawer: Hold & Recall, refunds, Price Modify, Training mode, pick-ups and loans |
+  | 3 | Items and prices: change a price, add an item or cashier, promotions, send and check on the lane |
+  | 4 | End of day: cashier report, pick-up and drawer declaration, back-office reports |
+  | 5a | Basic troubleshooting: eight tickets, including item and price files that did not reach the lanes |
+  | 5b | Communication (stretch): polling, Unprocessed files, the Ck check |
+  | 6 | Configuration (stretch): PosSetup tender options, the scanner table, security levels |
+  | 7 | Reports and maintenance (stretch): report queries, the demo reset, FileMaint |
 
-| File | What it is |
-|------|------------|
-| `build.ps1` | Combines `src/` into `app.html`, compiles `LogiVisionClassServer.exe` (smoke test) and `LogiVisionServerSetup.exe` (self-test). |
-| `app.html` | **Generated.** The whole web app as one self-contained file (embedded in the server; can also be opened directly in a browser to work on the page). |
-| `ServerMain.cs` | The web server program: Windows service, `--run` (test in a window), `--setup` (database + admin), `--smoke-test`. |
-| `ClassServer.cs` | Serves the web app and the class API: accounts (PBKDF2 password hashes), sign-ins and progress in SQL Server; plain HTTP, port 7400 by default. |
-| `ServerSetup.cs` | The setup wizard `LogiVisionServerSetup.exe` (carries the server inside): SQL Server Express or an existing SQL Server, database, admin, service, firewall, shortcut. `--quiet` for scripted installs. |
-| `app.ico` | App icon. |
-| `LogiVisionServerSetup.exe` / `LogiVisionClassServer.exe` | **Generated** by `build.ps1`. Commit `LogiVisionServerSetup.exe` after rebuilding so it can be downloaded and run on the server. |
+- **L-POS Register:** sign on/off, PLU entry and barcode scanning (scanner prefixes, UPC-2 meat labels), quantity
+  and split pricing, sub-departments, Hold & Recall, error correct and cancel, refunds, coupons and discounts,
+  Price Check, Price Modify, cash / card / debit / cheque / account tenders, pick-ups, loans, Training mode,
+  journal browse, lane reports. Works with a real USB barcode scanner.
+- **L-BOSS Back Office:** PLU, client and cashier maintenance, Satellite send and Deploy all changes, price
+  batches, PLU tests, Execute command file, View Log (Urgent, Status, Normal, Ck, Log), polling, View Internal
+  Process, Journal, report and SQL editor, Entry (drawer declaration), Form Manager, security levels.
+- **PosSetup & Tools:** Pos-Setup tender options and groups, Scanner Definition Table, FileMaint, FixSIL, KeyRdr.
+- **Staging Lab:** the back-office and lane staging checklist with the standard values.
+- **Guide & Reference:** a searchable glossary, how-to cards and key map, written from the LogiVision manuals.
+- **Practice challenges:** 11 auto-graded tasks in the store, outside the course.
+- **Store model:** changes wait in L-BOSS until sent; an unreachable lane keeps them in the Local Outbox; sales
+  wait in the register Outbox until polling collects them. A trainer-only **store bar** and **Timeline** show what
+  is waiting where.
+- **Taxes:** Canadian profiles, Manitoba by default. For training, every item pays GST 5% and PST 7%.
+- **Store catalog (trainers):** load a store's item report (`.xlsx` or CSV) so free practice uses real items.
+  It is read in the browser and kept in that browser only: never uploaded, never on the server, never in
+  lessons (lessons always use the small demo store). From a loaded catalog, **Make L-BOSS import file** saves a
+  practice `.csv` + `.hdr` with the fields the LogiVision guide documents.
+- **Progress and results:** with class accounts, progress is saved to the server as trainees work and follows
+  them to any PC. Without a server, trainees can save a results file and print a report or certificate, and
+  trainers can open many results files side by side.
 
-Notes:
-- All scripts end up in **one** `<script>` block in that order, so they share variables and functions just like before the split. Keep plain scripts (no `import`/`export`).
-- Include markers must be alone on their line; the marker's indentation is added to every line of the included file.
-- **Writing a lesson:** add it to `11-lesson-data.js`. Each step has `text`, a `target` (`key:Label` or a CSS selector) and `on: e => …`, which checks an event from `emit()` (`key`, `line_added`, `tender`, `sale_complete`, `signin`, `lboss_screen`, …). Run `eventLog` in the browser console to see the events a real attempt produces.
-- **Store data:** real store item files never go in this repo or the app. `build.ps1` refuses any include from `dump/` or any included file over 300 KB, and warns if `app.html` grows by more than 200 KB.
+## Privacy and data
 
+- The server stores account names, password hashes (PBKDF2) and course progress. Nothing else.
+- Store catalogs stay in the trainer's browser. Real store files are never built into the app: `build.ps1`
+  refuses them.
+- The app makes no outside connections: no analytics, no external fonts or scripts.
 
-## Building
+---
 
-No Visual Studio or SDK needed — it uses the C# compiler that ships with Windows (.NET Framework 4.x). From this folder:
+## For developers
+
+**Edit the files in `src/`, then run `build.ps1`.** `app.html` is generated from them.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+powershell -ExecutionPolicy Bypass -File .\build.ps1            # app.html, LogiVisionClassServer.exe, LogiVisionServerSetup.exe, with tests
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -HtmlOnly  # just app.html: open it in a browser to work on the page
 ```
 
-While working on the page, skip the compile steps and just refresh `app.html` in your browser:
+The full build needs only Windows (it uses the .NET Framework 4 C# compiler that ships with it). Its smoke test
+serves the page and runs a full class test (admin, trainer, student, saved progress) on SQL Server LocalDB when
+installed, or on the server in `LV_SMOKE_SQL`.
+
+The Linux/Docker server is the same `ServerMain.cs` and `ClassServer.cs` built with .NET 8
+(`LogiVisionClassServer.csproj`; `JsonCompat.cs` replaces the .NET Framework JSON serializer). See
+[deploy/README-linux-docker.md](deploy/README-linux-docker.md).
+
+### Layout
+
+| Path | What it is |
+|---|---|
+| `src/index.html` | Page skeleton. Lines like `<!-- @include views/topbar.html -->` pull in the files below. |
+| `src/views/` | HTML for the sidebar, top bar, each view, the lesson rail and the modal. |
+| `src/styles/` | CSS, one file per area. |
+| `src/scripts/` | JavaScript, combined in numbered order into one `<script>` (plain scripts, no modules). |
+| `src/data/sample-catalog.js` | Made-up sample catalog for trying the catalog wizard. |
+| `app.html` | **Generated.** The whole app in one file; embedded in the server. |
+| `ServerMain.cs` | Server program: Windows service, `--run`, `--setup`, `--smoke-test`. |
+| `ClassServer.cs` | Web server and class API: accounts, sign-in, progress in SQL Server. |
+| `ServerSetup.cs` | The Windows setup wizard (`LogiVisionServerSetup.exe`, carries the server inside). |
+| `LogiVisionClassServer.csproj`, `JsonCompat.cs` | .NET 8 build for Linux and Docker. |
+| `Dockerfile`, `docker-compose.yml`, `deploy/` | Docker and Linux hosting, with the IT instructions. |
+| `.github/workflows/` | CI on every push; Release on version tags. |
+
+Main scripts: `03-lpos-register.js` (register), `04-lboss.js` (back office), `14-store.js` (store model: lanes,
+outboxes, deploy), `11-lesson-data.js` (the course), `11-checks.js` (question bank and module checks),
+`12-lessons.js` (lesson player), `17-catalog.js` (store catalog), `19-class.js` (class accounts),
+`22-trainer.js` (trainer pages), `25-reference.js` (glossary).
+
+### Writing a lesson
+
+Add it to `src/scripts/11-lesson-data.js`. Each step has `text`, a `target` (`key:Label` or a CSS selector) and
+`on: e => …`, which checks an event sent with `emit()` (`key`, `line_added`, `sale_complete`, `signin`,
+`deploy_applied`, `viewlog_tab`, …). Run `eventLog` in the browser console to see the events a real attempt
+produces. Simulator screens (`#view-lpos .pos-bezel`, `#view-lboss .win-frame`, the PosSetup tabs) follow the
+2007 manuals and should not be restyled.
+
+### Releases
+
+The setup tool is not kept in the repository. To publish a version, push a tag:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -HtmlOnly
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
-The full build prints green "smoke test passed" and "Built LogiVisionServerSetup.exe" lines on success. The smoke test checks the embedded page and runs a full class test (admin → trainer → student, progress saved and loaded) on SQL Server LocalDB when it is installed.
-
-
-The setup tool is not kept in the repository: it is built here (or by GitHub Actions) and published on the Releases page. The Linux/Docker build of the class server (`LogiVisionClassServer.csproj`, .NET 8) uses the same `ServerMain.cs` and `ClassServer.cs`; see `deploy/README-linux-docker.md`.
+GitHub Actions builds and tests the Windows setup tool and the Linux package and creates the release; GitHub
+adds the source code zip and tar.gz. Every push to `main` also runs CI: the Windows build, the Linux build with
+the install script, and Docker.
