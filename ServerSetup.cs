@@ -323,7 +323,10 @@ namespace LogiVisionServerSetup
             RunCapture("netsh.exe", "advfirewall firewall delete rule name=\"" + RuleName + "\"", 1, out code);
             string o = RunCapture("netsh.exe", "advfirewall firewall add rule name=\"" + RuleName + "\" dir=in action=allow protocol=TCP localport=" + O.Port + " profile=domain,private", 1, out code);
             if (code != 0) throw new Exception("Could not open the firewall port: " + o.Trim());
-            Log("Port " + O.Port + " (TCP, inbound) is open on Domain and Private networks.");
+            // On a network Windows calls Public (often office Wi-Fi), allow only PCs on the same local network.
+            o = RunCapture("netsh.exe", "advfirewall firewall add rule name=\"" + RuleName + "\" dir=in action=allow protocol=TCP localport=" + O.Port + " profile=public remoteip=localsubnet", 1, out code);
+            if (code != 0) throw new Exception("Could not open the firewall port: " + o.Trim());
+            Log("Port " + O.Port + " (TCP, inbound) is open on Domain and Private networks, and to the same local network on Public networks.");
         }
 
         public void InstallService()
