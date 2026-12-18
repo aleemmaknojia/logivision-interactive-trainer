@@ -472,7 +472,7 @@ function ringSubDept(deptName, tax1Def, fsDef, tax2Def) {
   if (pos.mode === 'refund') { total = -Math.abs(total); pos.mode = null; desc = 'REFUND: ' + desc; }
   if (pos.mode === 'open_dept') pos.mode = null;
   pos.pendingQty = null; pos.pendingFor = null;
-  const t2Def = !!tax2Def;
+  tax1Def = true; const t2Def = true;   // every department is taxable in training (supervisor, 18 Dec 2026)
   const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false, cpn: pos.shifts.cpn };
   const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: t2, fs, wic: false, disc: true, voided: false };
   pos.receipt.push(line); pos.selectedLineId = line.lineId; updateItemDetailCard(line); renderLposAll();
@@ -837,7 +837,8 @@ function openFlipChart() { if (!requireCashier()) return; openModal('Flip Chart 
 // [S-Dpt List] (IM6): the demo store's sub-departments, or, with a store catalog in use, that store's own table
 // (number, name and Tax 1 / Tax 2 from the catalog wizard), as the real list comes from L-BOSS.
 const DEMO_SUBDEPTS = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco', 'Lotto Ticket'];
-const DEPT_TAX = { 'Grocery Taxable': [true, true], 'Confectionary': [true, false], 'Cigarette Tobacco': [true, true] };
+// Supervisor, 18 Dec 2026: every item and department pays GST + PST in training (the Tax shift and Tax Exmpt keys still work).
+const DEPT_TAX = Object.fromEntries(DEMO_SUBDEPTS.map(d => [d, [true, true]]));
 let subDeptChoices = [];
 function currentSubDepts() {
   if (typeof laneCatalogActive === 'function' && laneCatalogActive() && CAT.subDepts && CAT.subDepts.size)

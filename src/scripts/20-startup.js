@@ -9,7 +9,7 @@ window.showWelcome = function() {
     <p style="margin:0; line-height:1.5;">This trainer helps you become familiar with <strong>LogiVision</strong>: the <strong>L-POS</strong> register (front end) and the <strong>L-BOSS</strong> back office. Plan on about one module a week during your practicum.</p>
     <label class="field-label">Your name (shown on your progress report)<input id="wel-name" class="lv-input" placeholder="First and last name" value="${escHtml(known)}" onkeydown="if(event.key==='Enter'){event.preventDefault();finishWelcome();}"/></label>
     ${trackField('core')}
-    <div class="u-muted">Store taxes are set for <strong>Manitoba</strong> (GST 5% + RST 7%). You can change this later in Settings.</div>
+    <div class="u-muted">Store taxes are set for <strong>Manitoba</strong> (GST 5% + PST 7%, on every item). You can change this later in Settings.</div>
     <div style="display:flex; justify-content:flex-end; gap:8px;"><button class="lv-btn lv-btn-primary" onclick="finishWelcome()">Start →</button></div>
   </div>`);
 };

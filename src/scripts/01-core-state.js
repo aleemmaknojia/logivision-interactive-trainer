@@ -1,7 +1,8 @@
 // Store tax profiles. Tax 1 / Tax 2 keep their L-POS key names; captions use the province's tax names.
-// Manitoba is the default (owner decision, Dec 2026): GST 5% + RST 7%, RST charged on the price before GST.
+// Manitoba is the default (owner decision, Dec 2026): GST 5% + PST 7%, PST charged on the price before GST.
+// The supervisor (18 Dec 2026) calls Tax 2 "PST" and made every item taxable for training: no zero-rated items.
 const TAX_PRESETS = {
-  MB: { label: 'Manitoba', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'RST', rate: 0.07 } },
+  MB: { label: 'Manitoba', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.07 } },
   SK: { label: 'Saskatchewan', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.06 } },
   BC: { label: 'British Columbia', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.07 } },
   QC: { label: 'Quebec', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'QST', rate: 0.09975 } },
@@ -9,25 +10,25 @@ const TAX_PRESETS = {
   ON: { label: 'Ontario (HST)', t1: { name: 'HST', rate: 0.13 }, t2: { name: '(none)', rate: 0 } }
 };
 function taxProfile() { return TAX_PRESETS[state.taxProvince] || TAX_PRESETS.MB; }
-// Demo item tax flags for Canada (tax1 = GST/HST, tax2 = provincial). Basic groceries are zero-rated;
-// film is fully taxable; the chocolate bar pays GST only (Manitoba grocery RST exemption from 1 July 2026). Supervisor to verify.
-const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };
-const SCHEMA_VERSION = 2;
+// Demo item tax flags (tax1 = GST/HST, tax2 = provincial). Schema v2 had zero-rated groceries and a GST-only
+// chocolate bar; since v3 (supervisor, 18 Dec 2026) every item pays both taxes.
+const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };   // v2 only, kept for the v1 → v2 step
+const SCHEMA_VERSION = 3;
 
 // levels: extra price levels (PG §3, the price level table). Level 1 is price. Rung with Alt-F5 on L-POS.
 const DEFAULT_PLUS = [
-  { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.69 } },
-  { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.49 } },
-  { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.69 } },
+  { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.49 } },
+  { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
   { plu: '10', upc: '000000000010', desc: 'KODAK FILM 35MM BW 24 EXP.', price: 7.59, salePrice: null, cost: 4.50, dept: 'Grocery Taxable', tax1: true, tax2: true, fs: false, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: false, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-  { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 4.99 } },
-  { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
-  { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
+  { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: true, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+  { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 4.99 } },
+  { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
+  { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
 ];
 const DEFAULT_OPS = [
   { id: '2', name: 'Cashier', printName: 'Cashier 2', pass: '2', level: 2, target: 'PAL' },
@@ -139,6 +140,13 @@ function migrateState(s) {
     if (r && r.pluLen === 5 && r.priceLen === 5) { r.pluLen = 6; r.priceLen = 4; }
     s.demoMode = false; // Sentinel key is the default; the demo licence is a trainer switch.
     s.schemaVersion = 2;
+  }
+  if (s.schemaVersion < 3) {
+    // v3 (supervisor, 18 Dec 2026): every item pays GST 5% + PST 7%, for training. Applies to every saved item list.
+    const all = [s.lbossDb && s.lbossDb.plus, s.posDb && s.posDb.plus];
+    Object.values(s.parkedLanes || {}).forEach(pl => all.push(pl && pl.posDb && pl.posDb.plus));
+    all.forEach(arr => (arr || []).forEach(p => { p.tax1 = true; p.tax2 = true; }));
+    s.schemaVersion = 3;
   }
   if (!s.taxProvince) s.taxProvince = 'MB';
   if (!s.flags || typeof s.flags !== 'object') s.flags = {};

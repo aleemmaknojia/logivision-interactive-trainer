@@ -2579,9 +2579,10 @@
 
   <script>
     // Store tax profiles. Tax 1 / Tax 2 keep their L-POS key names; captions use the province's tax names.
-    // Manitoba is the default (owner decision, Dec 2026): GST 5% + RST 7%, RST charged on the price before GST.
+    // Manitoba is the default (owner decision, Dec 2026): GST 5% + PST 7%, PST charged on the price before GST.
+    // The supervisor (18 Dec 2026) calls Tax 2 "PST" and made every item taxable for training: no zero-rated items.
     const TAX_PRESETS = {
-      MB: { label: 'Manitoba', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'RST', rate: 0.07 } },
+      MB: { label: 'Manitoba', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.07 } },
       SK: { label: 'Saskatchewan', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.06 } },
       BC: { label: 'British Columbia', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'PST', rate: 0.07 } },
       QC: { label: 'Quebec', t1: { name: 'GST', rate: 0.05 }, t2: { name: 'QST', rate: 0.09975 } },
@@ -2589,25 +2590,25 @@
       ON: { label: 'Ontario (HST)', t1: { name: 'HST', rate: 0.13 }, t2: { name: '(none)', rate: 0 } }
     };
     function taxProfile() { return TAX_PRESETS[state.taxProvince] || TAX_PRESETS.MB; }
-    // Demo item tax flags for Canada (tax1 = GST/HST, tax2 = provincial). Basic groceries are zero-rated;
-    // film is fully taxable; the chocolate bar pays GST only (Manitoba grocery RST exemption from 1 July 2026). Supervisor to verify.
-    const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };
-    const SCHEMA_VERSION = 2;
+    // Demo item tax flags (tax1 = GST/HST, tax2 = provincial). Schema v2 had zero-rated groceries and a GST-only
+    // chocolate bar; since v3 (supervisor, 18 Dec 2026) every item pays both taxes.
+    const CANADA_TAX_FLAGS = { '10': [true, true], '15': [true, false] };   // v2 only, kept for the v1 → v2 step
+    const SCHEMA_VERSION = 3;
 
     // levels: extra price levels (PG §3, the price level table). Level 1 is price. Rung with Alt-F5 on L-POS.
     const DEFAULT_PLUS = [
-      { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.69 } },
-      { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.49 } },
-      { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '1', upc: '000000000001', desc: 'OREO COOKIES', price: 2.99, salePrice: null, cost: 1.75, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.69 } },
+      { plu: '2', upc: '000000000002', desc: "UNCLE BEN'S RICE", price: 2.79, salePrice: null, cost: 1.60, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 2.49 } },
+      { plu: '3', upc: '000000000003', desc: 'PREMIUM PLUS SODA BISCUITS', price: 2.19, salePrice: null, cost: 1.30, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: 'PROMO88 $2.19', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '4', upc: '000000000004', desc: 'IGA SALAD DRESSING', price: 3.49, salePrice: null, cost: 2.10, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '5', upc: '000000000005', desc: 'IDEAL CREAM CORN', price: 1.29, salePrice: null, cost: 0.75, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
       { plu: '10', upc: '000000000010', desc: 'KODAK FILM 35MM BW 24 EXP.', price: 7.59, salePrice: null, cost: 4.50, dept: 'Grocery Taxable', tax1: true, tax2: true, fs: false, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: false, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
-      { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 4.99 } },
-      { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
-      { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
+      { plu: '11', upc: '000000000011', desc: 'BOTTLED WATER 24PK', price: 4.99, salePrice: null, cost: 2.80, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 1.20, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '12', upc: '000000000012', desc: 'FRESH BANANAS (LB)', price: 0.69, salePrice: null, cost: 0.35, dept: 'Produce', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: true, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '15', upc: '000000000015', desc: 'CHOCOLATE BAR (NO DISC)', price: 1.50, salePrice: null, cost: 0.80, dept: 'Confectionary', tax1: true, tax2: true, fs: false, wic: false, disc: false, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] },
+      { plu: '20', upc: '000000000020', desc: '2% MILK 4L', price: 5.49, salePrice: null, cost: 3.90, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: true, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [], levels: { 2: 4.99 } },
+      { plu: '6489057600', upc: '6489057600', desc: 'CAMPBELL TOMATO SOUP CAN', price: 1.89, salePrice: null, cost: 1.05, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: ['064890576007'] },
+      { plu: '54900', upc: '054900', desc: 'FRESH SIRLOIN STEAK (MEAT)', price: 3.99, salePrice: null, cost: 2.20, dept: 'Meat', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }
     ];
     const DEFAULT_OPS = [
       { id: '2', name: 'Cashier', printName: 'Cashier 2', pass: '2', level: 2, target: 'PAL' },
@@ -2719,6 +2720,13 @@
         if (r && r.pluLen === 5 && r.priceLen === 5) { r.pluLen = 6; r.priceLen = 4; }
         s.demoMode = false; // Sentinel key is the default; the demo licence is a trainer switch.
         s.schemaVersion = 2;
+      }
+      if (s.schemaVersion < 3) {
+        // v3 (supervisor, 18 Dec 2026): every item pays GST 5% + PST 7%, for training. Applies to every saved item list.
+        const all = [s.lbossDb && s.lbossDb.plus, s.posDb && s.posDb.plus];
+        Object.values(s.parkedLanes || {}).forEach(pl => all.push(pl && pl.posDb && pl.posDb.plus));
+        all.forEach(arr => (arr || []).forEach(p => { p.tax1 = true; p.tax2 = true; }));
+        s.schemaVersion = 3;
       }
       if (!s.taxProvince) s.taxProvince = 'MB';
       if (!s.flags || typeof s.flags !== 'object') s.flags = {};
@@ -3577,7 +3585,7 @@
       if (pos.mode === 'refund') { total = -Math.abs(total); pos.mode = null; desc = 'REFUND: ' + desc; }
       if (pos.mode === 'open_dept') pos.mode = null;
       pos.pendingQty = null; pos.pendingFor = null;
-      const t2Def = !!tax2Def;
+      tax1Def = true; const t2Def = true;   // every department is taxable in training (supervisor, 18 Dec 2026)
       const t1 = pos.shifts.tax1 ? !tax1Def : tax1Def, t2 = pos.shifts.tax2 ? !t2Def : t2Def, fs = pos.shifts.fs ? !fsDef : fsDef; pos.shifts = { tax1: false, tax2: false, fs: false, cpn: pos.shifts.cpn };
       const line = { lineId: pos.nextLineId++, type: 'dept', desc, qty, unitPrice: total, total: +total.toFixed(2), tax1: t1, tax2: t2, fs, wic: false, disc: true, voided: false };
       pos.receipt.push(line); pos.selectedLineId = line.lineId; updateItemDetailCard(line); renderLposAll();
@@ -3942,7 +3950,8 @@
     // [S-Dpt List] (IM6): the demo store's sub-departments, or, with a store catalog in use, that store's own table
     // (number, name and Tax 1 / Tax 2 from the catalog wizard), as the real list comes from L-BOSS.
     const DEMO_SUBDEPTS = ['Grocery', 'Grocery Taxable', 'Produce', 'Meat', 'Confectionary', 'Fresh Baked', 'Cigarette Tobacco', 'Lotto Ticket'];
-    const DEPT_TAX = { 'Grocery Taxable': [true, true], 'Confectionary': [true, false], 'Cigarette Tobacco': [true, true] };
+    // Supervisor, 18 Dec 2026: every item and department pays GST + PST in training (the Tax shift and Tax Exmpt keys still work).
+    const DEPT_TAX = Object.fromEntries(DEMO_SUBDEPTS.map(d => [d, [true, true]]));
     let subDeptChoices = [];
     function currentSubDepts() {
       if (typeof laneCatalogActive === 'function' && laneCatalogActive() && CAT.subDepts && CAT.subDepts.size)
@@ -4248,8 +4257,8 @@
         </div>
         <label>Aliases (Alias_tab, comma-separated): <input id="new-plu-aliases" class="win-input" placeholder="optional alternate UPCs" style="width:100%;"/></label>
         <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;">
-          <label><input type="checkbox" id="new-t1"/> Tax1 (${taxProfile().t1.name})</label>
-          <label><input type="checkbox" id="new-t2"/> Tax2 (${taxProfile().t2.name})</label>
+          <label><input type="checkbox" id="new-t1" checked/> Tax1 (${taxProfile().t1.name})</label>
+          <label><input type="checkbox" id="new-t2" checked/> Tax2 (${taxProfile().t2.name})</label>
           <span style="color:#475569;">Basic groceries: leave both off.</span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
@@ -4379,7 +4388,7 @@
     window.runInboxImport = function() {
       if (!state.importInboxFile) return;
       if (state.importInboxFile.archiveBit) { posAlert('File Stuck in Local Inbox!', 'Remove the Windows <strong>Archive bit</strong> first!'); return; }
-      if (!state.lbossDb.plus.some(p => p.plu === '99')) state.lbossDb.plus.push({ plu: '99', upc: '000000000099', desc: 'MAPLE SYRUP 500ML', price: 8.49, salePrice: null, cost: 4.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] });
+      if (!state.lbossDb.plus.some(p => p.plu === '99')) state.lbossDb.plus.push({ plu: '99', upc: '000000000099', desc: 'MAPLE SYRUP 500ML', price: 8.49, salePrice: null, cost: 4.90, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] });
       state.importInboxFile = null; state.localInbox = []; state.importedOk = true; state.pendingDeployItems.push('99');
       addMailslot('Imported MyPLU.csv via MyPLU.hdr -> Added PLU 99 (MAPLE SYRUP)'); saveState(); renderLbossSub();
       posAlert('Import Successful!', 'PLU <strong>99 - MAPLE SYRUP ($8.49)</strong> added!');
@@ -4685,7 +4694,7 @@
         html: `
           <p class="u-mt0"><strong>About this simulator:</strong> it is based on the L-POS 2.x / L-BOSS 1.6 manuals (2007). Today's LogiVision screens may look different, but the ideas (lanes, back office, Inbox/Outbox, deploy) are the same.</p>
           <p><strong>Demo logins:</strong> Cashier <code>6</code> then [Cshr ID #] (Owner, no password) • Manager override <code>5</code> then [Managr ID#], password <code>5</code> • Accounts <code>1</code> (Logivision) and <code>3344556</code> (Joe Black) • PLUs <code>1–5, 10–12, 15, 20</code>.</p>
-          <p><strong>Store taxes:</strong> Manitoba by default. Tax 1 = GST 5%, Tax 2 = RST 7% (charged on the price before GST). Change the province in Settings.</p>
+          <p><strong>Store taxes:</strong> Manitoba by default. Tax 1 = GST 5%, Tax 2 = PST 7% (charged on the price before GST). For training, every item pays both. Change the province in Settings.</p>
           <ul>
             <li><strong>L-POS keys:</strong> <code>Cshr ID #</code> sign on/off • <code>@/for</code> quantity or split price (<code>5 @/for 3 @/for 1.00 [Produce]</code>) • <code>Sub Total</code> opens the Tender Menu • <code>Error Correc</code> removes the selected line • <code>Hold &amp; Recall</code> parks a sale • <code>Price Check</code> shows a price without selling • the blue <code>L-POS</code> label opens PosSetup.</li>
             <li><strong>L-BOSS:</strong> <code>Maintenance</code> edits items, clients and operators • the green <code>Satellite</code> sends posted item changes to the lanes • <code>Price Batches</code> run promotions (the lowest active price wins) • <code>Execute Command File</code> runs SQL files such as <code>Report_Blank.sql</code> • <code>View Log</code> (U/S/N/Ck/Lo) and <code>Polling Status</code> show communication problems.</li>
@@ -4785,7 +4794,7 @@
           <ul>
             <li><strong>Inventory in <code>RPT_ITM_D</code>:</strong> Flagged by <code>F113 = '{INV}'</code>, linked by <code>F126 = Ref#</code>. Headers <code>F1034</code>: <code>8620</code>=Vendor, <code>8621</code>=PO#, <code>8622</code>=Invoice#, <code>8623</code>=Remark (required!), <code>8624</code>=Cost target. Types: <code>8603</code>=Recv, <code>8602</code>=Adj, <code>8650</code>=Ord, <code>8601</code>=Count.</li>
             <li><strong>Import/Export:</strong> Import puts CSV in <code>\\Inbox</code> + <code>.hdr</code> in <code>\\Import</code> — <strong>must remove Windows Archive bit</strong>! Export needs Command <code>.sql</code> + Report <code>.sql</code> + <code>.lrp</code>.</li>
-            <li><strong>Troubleshooting:</strong> <code>Help &gt; About</code> click L-BOSS icon &rarr; <code>Version.txt</code>. Flashing <code>Urgent Message</code> (delete with <code>X</code>) / <code>Unprocessed</code> (right-click &gt; Reprocess). <code>View Log</code>: <code>U</code>=Urgent, <code>S</code>=Status (Register Outbox = uncollected sales!), <code>N</code>=Normal, <code>Ck</code>=Data check ($ diff must = 0), <code>Lo</code>=Transfer log (3 clicks).</li>
+            <li><strong>Troubleshooting:</strong> <code>Help &gt; About</code> click L-BOSS icon &rarr; <code>Version.txt</code>. Flashing <code>Urgent Message</code>: log it, take action, then delete it with <code>X</code> / <code>Unprocessed</code> (right-click &gt; Reprocess). <code>View Log</code>: <code>U</code>=Urgent, <code>S</code>=Status (Register Outbox = uncollected sales!), <code>N</code>=Normal, <code>Ck</code>=Data check ($ diff must = 0), <code>Lo</code>=Transfer log (3 clicks).</li>
             <li><strong>Utilities:</strong> <code>FixSIL.exe</code> (removes duplicates in <code>\\Sales</code>), <code>Internal Process Viewer</code> (<code>Freeze</code> keeps all lines; <code>Stop</code> skips; <code>Read Key</code> tests dongle), <code>Polling.exe</code> (<code>Quit polling</code> stops ALL comms until L-BOSS restarts), <code>KeyRdr.exe</code> (ONE per network; 14-day grace if key fails).</li>
           </ul>`
       },
@@ -5246,7 +5255,7 @@
             steps: [
               { text: 'Two items are rung. Press <kbd>Sub Total</kbd> to see what is owed and open the payment keys.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender', tick: 'The tender keys are showing. Look at Total and Balance.' },
               { text: 'The customer hands you a $10 bill. Press <kbd>$10</kbd>.', target: 'key:$10', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), hint: 'The $5/$10/$20/$50 keys tender that exact bill in cash.', tick: 'Sale complete. The receipt shows the change to give.' },
-              { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. It carries GST and RST.' },
+              { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. Like every item here, it carries GST and PST.' },
               { text: 'Press <kbd>Sub Total</kbd>.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender' },
               { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it on your keyboard, or before you press Sub Total, then press <kbd>Cash</kbd>. The payment screen has no number keys.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
               { text: 'The rest goes on a card: press <kbd>MC Visa</kbd> with nothing typed. It pays the exact balance. Cards never give change.', target: 'key:MC Visa', on: e => e.type === 'sale_complete' && e.methods.includes('MC/VISA'), hint: 'Typing more than the balance on a card is refused: "No Change".', tick: 'Split tender done: cash + card.' }
@@ -5528,7 +5537,7 @@
             ],
             solo: { goal: 'Ring one sale paid by MC/Visa, then print the terminal report for Lane 001.', setup: () => presetStore({ signedIn: true }),
               steps: [ { text: 'A sale paid by MC/Visa', on: e => e.type === 'sale_complete' && (e.methods || []).includes('MC/VISA') }, { text: 'Terminal report printed', on: e => e.type === 'lane_report' && e.kind === 'terminal' } ] },
-            quiz: [ { q: 'The report shows $2.99 in cash sales, but "cash expected in drawer" says $202.99. Why?', options: [
+            quiz: [ { q: 'The report shows $3.35 in cash sales (the $2.99 cookies plus GST and PST), but "cash expected in drawer" says $203.35. Why?', options: [
               { t: 'The drawer started with a $200.00 float.', ok: true, why: 'Right. The float is the change the drawer starts with; it stays in the drawer and is not a sale.' },
               { t: 'The report counted the sale twice.', ok: false, why: 'One sale, counted once. The extra $200 was already in the drawer.' },
               { t: 'Tax is added to the drawer separately.', ok: false, why: 'Tax is part of the sale total, not a separate $200.' } ] } ],
@@ -5722,13 +5731,14 @@
               { text: 'Read why the files failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>Urgent message</strong> (U).' },
               { text: 'Find the files (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>Status</strong> (S) → Unprocessed.' },
               { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
-              { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' }
+              { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' },
+              { text: 'Log the urgent messages in the ticket, then delete them', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(2), hint: 'The store routine for an urgent message: log it, take action, then delete it. After Reprocess, write the messages in the ticket, then <strong>X Delete</strong> each one in View Log → <strong>Urgent message</strong> (U).' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'SALEPRICE.csv was only locked during the import, so Reprocess fixed it. PRICES.csv has a bad line, so it came back and has to be fixed at the source.', ok: true, why: 'Right: reprocess once; if a file comes back, read why and escalate.' },
               { t: 'Both files were bad.', ok: false, why: 'SALEPRICE.csv imported as soon as it was reprocessed: it had only been in use.' },
               { t: 'Delete the Unprocessed files to stop the flashing.', ok: false, why: 'Then the prices in them are lost and nobody knows. Escalate instead.' } ] } ],
-            debrief: { did: ['Read the urgent messages, reprocessed the files and escalated the one with a bad line.'], matters: 'Reprocess fixes timing problems (a file in use). It cannot fix a bad file.', mistake: 'Opening the store\'s price file and editing it yourself: it belongs to whoever sends it.', real: 'On site you right-click Unprocessed in View Log → Status → Reprocess (PG §13.1.1).' }
+            debrief: { did: ['Read the urgent messages, reprocessed the files and escalated the one with a bad line, then logged and deleted the urgent messages.'], matters: 'Reprocess fixes timing problems (a file in use). It cannot fix a bad file.', mistake: 'Opening the store\'s price file and editing it yourself: it belongs to whoever sends it.', real: 'On site you right-click Unprocessed in View Log → Status → Reprocess (PG §13.1.1).' }
           },
           {
             id: '5b.4', title: 'The report does not match the registers', minutes: 8, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
@@ -5914,13 +5924,14 @@
               { text: 'Reset the report totals', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', hint: 'File: Execute Command File → <strong>Report_Blank.sql</strong>.' },
               { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Events/Tasks → <strong>Deploy all changes</strong>.' },
               { text: 'Both lanes\' sales posted', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length) && state.demoSalesTotal > 0, hint: 'Polling → <strong>Communicate Now</strong>.' },
-              { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck).' }
+              { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck).' },
+              { text: 'Log the Urgent message in the ticket, then delete it', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(1), hint: 'Once the reset is done: write the message in the ticket, then <strong>X Delete</strong> it in View Log → <strong>Urgent message</strong> (U). Log it, take action, then delete it.' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'The demo licence stopped posting at $100; Report_Blank.sql and Deploy all changes reset it.', ok: true, why: 'Right. The lanes kept the sales in their Outboxes until posting could start again.' },
               { t: 'Polling had been stopped.', ok: false, why: 'Polling was running; L-BOSS refused to post past the demo limit.' },
               { t: 'The sales were lost and had to be rung again.', ok: false, why: 'They waited in the register Outboxes. Ringing them again would count them twice.' } ] } ],
-            debrief: { did: ['Read the Urgent message, reset the demo limit, deployed, and proved with Ck that every sale posted.'], matters: 'The same symptom at a live store is a licence fault: escalate it.', mistake: 'Having the students ring the "missing" sales again: they were never lost.' }
+            debrief: { did: ['Read the Urgent message, reset the demo limit, deployed, and proved with Ck that every sale posted, then logged and deleted the message.'], matters: 'The same symptom at a live store is a licence fault: escalate it.', mistake: 'Having the students ring the "missing" sales again: they were never lost.' }
           }
         ]
       },
@@ -7927,18 +7938,16 @@
     // ---------- Tax presets per sub-department (the dump has no tax flags; expert §3a.3) ----------
     const SDP_PRESETS = {
       basic: { label: 'Basic groceries: no tax', t1: false, t2: false, dept: 'Grocery' },
-      // Manitoba, from 1 July 2026 (Information Notice RST 26-01): snacks, candy, soft drinks and other drinks,
-      // single-serve sweet baked goods and ready-to-eat prepared food are RST-exempt but still pay GST.
-      // Restaurants, food-service counters with their own till, vending machines and catering still charge RST.
-      gst:   { label: 'Tax 1 only', t1: true, t2: false, dept: 'Confectionary' },
+      // Supervisor, 18 Dec 2026: for training every item pays GST + PST, so "full" is the default for every sub-department.
+      gst:  { label: 'Tax 1 only', t1: true, t2: false, dept: 'Confectionary' },
       full:  { label: 'Fully taxable: Tax 1 + Tax 2', t1: true, t2: true, dept: 'Grocery Taxable' },
       none:  { label: 'No tax (lottery, gift cards, deposits)', t1: false, t2: false, dept: 'Lotto Ticket' }
     };
     function presetLabel(k) {
       const p = taxProfile(), t2 = p.t2.rate ? p.t2.name : '';
       const mb = state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince];
-      if (k === 'gst') return mb ? `${p.t1.name} only: snacks, candy, soft drinks, prepared food` : `${p.t1.name} only`;
-      if (k === 'full') return t2 ? `Fully taxable: ${p.t1.name} + ${t2}${mb ? ' (general merchandise, pet food)' : ''}` : `Fully taxable: ${p.t1.name}`;
+      if (k === 'gst') return `${p.t1.name} only`;
+      if (k === 'full') return t2 ? `Fully taxable: ${p.t1.name} + ${t2}${mb ? ' (the training default)' : ''}` : `Fully taxable: ${p.t1.name}`;
       return SDP_PRESETS[k].label;
     }
 
@@ -7952,6 +7961,8 @@
     function catalogWaitingDeploy() { return catalogActive() && !laneCatalogActive(); }
     function upcCheckDigit(d11) { let s = 0; for (let i = 0; i < 11; i++) s += (+d11[i]) * (i % 2 === 0 ? 3 : 1); return String((10 - s % 10) % 10); }
     function buildCatalogIndex(data) {
+      // Catalogs loaded before 18 Dec 2026 used grocery tax presets; the supervisor made every item taxable for training.
+      if (!data.meta.taxV) (data.subDepts || []).forEach(s => { s.tax1 = true; s.tax2 = true; s.preset = 'full'; if (s.dept === 'Grocery' || s.dept === 'Confectionary' || s.dept === 'Lotto Ticket') s.dept = 'Grocery Taxable'; });
       const byPlu = new Map(), byAlias = new Map();
       data.rows.forEach((r, i) => {
         const f01 = String(r[0]), plu = f01.replace(/^0+/, '') || f01;
@@ -8202,12 +8213,12 @@
       const m = W.det.map, counts = new Map();
       W.det.data.forEach(r => { if (!isCode(r[m.code])) return; const s = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0; counts.set(s, (counts.get(s) || 0) + 1); });
       const old = new Map((W.sdps || []).map(s => [s.no, s]));
-      W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? ((W.det.sdpNames && W.det.sdpNames.get(no)) || 'SUB-DEPT ' + no) : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
+      W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? ((W.det.sdpNames && W.det.sdpNames.get(no)) || 'SUB-DEPT ' + no) : 'NO SUB-DEPT', preset: 'full', set: true, scale: false, move: '' });   // fully taxable unless changed (supervisor, 18 Dec 2026)
       W.confirmTax = false;
     }
     function sdpMoves() { const mv = {}; W.sdps.forEach(s => { if (s.move !== '' && s.move !== undefined) mv[s.no] = +s.move; }); return mv; }
     window.wzSdp = function(i, key, val) { const s = W.sdps[i]; if (key === 'preset') { s.preset = val; s.set = true; } else if (key === 'scale') s.scale = val; else if (key === 'name') s.name = String(val).slice(0, 20).toUpperCase(); else if (key === 'move') s.move = val; renderCatalogWizard(); };
-    window.wzSetAll = function() { const v = document.getElementById('wz-setall').value; W.sdps.forEach(s => { if (!s.set) { s.preset = v; s.set = true; } }); renderCatalogWizard(); };
+    window.wzSetAll = function() { const v = document.getElementById('wz-setall').value; W.sdps.forEach(s => { s.preset = v; s.set = true; }); renderCatalogWizard(); };
 
     window.wzLoad = async function() {
       if (W.busy) return;
@@ -8222,7 +8233,7 @@
         CAT.subDepts.forEach((s, k) => { if (!subDepts.some(x => String(x.no) === k)) subDepts.push(s); });
       }
       const hash = String(rows.length) + '-' + rows.reduce((h, r) => (h * 31 + r[4] + String(r[0]).length) % 1000000007, 7);
-      const data = { v: 1, meta: { name: W.name, itemCount: rows.length, loadedAt: new Date().toISOString().slice(0, 10), hash }, subDepts, fields: ['f01', 'desc', 'posDesc', 'sdp', 'cents', 'qty', 'sku'], rows };
+      const data = { v: 1, meta: { name: W.name, itemCount: rows.length, loadedAt: new Date().toISOString().slice(0, 10), hash, taxV: 3 }, subDepts, fields: ['f01', 'desc', 'posDesc', 'sdp', 'cents', 'qty', 'sku'], rows };
       W.busy = true; renderCatalogWizard();
       try {
         if (W.mode === 'replace') { state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1); }
@@ -8273,8 +8284,8 @@
         const presetOpts = v => Object.keys(SDP_PRESETS).map(k => `<option value="${k}" ${v === k ? 'selected' : ''}>${escHtml(presetLabel(k))}</option>`).join('');
         const moveOpts = (s) => `<option value="">keep</option>${W.sdps.filter(x => x.no !== s.no && x.no).map(x => `<option value="${x.no}" ${String(s.move) === String(x.no) ? 'selected' : ''}>move items to ${x.no}</option>`).join('')}`;
         body = `<h3>3 · Sub-departments and tax</h3>
-          <p class="wz-lead">The file has no tax flags. Each sub-department sets the tax for its items, as in real L-BOSS. Province: <strong>${escHtml(taxProfile().label)}</strong> (change it in Settings).</p>
-          <div class="wz-row"><label for="wz-setall">Set all unset to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
+          <p class="wz-lead">The file has no tax flags, so every item pays both taxes, as set for training. You can still change a sub-department, as in real L-BOSS. Province: <strong>${escHtml(taxProfile().label)}</strong> (change it in Settings).</p>
+          <div class="wz-row"><label for="wz-setall">Set all to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
             <span class="wz-tip">Sorted by item count${W.sdps.length > 6 ? ` · the top 6 cover ${Math.round(top6 / total * 100)}% of items` : ''}.</span></div>
           <div class="wz-scroll tall"><table class="wz-table"><thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Items</th><th scope="col">Tax preset</th><th scope="col">Scale</th><th scope="col">Move</th></tr></thead><tbody>
           ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}</td>
@@ -8283,7 +8294,6 @@
             <td><select class="lv-select" aria-label="Move items of sub-department ${s.no}" onchange="wzSdp(${i}, 'move', this.value)">${moveOpts(s)}</select></td></tr>`).join('')}
           </tbody></table></div>
           <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items.</p>
-          ${state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince] ? `<p class="wz-tip">Manitoba since 1 July 2026: snacks, candy, soft drinks and other drinks, single-serve sweet baked goods and ready-to-eat prepared food pay GST only (Information Notice RST 26-01). Restaurant or food-service counters with their own till, vending machines and catering still charge RST. Basic groceries pay no tax.</p>` : ''}
           ${unset ? `<label class="wz-confirm"><input type="checkbox" ${W.confirmTax ? 'checked' : ''} onchange="W.confirmTax = this.checked; renderCatalogWizard()"/> ${unset} sub-department${unset === 1 ? '' : 's'} still use the default. I have checked the tax presets, or I accept the default for the rest.</label>` : ''}`;
         next = `<button class="lv-btn lv-btn-primary" ${!unset || W.confirmTax ? '' : 'disabled'} onclick="wzGo(3)">Next: Check</button>`;
       } else if (st === 3) {
@@ -10074,7 +10084,7 @@
       { term: 'Operator', aka: ['cashier', 'cashier number', 'user'], module: 'M3', def: 'A cashier record: number, name, password and security level. Set up in Maintenance → Operators, then sent to the lane.' },
       { term: 'Security level', aka: ['access level', 'permissions'], module: 'M3', def: 'Decides which keys and screens an operator may use.' },
       { term: 'View Log', aka: ['logs', 'status screen', 'U S N Ck Lo'], module: 'M2', def: 'L-BOSS log tabs: U urgent messages, S status (what is waiting where), N normal messages, Ck sales check, Lo file exchanges.' },
-      { term: 'Urgent message', aka: ['U tab', 'red message', 'alert'], module: 'M2', def: 'A problem L-BOSS wants someone to act on, such as an import error or a demo limit. Read it first.' },
+      { term: 'Urgent message', aka: ['U tab', 'red message', 'alert'], module: 'M2', def: 'A problem L-BOSS wants someone to act on, such as an import error or a demo limit. The store routine: log it (write it in the ticket), take action, then delete it in View Log → U.' },
       { term: 'Cashier report', aka: ['operator report', 'Alt-F2'], module: 'M4', def: 'The lane report for the cashier signed on: sales, tax, tenders and the drawer.' },
       { term: 'Terminal report', aka: ['lane report', 'register report'], module: 'M4', def: 'The lane report for everything rung on that lane today. Works offline.' },
       { term: 'Floating cashier report', aka: ['all lanes cashier report'], module: 'M4', def: 'A cashier report for a cashier who works on more than one lane. It needs the network to the office.' },
@@ -10248,7 +10258,7 @@
         <p style="margin:0; line-height:1.5;">This trainer helps you become familiar with <strong>LogiVision</strong>: the <strong>L-POS</strong> register (front end) and the <strong>L-BOSS</strong> back office. Plan on about one module a week during your practicum.</p>
         <label class="field-label">Your name (shown on your progress report)<input id="wel-name" class="lv-input" placeholder="First and last name" value="${escHtml(known)}" onkeydown="if(event.key==='Enter'){event.preventDefault();finishWelcome();}"/></label>
         ${trackField('core')}
-        <div class="u-muted">Store taxes are set for <strong>Manitoba</strong> (GST 5% + RST 7%). You can change this later in Settings.</div>
+        <div class="u-muted">Store taxes are set for <strong>Manitoba</strong> (GST 5% + PST 7%, on every item). You can change this later in Settings.</div>
         <div style="display:flex; justify-content:flex-end; gap:8px;"><button class="lv-btn lv-btn-primary" onclick="finishWelcome()">Start →</button></div>
       </div>`);
     };

@@ -83,8 +83,8 @@ window.openNewPluForm = function(prefillUpc) {
     </div>
     <label>Aliases (Alias_tab, comma-separated): <input id="new-plu-aliases" class="win-input" placeholder="optional alternate UPCs" style="width:100%;"/></label>
     <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px;">
-      <label><input type="checkbox" id="new-t1"/> Tax1 (${taxProfile().t1.name})</label>
-      <label><input type="checkbox" id="new-t2"/> Tax2 (${taxProfile().t2.name})</label>
+      <label><input type="checkbox" id="new-t1" checked/> Tax1 (${taxProfile().t1.name})</label>
+      <label><input type="checkbox" id="new-t2" checked/> Tax2 (${taxProfile().t2.name})</label>
       <span style="color:#475569;">Basic groceries: leave both off.</span>
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
@@ -214,7 +214,7 @@ window.toggleImportArchiveBit = function(val) { if (state.importInboxFile) state
 window.runInboxImport = function() {
   if (!state.importInboxFile) return;
   if (state.importInboxFile.archiveBit) { posAlert('File Stuck in Local Inbox!', 'Remove the Windows <strong>Archive bit</strong> first!'); return; }
-  if (!state.lbossDb.plus.some(p => p.plu === '99')) state.lbossDb.plus.push({ plu: '99', upc: '000000000099', desc: 'MAPLE SYRUP 500ML', price: 8.49, salePrice: null, cost: 4.90, dept: 'Grocery', tax1: false, tax2: false, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] });
+  if (!state.lbossDb.plus.some(p => p.plu === '99')) state.lbossDb.plus.push({ plu: '99', upc: '000000000099', desc: 'MAPLE SYRUP 500ML', price: 8.49, salePrice: null, cost: 4.90, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] });
   state.importInboxFile = null; state.localInbox = []; state.importedOk = true; state.pendingDeployItems.push('99');
   addMailslot('Imported MyPLU.csv via MyPLU.hdr -> Added PLU 99 (MAPLE SYRUP)'); saveState(); renderLbossSub();
   posAlert('Import Successful!', 'PLU <strong>99 - MAPLE SYRUP ($8.49)</strong> added!');

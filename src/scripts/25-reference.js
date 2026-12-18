@@ -33,7 +33,7 @@ const GLOSSARY = [
   { term: 'Operator', aka: ['cashier', 'cashier number', 'user'], module: 'M3', def: 'A cashier record: number, name, password and security level. Set up in Maintenance → Operators, then sent to the lane.' },
   { term: 'Security level', aka: ['access level', 'permissions'], module: 'M3', def: 'Decides which keys and screens an operator may use.' },
   { term: 'View Log', aka: ['logs', 'status screen', 'U S N Ck Lo'], module: 'M2', def: 'L-BOSS log tabs: U urgent messages, S status (what is waiting where), N normal messages, Ck sales check, Lo file exchanges.' },
-  { term: 'Urgent message', aka: ['U tab', 'red message', 'alert'], module: 'M2', def: 'A problem L-BOSS wants someone to act on, such as an import error or a demo limit. Read it first.' },
+  { term: 'Urgent message', aka: ['U tab', 'red message', 'alert'], module: 'M2', def: 'A problem L-BOSS wants someone to act on, such as an import error or a demo limit. The store routine: log it (write it in the ticket), take action, then delete it in View Log → U.' },
   { term: 'Cashier report', aka: ['operator report', 'Alt-F2'], module: 'M4', def: 'The lane report for the cashier signed on: sales, tax, tenders and the drawer.' },
   { term: 'Terminal report', aka: ['lane report', 'register report'], module: 'M4', def: 'The lane report for everything rung on that lane today. Works offline.' },
   { term: 'Floating cashier report', aka: ['all lanes cashier report'], module: 'M4', def: 'A cashier report for a cashier who works on more than one lane. It needs the network to the office.' },

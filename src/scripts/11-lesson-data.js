@@ -138,7 +138,7 @@ const COURSE = [
         steps: [
           { text: 'Two items are rung. Press <kbd>Sub Total</kbd> to see what is owed and open the payment keys.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender', tick: 'The tender keys are showing. Look at Total and Balance.' },
           { text: 'The customer hands you a $10 bill. Press <kbd>$10</kbd>.', target: 'key:$10', on: e => e.type === 'sale_complete' && e.methods.includes('CASH'), hint: 'The $5/$10/$20/$50 keys tender that exact bill in cash.', tick: 'Sale complete. The receipt shows the change to give.' },
-          { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. It carries GST and RST.' },
+          { text: 'Close the receipt. Next customer: type <kbd>10</kbd>, press <kbd>PLU</kbd> to ring the film.', target: 'key:PLU', on: e => lineOf(e, l => l.plu === '10'), show: ['key:1', 'key:0', 'key:PLU'], tick: 'Film rung. Like every item here, it carries GST and PST.' },
           { text: 'Press <kbd>Sub Total</kbd>.', target: 'key:Sub Total', on: e => e.type === 'screen' && e.screen === 'tender' },
           { text: 'They pay with a $5 bill first: press <kbd>$5</kbd>. (Any other amount: type it on your keyboard, or before you press Sub Total, then press <kbd>Cash</kbd>. The payment screen has no number keys.)', target: 'key:$5', on: e => e.type === 'tender' && e.method === 'Cash' && e.amount === 5, show: ['key:$5'], tick: '$5 paid. A balance is still owed.' },
           { text: 'The rest goes on a card: press <kbd>MC Visa</kbd> with nothing typed. It pays the exact balance. Cards never give change.', target: 'key:MC Visa', on: e => e.type === 'sale_complete' && e.methods.includes('MC/VISA'), hint: 'Typing more than the balance on a card is refused: "No Change".', tick: 'Split tender done: cash + card.' }
@@ -420,7 +420,7 @@ const COURSE = [
         ],
         solo: { goal: 'Ring one sale paid by MC/Visa, then print the terminal report for Lane 001.', setup: () => presetStore({ signedIn: true }),
           steps: [ { text: 'A sale paid by MC/Visa', on: e => e.type === 'sale_complete' && (e.methods || []).includes('MC/VISA') }, { text: 'Terminal report printed', on: e => e.type === 'lane_report' && e.kind === 'terminal' } ] },
-        quiz: [ { q: 'The report shows $2.99 in cash sales, but "cash expected in drawer" says $202.99. Why?', options: [
+        quiz: [ { q: 'The report shows $3.35 in cash sales (the $2.99 cookies plus GST and PST), but "cash expected in drawer" says $203.35. Why?', options: [
           { t: 'The drawer started with a $200.00 float.', ok: true, why: 'Right. The float is the change the drawer starts with; it stays in the drawer and is not a sale.' },
           { t: 'The report counted the sale twice.', ok: false, why: 'One sale, counted once. The extra $200 was already in the drawer.' },
           { t: 'Tax is added to the drawer separately.', ok: false, why: 'Tax is part of the sale total, not a separate $200.' } ] } ],
@@ -614,13 +614,14 @@ const COURSE = [
           { text: 'Read why the files failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>Urgent message</strong> (U).' },
           { text: 'Find the files (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>Status</strong> (S) → Unprocessed.' },
           { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
-          { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' }
+          { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' },
+          { text: 'Log the urgent messages in the ticket, then delete them', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(2), hint: 'The store routine for an urgent message: log it, take action, then delete it. After Reprocess, write the messages in the ticket, then <strong>X Delete</strong> each one in View Log → <strong>Urgent message</strong> (U).' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'SALEPRICE.csv was only locked during the import, so Reprocess fixed it. PRICES.csv has a bad line, so it came back and has to be fixed at the source.', ok: true, why: 'Right: reprocess once; if a file comes back, read why and escalate.' },
           { t: 'Both files were bad.', ok: false, why: 'SALEPRICE.csv imported as soon as it was reprocessed: it had only been in use.' },
           { t: 'Delete the Unprocessed files to stop the flashing.', ok: false, why: 'Then the prices in them are lost and nobody knows. Escalate instead.' } ] } ],
-        debrief: { did: ['Read the urgent messages, reprocessed the files and escalated the one with a bad line.'], matters: 'Reprocess fixes timing problems (a file in use). It cannot fix a bad file.', mistake: 'Opening the store\'s price file and editing it yourself: it belongs to whoever sends it.', real: 'On site you right-click Unprocessed in View Log → Status → Reprocess (PG §13.1.1).' }
+        debrief: { did: ['Read the urgent messages, reprocessed the files and escalated the one with a bad line, then logged and deleted the urgent messages.'], matters: 'Reprocess fixes timing problems (a file in use). It cannot fix a bad file.', mistake: 'Opening the store\'s price file and editing it yourself: it belongs to whoever sends it.', real: 'On site you right-click Unprocessed in View Log → Status → Reprocess (PG §13.1.1).' }
       },
       {
         id: '5b.4', title: 'The report does not match the registers', minutes: 8, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
@@ -806,13 +807,14 @@ const COURSE = [
           { text: 'Reset the report totals', on: e => e.type === 'sql_exec' && e.file === 'Report_Blank.sql', hint: 'File: Execute Command File → <strong>Report_Blank.sql</strong>.' },
           { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Events/Tasks → <strong>Deploy all changes</strong>.' },
           { text: 'Both lanes\' sales posted', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length) && state.demoSalesTotal > 0, hint: 'Polling → <strong>Communicate Now</strong>.' },
-          { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck).' }
+          { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck).' },
+          { text: 'Log the Urgent message in the ticket, then delete it', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(1), hint: 'Once the reset is done: write the message in the ticket, then <strong>X Delete</strong> it in View Log → <strong>Urgent message</strong> (U). Log it, take action, then delete it.' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'The demo licence stopped posting at $100; Report_Blank.sql and Deploy all changes reset it.', ok: true, why: 'Right. The lanes kept the sales in their Outboxes until posting could start again.' },
           { t: 'Polling had been stopped.', ok: false, why: 'Polling was running; L-BOSS refused to post past the demo limit.' },
           { t: 'The sales were lost and had to be rung again.', ok: false, why: 'They waited in the register Outboxes. Ringing them again would count them twice.' } ] } ],
-        debrief: { did: ['Read the Urgent message, reset the demo limit, deployed, and proved with Ck that every sale posted.'], matters: 'The same symptom at a live store is a licence fault: escalate it.', mistake: 'Having the students ring the "missing" sales again: they were never lost.' }
+        debrief: { did: ['Read the Urgent message, reset the demo limit, deployed, and proved with Ck that every sale posted, then logged and deleted the message.'], matters: 'The same symptom at a live store is a licence fault: escalate it.', mistake: 'Having the students ring the "missing" sales again: they were never lost.' }
       }
     ]
   },

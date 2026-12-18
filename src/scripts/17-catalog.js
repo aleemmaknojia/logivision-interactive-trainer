@@ -12,18 +12,16 @@ let CAT = null;                                      // { meta, subDepts: Map, r
 // ---------- Tax presets per sub-department (the dump has no tax flags; expert §3a.3) ----------
 const SDP_PRESETS = {
   basic: { label: 'Basic groceries: no tax', t1: false, t2: false, dept: 'Grocery' },
-  // Manitoba, from 1 July 2026 (Information Notice RST 26-01): snacks, candy, soft drinks and other drinks,
-  // single-serve sweet baked goods and ready-to-eat prepared food are RST-exempt but still pay GST.
-  // Restaurants, food-service counters with their own till, vending machines and catering still charge RST.
-  gst:   { label: 'Tax 1 only', t1: true, t2: false, dept: 'Confectionary' },
+  // Supervisor, 18 Dec 2026: for training every item pays GST + PST, so "full" is the default for every sub-department.
+  gst:  { label: 'Tax 1 only', t1: true, t2: false, dept: 'Confectionary' },
   full:  { label: 'Fully taxable: Tax 1 + Tax 2', t1: true, t2: true, dept: 'Grocery Taxable' },
   none:  { label: 'No tax (lottery, gift cards, deposits)', t1: false, t2: false, dept: 'Lotto Ticket' }
 };
 function presetLabel(k) {
   const p = taxProfile(), t2 = p.t2.rate ? p.t2.name : '';
   const mb = state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince];
-  if (k === 'gst') return mb ? `${p.t1.name} only: snacks, candy, soft drinks, prepared food` : `${p.t1.name} only`;
-  if (k === 'full') return t2 ? `Fully taxable: ${p.t1.name} + ${t2}${mb ? ' (general merchandise, pet food)' : ''}` : `Fully taxable: ${p.t1.name}`;
+  if (k === 'gst') return `${p.t1.name} only`;
+  if (k === 'full') return t2 ? `Fully taxable: ${p.t1.name} + ${t2}${mb ? ' (the training default)' : ''}` : `Fully taxable: ${p.t1.name}`;
   return SDP_PRESETS[k].label;
 }
 
@@ -37,6 +35,8 @@ function laneCatalogActive() { return catalogActive() && !!state.posDb && state.
 function catalogWaitingDeploy() { return catalogActive() && !laneCatalogActive(); }
 function upcCheckDigit(d11) { let s = 0; for (let i = 0; i < 11; i++) s += (+d11[i]) * (i % 2 === 0 ? 3 : 1); return String((10 - s % 10) % 10); }
 function buildCatalogIndex(data) {
+  // Catalogs loaded before 18 Dec 2026 used grocery tax presets; the supervisor made every item taxable for training.
+  if (!data.meta.taxV) (data.subDepts || []).forEach(s => { s.tax1 = true; s.tax2 = true; s.preset = 'full'; if (s.dept === 'Grocery' || s.dept === 'Confectionary' || s.dept === 'Lotto Ticket') s.dept = 'Grocery Taxable'; });
   const byPlu = new Map(), byAlias = new Map();
   data.rows.forEach((r, i) => {
     const f01 = String(r[0]), plu = f01.replace(/^0+/, '') || f01;
@@ -287,12 +287,12 @@ function wzSdpsFromMap() {
   const m = W.det.map, counts = new Map();
   W.det.data.forEach(r => { if (!isCode(r[m.code])) return; const s = m.sdp !== undefined ? parseInt(r[m.sdp], 10) || 0 : 0; counts.set(s, (counts.get(s) || 0) + 1); });
   const old = new Map((W.sdps || []).map(s => [s.no, s]));
-  W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? ((W.det.sdpNames && W.det.sdpNames.get(no)) || 'SUB-DEPT ' + no) : 'NO SUB-DEPT', preset: 'full', set: false, scale: false, move: '' });
+  W.sdps = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([no, n]) => old.get(no) || { no, n, name: no ? ((W.det.sdpNames && W.det.sdpNames.get(no)) || 'SUB-DEPT ' + no) : 'NO SUB-DEPT', preset: 'full', set: true, scale: false, move: '' });   // fully taxable unless changed (supervisor, 18 Dec 2026)
   W.confirmTax = false;
 }
 function sdpMoves() { const mv = {}; W.sdps.forEach(s => { if (s.move !== '' && s.move !== undefined) mv[s.no] = +s.move; }); return mv; }
 window.wzSdp = function(i, key, val) { const s = W.sdps[i]; if (key === 'preset') { s.preset = val; s.set = true; } else if (key === 'scale') s.scale = val; else if (key === 'name') s.name = String(val).slice(0, 20).toUpperCase(); else if (key === 'move') s.move = val; renderCatalogWizard(); };
-window.wzSetAll = function() { const v = document.getElementById('wz-setall').value; W.sdps.forEach(s => { if (!s.set) { s.preset = v; s.set = true; } }); renderCatalogWizard(); };
+window.wzSetAll = function() { const v = document.getElementById('wz-setall').value; W.sdps.forEach(s => { s.preset = v; s.set = true; }); renderCatalogWizard(); };
 
 window.wzLoad = async function() {
   if (W.busy) return;
@@ -307,7 +307,7 @@ window.wzLoad = async function() {
     CAT.subDepts.forEach((s, k) => { if (!subDepts.some(x => String(x.no) === k)) subDepts.push(s); });
   }
   const hash = String(rows.length) + '-' + rows.reduce((h, r) => (h * 31 + r[4] + String(r[0]).length) % 1000000007, 7);
-  const data = { v: 1, meta: { name: W.name, itemCount: rows.length, loadedAt: new Date().toISOString().slice(0, 10), hash }, subDepts, fields: ['f01', 'desc', 'posDesc', 'sdp', 'cents', 'qty', 'sku'], rows };
+  const data = { v: 1, meta: { name: W.name, itemCount: rows.length, loadedAt: new Date().toISOString().slice(0, 10), hash, taxV: 3 }, subDepts, fields: ['f01', 'desc', 'posDesc', 'sdp', 'cents', 'qty', 'sku'], rows };
   W.busy = true; renderCatalogWizard();
   try {
     if (W.mode === 'replace') { state.lbossDb.plus = state.lbossDb.plus.filter(p => p.cat !== 1); state.posDb.plus = state.posDb.plus.filter(p => p.cat !== 1); }
@@ -358,8 +358,8 @@ function renderCatalogWizard() {
     const presetOpts = v => Object.keys(SDP_PRESETS).map(k => `<option value="${k}" ${v === k ? 'selected' : ''}>${escHtml(presetLabel(k))}</option>`).join('');
     const moveOpts = (s) => `<option value="">keep</option>${W.sdps.filter(x => x.no !== s.no && x.no).map(x => `<option value="${x.no}" ${String(s.move) === String(x.no) ? 'selected' : ''}>move items to ${x.no}</option>`).join('')}`;
     body = `<h3>3 · Sub-departments and tax</h3>
-      <p class="wz-lead">The file has no tax flags. Each sub-department sets the tax for its items, as in real L-BOSS. Province: <strong>${escHtml(taxProfile().label)}</strong> (change it in Settings).</p>
-      <div class="wz-row"><label for="wz-setall">Set all unset to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
+      <p class="wz-lead">The file has no tax flags, so every item pays both taxes, as set for training. You can still change a sub-department, as in real L-BOSS. Province: <strong>${escHtml(taxProfile().label)}</strong> (change it in Settings).</p>
+      <div class="wz-row"><label for="wz-setall">Set all to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
         <span class="wz-tip">Sorted by item count${W.sdps.length > 6 ? ` · the top 6 cover ${Math.round(top6 / total * 100)}% of items` : ''}.</span></div>
       <div class="wz-scroll tall"><table class="wz-table"><thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Items</th><th scope="col">Tax preset</th><th scope="col">Scale</th><th scope="col">Move</th></tr></thead><tbody>
       ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}</td>
@@ -368,7 +368,6 @@ function renderCatalogWizard() {
         <td><select class="lv-select" aria-label="Move items of sub-department ${s.no}" onchange="wzSdp(${i}, 'move', this.value)">${moveOpts(s)}</select></td></tr>`).join('')}
       </tbody></table></div>
       <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items.</p>
-      ${state.taxProvince === 'MB' || !TAX_PRESETS[state.taxProvince] ? `<p class="wz-tip">Manitoba since 1 July 2026: snacks, candy, soft drinks and other drinks, single-serve sweet baked goods and ready-to-eat prepared food pay GST only (Information Notice RST 26-01). Restaurant or food-service counters with their own till, vending machines and catering still charge RST. Basic groceries pay no tax.</p>` : ''}
       ${unset ? `<label class="wz-confirm"><input type="checkbox" ${W.confirmTax ? 'checked' : ''} onchange="W.confirmTax = this.checked; renderCatalogWizard()"/> ${unset} sub-department${unset === 1 ? '' : 's'} still use the default. I have checked the tax presets, or I accept the default for the rest.</label>` : ''}`;
     next = `<button class="lv-btn lv-btn-primary" ${!unset || W.confirmTax ? '' : 'disabled'} onclick="wzGo(3)">Next: Check</button>`;
   } else if (st === 3) {
