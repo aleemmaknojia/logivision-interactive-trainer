@@ -1,6 +1,6 @@
 // ================== QUESTION BANK + MODULE CHECKS (plan §3.5, P3.4) ==================
 // Question bank format (plan §3.5): { id, module, type, stem, options: [{ text, correct, why }], source }.
-// Drafted for the trainer from the course content; the supervisor reviews it (marked "draft" in the player).
+// Reviewed 18 Dec 2026 against the PG/DG (expert review).
 // Every lesson's own quick-check questions join the bank too (see bankQuestions()).
 const QUESTION_BANK = [
   // ---- Module 1: Register basics ----
@@ -39,11 +39,11 @@ const QUESTION_BANK = [
     { text: 'The item first, then [Refund].', correct: false, why: 'That sells the item. Refund comes first.' },
     { text: 'Pay the customer from the drawer by hand.', correct: false, why: 'Refunds must be rung so the drawer count matches at the end of the day.' } ] },
   { id: 'q2.3', module: 'M2', type: 'mcq', stem: 'With the usual setting, what does [Price Modify] change?', source: 'Lesson 2.3', options: [
-    { text: 'The price of this entry only.', correct: true, why: 'The item file is not touched (DG §2.2).' },
+    { text: 'The price of this entry only.', correct: true, why: 'Most stores set the key to change the current entry only; the item file is not touched (DG p.15).' },
     { text: 'The item price on every lane.', correct: false, why: 'Only if the store programmed the key to update the back office too.' },
     { text: 'The price in the L-BOSS Journal.', correct: false, why: 'The journal records what happened; it is not edited from the lane.' } ] },
   { id: 'q2.4', module: 'M2', type: 'mcq', stem: 'A lane was left in Training mode all morning. What happened to its sales?', source: 'Lesson 2.4', options: [
-    { text: 'They rang and printed but were not saved to the sales files.', correct: true, why: 'That is what Training mode does (PG §16.1). Always check the status line.' },
+    { text: 'They rang and printed but were not saved to the sales files.', correct: true, why: 'Training mode is for practice: its sales are not counted. Always check the status line.' },
     { text: 'They were saved as normal.', correct: false, why: 'Training sales are not counted.' },
     { text: 'They are in the Outbox, waiting.', correct: false, why: 'Training sales never go to the sales files at all.' } ] },
   { id: 'q2.5', module: 'M2', type: 'mcq', stem: 'The drawer has too much cash and the manager takes $200 to the office. Which key?', source: 'Lesson 2.5', options: [
@@ -104,8 +104,8 @@ const QUESTION_BANK = [
     { text: 'The network gear, and that L-POS was started on each lane.', correct: true, why: 'Either one stops changes and sales moving.' },
     { text: 'Only the printers.', correct: false, why: 'Printers do not stop changes reaching the lane.' },
     { text: 'Nothing: everything restarts by itself.', correct: false, why: 'Switches and programs often do not come back on their own.' } ] },
-  { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → Urgent message (U) says "DEMO LIMIT exceeded". What do you do?', source: 'Tickets T2, 5a.4', options: [
-    { text: 'Escalate to your supervisor: it is a licensing question.', correct: true, why: 'The demo reset is for training installs only.' },
+  { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → Urgent message (U) says the demo limit ($100.00) was reached. What do you do?', source: 'Tickets T2, 5a.4', options: [
+    { text: 'Escalate it to a senior technician: it is a licensing question.', correct: true, why: 'The demo reset is for training installs only.' },
     { text: 'Run Report_Blank.sql to clear it.', correct: false, why: 'Never on a customer site (Module 7).' },
     { text: 'Restart the lane.', correct: false, why: 'The urgent message names the cause; restarting changes nothing.' } ] },
   { id: 'q5.5', module: 'M5a', type: 'case', stem: 'The store says "our sales are lost". What do you check before agreeing?', source: 'Ticket T1', options: [
@@ -120,7 +120,7 @@ const QUESTION_BANK = [
     { text: 'Connectivity.', correct: false, why: 'Nothing here says the lane cannot reach the back office.' } ] },
   { id: 'q0.2', module: 'M0', type: 'mcq', stem: 'On every support call, what is the first thing worth asking?', source: 'Lesson 0.1', options: [
     { text: '"Is it on a lane or on the back office PC?"', correct: true, why: 'It tells you whether to look in L-POS or L-BOSS, and saves time on every call.' },
-    { text: '"When was the last time you restarted everything?"', correct: false, why: 'Restarting first can lose sales that have not reached the office yet.' },
+    { text: '"When was the last time you restarted everything?"', correct: false, why: 'Restarting first can hide the cause, and the problem often comes back.' },
     { text: '"Which version of Windows is it?"', correct: false, why: 'Useful later, but it does not tell you where the problem is.' } ] },
 
   // ---- Module 1: Register basics ----
@@ -171,7 +171,7 @@ const QUESTION_BANK = [
   { id: 'q5b.3', module: 'M5b', type: 'case', stem: 'Unprocessed is flashing. You reprocess, and one file comes back again because it has a bad line. What do you do?', source: 'Ticket 5b.3', options: [
     { text: 'Escalate it to whoever sends that file, so it is fixed at the source.', correct: true, why: 'Reprocess fixes timing problems, not a bad file.' },
     { text: 'Open the file and fix the line yourself.', correct: false, why: 'The file belongs to whoever sends it; the next file would bring the problem back.' },
-    { text: 'Delete the file.', correct: false, why: 'Its good lines would never be imported either.' } ] },
+    { text: 'Delete the file.', correct: false, why: 'Then the data is lost and nobody can see what went wrong.' } ] },
   { id: 'q5b.4', module: 'M5b', type: 'case', stem: 'In View Log, what should the Ck (check) difference be when every sale has posted?', source: 'Ticket 5b.4', options: [
     { text: 'Zero.', correct: true, why: 'Any other number means sales are waiting (S) or were missed (reprocess the day).' },
     { text: 'The day\'s total.', correct: false, why: 'Ck shows the difference between the lanes and the office, not a total.' },
@@ -212,10 +212,10 @@ const QUESTION_BANK = [
     { text: 'Right-click → New and change the copy.', correct: true, why: 'Never edit a default report: the next update replaces it, or the store loses a report it relied on.' },
     { text: 'Edit the default report.', correct: false, why: 'That is the golden rule this lesson warns against.' },
     { text: 'Write the query again each time.', correct: false, why: 'It works, but the manager cannot run it.' } ] },
-  { id: 'q7.2', module: 'M7', type: 'mcq', stem: 'Which L-BOSS table holds the items and their prices?', source: 'Lesson 7.1', options: [
-    { text: 'POS_TAB.', correct: true, why: 'CLK_TAB holds the cashiers and RPT_ITM_S the item movement.' },
-    { text: 'CLK_TAB.', correct: false, why: 'That is the cashiers.' },
-    { text: 'RPT_ITM_S.', correct: false, why: 'That is item movement: what sold.' } ] },
+  { id: 'q7.2', module: 'M7', type: 'mcq', stem: 'Which L-BOSS table holds the item prices?', source: 'Lesson 7.1 (PG p.11)', options: [
+    { text: 'PRICE_TAB.', correct: true, why: 'One row per price level (PG p.11). POS_TAB holds the register description and flags such as tax.' },
+    { text: 'POS_TAB.', correct: false, why: 'It holds the register description and flags (tax, scale), not prices.' },
+    { text: 'CLK_TAB.', correct: false, why: 'That is the cashiers.' } ] },
   { id: 'q7.3', module: 'M7', type: 'mcq', stem: 'Does Test Query in the Report & SQL editor change the store\'s data?', source: 'Lesson 7.1', options: [
     { text: 'No: it only reads the tables.', correct: true, why: 'A quick query answers "did it sell?" without changing anything.' },
     { text: 'Yes: it saves the query results into the table.', correct: false, why: 'Testing a query only reads.' },
@@ -240,7 +240,7 @@ const QUESTION_BANK = [
   { id: 'q3.6', module: 'M3', type: 'mcq', stem: 'You changed a price and clicked Post Changes. Is the job done?', source: 'Lesson 3.1', options: [
     { text: 'No: send it (Satellite), then check the price on the lane.', correct: true, why: 'Posting saves the change in the office only.' },
     { text: 'Yes: Post Changes updates every lane.', correct: false, why: 'The lanes keep their own copy until the change is sent.' },
-    { text: 'Yes, after the next polling cycle.', correct: false, why: 'Polling collects sales; it does not send changes out.' } ] },
+    { text: 'Yes, after the next polling cycle.', correct: false, why: 'Polling only delivers changes that were sent. A change that is only posted stays in the office.' } ] },
   { id: 'q3.7', module: 'M3', type: 'mcq', stem: 'You created a promotion (a price batch) and pressed Satellite. What happens on the lane?', source: 'Lesson 3.4 (DG §5.4)', options: [
     { text: 'Nothing yet: price batches reach the lanes only with Deploy all changes.', correct: true, why: 'Satellite sends posted items, cashiers and accounts, not promotions.' },
     { text: 'The promotion goes live straight away.', correct: false, why: 'That is the mistake this lesson warns about.' },
@@ -253,11 +253,11 @@ const QUESTION_BANK = [
     { text: 'No: it changes one sale at a time. Send the waiting change from L-BOSS.', correct: true, why: 'The office price is right; it just has not reached the lane.' },
     { text: 'Yes, until the end of the week.', correct: false, why: 'Every customer depends on the cashier remembering, and reports show price overrides.' },
     { text: 'Yes, if a manager approves it.', correct: false, why: 'Approval does not change the item on the lane.' } ] },
-  { id: 'q4.5', module: 'M4', type: 'mcq', stem: 'The network is down at close. Can the cashier still print their cashier report on the lane?', source: 'Lesson 4.1', options: [
-    { text: 'Yes: it reads the lane\'s own journal.', correct: true, why: 'Only the floating-cashier report needs L-BOSS.' },
-    { text: 'No: every report needs L-BOSS.', correct: false, why: 'The cashier and terminal reports work offline.' },
-    { text: 'Only after a restart.', correct: false, why: 'Restarting changes nothing; the report is on the lane already.' } ] },
-  { id: 'q4.6', module: 'M4', type: 'mcq', stem: 'At a LogiVision store, what do the staff and the manuals call the cashier\'s end-of-shift report?', source: 'Lesson 4.1 (PG §16.1)', options: [
+  { id: 'q4.5', module: 'M4', type: 'mcq', stem: 'The network is down at close. Can the cashier print their cashier report on the lane?', source: 'Lesson 4.1 (PG p.19)', options: [
+    { text: 'Not until the lane can reach L-BOSS again. The sales are safe on the lane meanwhile.', correct: true, why: 'Lane reports need the L-BOSS server (PG p.19). The sales wait in the lane\'s Outbox and post to the right date.' },
+    { text: 'Yes: it reads the lane\'s own journal.', correct: false, why: 'The guide says lane reports need the L-BOSS server.' },
+    { text: 'Yes, after a restart.', correct: false, why: 'Restarting does not bring the server back. Fix the link first.' } ] },
+  { id: 'q4.6', module: 'M4', type: 'mcq', stem: 'What do the LogiVision manuals call the cashier\'s end-of-shift report?', source: 'Lesson 4.1 (PG §16.1)', options: [
     { text: 'The cashier report.', correct: true, why: 'Using the store\'s own words makes calls faster.' },
     { text: 'The X read.', correct: false, why: 'Other POS systems use that name; the LogiVision manuals do not.' },
     { text: 'The Z tape.', correct: false, why: 'Not a LogiVision term.' } ] },
@@ -275,7 +275,7 @@ const QUESTION_BANK = [
     { text: 'Ask the cashier to count again.', correct: false, why: 'The count may be right; the office figures may be stale.' } ] },
   { id: 'q5.7', module: 'M5a', type: 'case', stem: 'A price change and a new cashier both fail to reach Lane 1. On site you have no status lights. Where do you look?', source: 'Ticket 5a.5', options: [
     { text: 'View Log → Status in L-BOSS: it shows what is waiting and where.', correct: true, why: 'That is how you diagnose on a real call.' },
-    { text: 'Restart L-BOSS and the lane.', correct: false, why: 'Guessing first loses time and can lose waiting sales.' },
+    { text: 'Restart L-BOSS and the lane.', correct: false, why: 'Guessing first loses time and can hide the cause.' },
     { text: 'Enter both again in L-BOSS.', correct: false, why: 'The first ones are still waiting somewhere; find them.' } ] },
   { id: 'q5.8', module: 'M5a', type: 'case', stem: 'You fixed the network after a power cut, and the lane can reach the office. The price is still old. What else do you check?', source: 'Ticket 5a.3', options: [
     { text: 'That L-POS is running on the lane: a closed program does not read its Inbox.', correct: true, why: 'Two things often fail at once after a power cut.' },
@@ -286,7 +286,7 @@ const QUESTION_BANK = [
     { text: 'Ask for the file to be sent again.', correct: false, why: 'The import worked. Sending it again only imports the same item again.' },
     { text: 'Add the item again in L-BOSS.', correct: false, why: 'It is already there, waiting to be sent.' } ] },
   { id: 'q5.10', module: 'M5a', type: 'case', stem: 'A price file is in Unprocessed. You reprocessed it once and it came straight back with the same Urgent message. What now?', source: 'Tickets 5a.7, 5a.8', options: [
-    { text: 'Log the message in the ticket, delete it, and send the file back to whoever made it: it has a bad line.', correct: true, why: 'Reprocess fixes timing problems, like a file in use. A file that fails again needs fixing by its owner.' },
+    { text: 'Log the Urgent message in the ticket, escalate the file to whoever made it, then delete the message. Leave the file in Unprocessed.', correct: true, why: 'Reprocess fixes timing problems, like a file in use. A file that fails again needs fixing by its owner.' },
     { text: 'Keep pressing Reprocess until it works.', correct: false, why: 'A bad line never gets better on its own.' },
     { text: 'Open the file and fix the price yourself.', correct: false, why: 'Guessing a price changes what the store charges. The file belongs to head office or the supplier.' } ] }
 
@@ -353,8 +353,8 @@ const MODULE_CHECKS = {
     setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.drawerTotals = { Cash: 512.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = null; state.declarations = []; state.networkDown = true; currentEntryTab = 'inv'; saveState(); renderLposAll(); renderStoreBar(); },
     steps: [
       { text: 'Pick up $400 cash on the lane', on: e => e.type === 'drawer_op' && e.kind === 'pickup' },
-      { text: 'Print the cashier report on the lane', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.ok },
       { text: 'Get the drawer totals to L-BOSS', on: e => e.type === 'drawer_collected' },
+      { text: 'Print the cashier report on the lane (it needs the link to L-BOSS)', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.ok },
       { text: 'Post the declaration: $112.40 cash, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 112.40) < 0.005 && Math.abs(e.overShort) < 0.005 }
     ]
   },

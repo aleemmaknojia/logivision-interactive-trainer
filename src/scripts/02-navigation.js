@@ -95,7 +95,7 @@ window.openPosShortcutsModal = function() {
 
 document.getElementById('btn-mobile-nav').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
 // ---------- Trainer tools: fault switches that stand in for real causes ----------
-window.toggleDemoKey = function() { state.demoMode = !state.demoMode; addMailslot(state.demoMode ? 'KeyRdr: Switched to DEMO mode ($100 limit)' : 'KeyRdr: Sentinel Hardware Key ACTIVE'); saveState(); showToast(state.demoMode ? 'Licence: Demo ($100 limit)' : 'Licence: Sentinel hardware key'); if (trainerOpen()) openTrainerTools(); };
+window.toggleDemoKey = function() { state.demoMode = !state.demoMode; addMailslot('Mailslot received: Key info'); addMailslot(state.demoMode ? 'Demo mode: sales totals limited to $100.00' : 'Hardware key found'); saveState(); showToast(state.demoMode ? 'Licence: Demo ($100 limit)' : 'Licence: Sentinel hardware key'); if (trainerOpen()) openTrainerTools(); };
 let autoPollHoldUntil = 0;
 function trainerOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Trainer tools'; }
 window.openTrainerTools = function() {
@@ -114,7 +114,7 @@ window.toggleNetwork = function(id) {
   const down = withLane(id, () => {
     state.networkDown = !state.networkDown;
     if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
-    addMailslot(state.networkDown ? `Network LINK LOST: ${laneName()} to BackOffice` : `Network LINK RESTORED: ${laneName()} to BackOffice`);
+    addMailslot(state.networkDown ? `Error: 001 ${state.activeLane} (${laneHost().toUpperCase()}) not responding` : `Mailslot received: ${state.activeLane}00111ACT,${laneHost().toUpperCase()}:`);
     emit('network', { up: !state.networkDown });
     return state.networkDown;
   });

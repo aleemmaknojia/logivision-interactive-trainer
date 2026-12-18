@@ -362,12 +362,12 @@ function renderCatalogWizard() {
       <div class="wz-row"><label for="wz-setall">Set all to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
         <span class="wz-tip">Sorted by item count${W.sdps.length > 6 ? ` · the top 6 cover ${Math.round(top6 / total * 100)}% of items` : ''}.</span></div>
       <div class="wz-scroll tall"><table class="wz-table"><thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Items</th><th scope="col">Tax preset</th><th scope="col">Scale</th><th scope="col">Move</th></tr></thead><tbody>
-      ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}</td>
+      ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}${total > 100 && s.n <= 3 && s.no ? ' <span class="wz-flag" title="Few items: check with the store before you keep or move them (Move column)">Few items: check with the store</span>' : ''}</td>
         <td><select class="lv-select" aria-label="Tax preset for sub-department ${s.no}" onchange="wzSdp(${i}, 'preset', this.value)">${presetOpts(s.preset)}</select>${s.set ? '' : ' <span class="wz-flag">Tax not confirmed</span>'}</td>
         <td><input type="checkbox" aria-label="Scale items in sub-department ${s.no}" ${s.scale ? 'checked' : ''} onchange="wzSdp(${i}, 'scale', this.checked)"/></td>
         <td><select class="lv-select" aria-label="Move items of sub-department ${s.no}" onchange="wzSdp(${i}, 'move', this.value)">${moveOpts(s)}</select></td></tr>`).join('')}
       </tbody></table></div>
-      <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items.</p>
+      <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items. A high code like 9999 is often a catch-all. Ask the store before you move its items.</p>
       ${unset ? `<label class="wz-confirm"><input type="checkbox" ${W.confirmTax ? 'checked' : ''} onchange="W.confirmTax = this.checked; renderCatalogWizard()"/> ${unset} sub-department${unset === 1 ? '' : 's'} still use the default. I have checked the tax presets, or I accept the default for the rest.</label>` : ''}`;
     next = `<button class="lv-btn lv-btn-primary" ${!unset || W.confirmTax ? '' : 'disabled'} onclick="wzGo(3)">Next: Check</button>`;
   } else if (st === 3) {
@@ -436,22 +436,18 @@ window.wzSaveReport = function() {
 
 // ---------- L-BOSS import file export (.csv + .hdr) ----------
 // Writes the loaded catalog as a data file plus a matching header, in the shape PG p.107-110 describes.
-// Field numbers marked Verified come from the manuals (item-import-plan-expert.md §1.4). The rest are
-// PLACEHOLDERS until the supervisor sends the ServDic rows; the header says so and must not be loaded yet.
+// Only fields the Programmer's Guide documents (F01, F02, F04, F30, F31, F126, F1001). Expert decision 18 Dec 2026:
+// the guide lists no tax, scale, POS-description or vendor-SKU field, so those are left out (new items take L-BOSS defaults).
 const LB_EXPORT_NAME = 'STOREPLU';
 const LB_EXPORT_FIELDS = [   // [column, field in the header, verified?, value]
   ['PLU / UPC',        'F01',  true,  r => r.f01],
   ['Description',      'F02',  true,  r => r.desc],
   ['Sub-department',   'F04',  true,  r => r.sdp || 99],
   ['Price',            'F30',  true,  r => r.price.toFixed(2)],
-  ['Price quantity',   'F31',  true,  r => r.qty],
-  ['POS description',  'TBC_POS_DESC',   false, r => r.posDesc],
-  ['Vendor SKU',       'TBC_VENDOR_SKU', false, r => r.sku],
-  ['Tax 1',            'TBC_TAX1',       false, r => r.tax1 ? 1 : 0],
-  ['Tax 2',            'TBC_TAX2',       false, r => r.tax2 ? 1 : 0],
-  ['Scale item',       'TBC_SCALE',      false, r => r.scale ? 1 : 0]
+  ['Price quantity',   'F31',  true,  r => r.qty]
 ];
-function csvCell(v) { const t = String(v == null ? '' : v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
+// No quotes: text loses quote marks, commas and line breaks (expert decision; the guide shows no quoting).
+function csvCell(v) { return String(v == null ? '' : v).replace(/[",\r\n]+/g, ' ').trim(); }
 // Catalog rows with the trainees' L-BOSS edits (price, description, tax) applied on top.
 function lbossExportRows() {
   const edits = new Map(state.lbossDb.plus.filter(p => p.cat === 1).map(p => [p.plu, p]));
@@ -466,16 +462,16 @@ function lbossExportFiles() {
   const rows = lbossExportRows(), today = new Date().toISOString().slice(0, 10);
   const csv = rows.map(r => LB_EXPORT_FIELDS.map(f => csvCell(f[3](r))).join(',')).join('\r\n') + '\r\n';
   const width = { F01: 'CHAR(20)@STRIP(\' \')', F02: 'CHAR(40)', F04: 'NUMBER(4)@DEF(\'99\')', F30: 'NUMBER(8)', F31: 'NUMBER(5)' };
-  const cols = LB_EXPORT_FIELDS.map(f => '  ' + f[1] + ' ' + (width[f[1]] || 'CHAR(40)') + ',' + (f[2] ? '' : '   /* PLACEHOLDER: real field number not confirmed */'));
+  const cols = LB_EXPORT_FIELDS.map(f => '  ' + f[1] + ' ' + (width[f[1]] || 'CHAR(40)') + ',');
   const hdr = [
     `/* ${LB_EXPORT_NAME}.hdr  made by LogiVision Training Studio on ${today}`,
     `   Data file: ${LB_EXPORT_NAME}.csv, ${rows.length} items, price level 1.`,
     '',
-    '   !!! DRAFT: DO NOT LOAD INTO A REAL L-BOSS YET !!!',
-    '   Fields named TBC_... are placeholders. Replace them with the real field numbers',
-    '   from this store\'s \\LBOSS\\ServDic.csv (ask the supervisor), or delete those',
-    '   columns from both files. Also to confirm: whether F30 takes dollars (2.49) or',
-    '   cents (249), whether CSV text in "quotes" is accepted, and the HEADER_DCT line.',
+    '   PRACTICE FILE made for training. Try it on a training L-BOSS first.',
+    '   Only fields shown in the LogiVision Programmer\'s Guide: F01, F02, F04,',
+    '   F30, F31, F126, F1001. Tax, scale and vendor code are not included:',
+    '   new items take L-BOSS defaults. Check them in Maintenance before deploying.',
+    '   F30 is dollars with a decimal point (2.49). Text has no quotes or commas.',
     '',
     '   Rule (PG p.107): put the .csv in \\LBOSS\\Office\\Inbox and this .hdr in',
     '   \\LBOSS\\Office\\Import, then clear the archive bit on the .csv.',
@@ -494,7 +490,7 @@ function lbossExportFiles() {
     '@UPDATE_VIEW(ADD,price_tab,ITEM_CHG);',
     'DROP TABLE ITEM_CHG;'
   ].join('\r\n') + '\r\n';
-  return { csv, hdr, count: rows.length, placeholders: LB_EXPORT_FIELDS.filter(f => !f[2]).length };
+  return { csv, hdr, count: rows.length };
 }
 function saveTextFile(name, text) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
@@ -502,17 +498,16 @@ function saveTextFile(name, text) {
 }
 window.openLbossExport = function() {
   if (!CAT) return showToast('Load a store catalog first.');
-  const ph = LB_EXPORT_FIELDS.filter(f => !f[2]);
   openModal('Make an L-BOSS import file', `<p class="u-mt0">Saves <strong>${LB_EXPORT_NAME}.csv</strong> (${CAT.rows.length.toLocaleString()} items) and <strong>${LB_EXPORT_NAME}.hdr</strong> to your Downloads folder. Edits made in L-BOSS Maintenance are included.</p>
-    <div class="wz-error" role="alert"><strong>Draft: do not load it into a real L-BOSS yet.</strong> ${ph.length} columns use placeholder field names (${ph.map(f => escHtml(f[0])).join(', ')}). They need the real field numbers from the store's ServDic.csv, which we are waiting on from the supervisor.</div>
-    <table class="wz-table u-my10"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>${f[2] ? '✓ From the manual' : '⚠ Placeholder'}</td></tr>`).join('')}</table>
+    <div class="trainer-note" role="note"><strong>Practice file.</strong> It holds only the fields the LogiVision guide documents: PLU, description, sub-department, price and price quantity. Tax, scale and vendor code are not included, so new items take L-BOSS's defaults. Try it on a training L-BOSS first. At a live store, a senior technician loads it and checks tax on new items before Deploy all changes.</div>
+    <table class="wz-table u-my10"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>✓ From the guide</td></tr>`).join('')}</table>
     <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveLbossExport()">Save both files</button></div>`);
 };
 window.saveLbossExport = function() {
   const x = lbossExportFiles();
   saveTextFile(LB_EXPORT_NAME + '.csv', x.csv);
   setTimeout(() => saveTextFile(LB_EXPORT_NAME + '.hdr', x.hdr), 300);
-  closeModal(); showToast(`Saved ${LB_EXPORT_NAME}.csv (${x.count.toLocaleString()} items) and ${LB_EXPORT_NAME}.hdr. Draft: placeholder field names.`);
+  closeModal(); showToast(`Saved ${LB_EXPORT_NAME}.csv (${x.count.toLocaleString()} items) and ${LB_EXPORT_NAME}.hdr. Practice file: tax, scale and vendor code not included.`);
 };
 
 // ---------- Settings block + switching + removing (UX2) ----------

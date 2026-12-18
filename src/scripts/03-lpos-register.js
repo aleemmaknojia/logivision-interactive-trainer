@@ -93,14 +93,14 @@ function pressCashierId() {
   }
   if (pos.mode === 'cshr_pw') {
     const op = pos.modeData.op;
-    if (val === op.pass) { pos.cashier = op; pos.mode = null; pos.buffer = ''; addMailslot(`Mailslot received: 00100111ACT,POS01 (Cashier ${op.id} logon)`); saveState(); renderLposAll(); }
+    if (val === op.pass) { pos.cashier = op; pos.mode = null; pos.buffer = ''; addMailslot(`Mailslot received: ${state.activeLane}00111ACT,${laneHost().toUpperCase()}:`); saveState(); renderLposAll(); }
     else { pos.buffer = ''; posAlert('Invalid Password', `Incorrect password for ${op.name}.`); }
     return;
   }
   const op = state.posDb.ops.find(o => o.id === val);
   if (!op) { pos.buffer = ''; posAlert('Unknown Operator', `Operator "${val}" not found. Try <strong>6</strong>.`); return; }
   if (op.pass) { pos.mode = 'cshr_pw'; pos.modeData = { op }; pos.buffer = ''; renderLposAll(); }
-  else { pos.cashier = op; pos.buffer = ''; addMailslot(`Mailslot received: 00100111ACT,POS01 (Cashier ${op.id} logon)`); saveState(); renderLposAll(); }
+  else { pos.cashier = op; pos.buffer = ''; addMailslot(`Mailslot received: ${state.activeLane}00111ACT,${laneHost().toUpperCase()}:`); saveState(); renderLposAll(); }
 }
 function lockKeyboard() { if (!requireCashier()) return; pos.lockedBy = pos.cashier.id; pos.buffer = ''; renderLposAll(); }
 function pressManagerId() {
@@ -201,7 +201,6 @@ window.processBarcodeScan = function(rawBarcode) {
     if (item) {
       triggerScannerLaser(true); playScanBeep(true);
       addItemToReceipt(item, 1, priceVal, false); renderLposAll();
-      addMailslot(`Scanner UPC2: ${raw} -> PLU ${plu} @ ${fmtMoney(priceVal)}`);
       return;
     }
   }
@@ -210,7 +209,6 @@ window.processBarcodeScan = function(rawBarcode) {
   const upcaRule = state.scannerRules.find(r => r.type === 'UPCA');
   if (upcaRule && upcaRule.keyLen > 0 && upcaRule.pluLen > 0 && (raw === upcaRule.raw || /^A0\d{8,}$/i.test(raw))) {
     raw = raw.substr(upcaRule.pluStart, upcaRule.pluLen);
-    addMailslot(`Scanner Table stripped prefix -> PLU ${raw}`);
   }
 
   // 3) Apply 4-EXTEND if enabled for UPC-E (8-digit)
@@ -413,8 +411,8 @@ function pressPLU(fromScanner) {
       if (toMaster) {
         const master = state.lbossDb.plus.find(p => p.plu === item.plu);
         if (master) { master.price = +newP.toFixed(2); sendToAllLanes(makePackage('one', { plus: [clone(master)] })); }
-        addMailslot(`Price Modify -> PLU ${item.plu} (${fmtMoney(newP)}) updated in L-BOSS and deployed`);
-      } else if (wantBack) showToast('Server not available: price changed for this entry only.');
+        addMailslot(`Deploy_POS_chg: PLU ${item.plu} sent to all lanes`);
+      } else if (wantBack) showToast('Server not available: price changed for this sale only.');
       emit('price_modify', { plu: item.plu, price: newP, master: toMaster, toBack: !!pos.modeData.toBack });
       pos.mode = null; pos.buffer = ''; saveState(); renderLposAll();
     }
@@ -605,7 +603,7 @@ window.confirmTransReversal = function(inv) {
   if (rec && !rec.reversed) { rec.reversed = true; rec.receiptText += '\n*** REVERSED (Can_tab) ***'; state.demoSalesTotal = Math.max(0, +(state.demoSalesTotal - rec.total).toFixed(2)); addMailslot(`Transaction Reversal Inv#${inv}`); }
   closeModal(); saveState(); renderLposAll();
 };
-// [Prev/Next trans] read the lane's own journal (DG §2.2). Browsing while offline is an assumption (review S4).
+// [Prev/Next trans] read the lane's own journal (DG §2.2). Browsing while offline: expert decision 18 Dec 2026 (the guides do not say).
 function browseEJ(step) {
   const j = state.laneJournal; if (!j.length) { posAlert('Journal Empty', 'Complete a sale first.'); return; }
   // DG §2.2: type a transaction number, then [Prev trans], to go straight to that transaction.
@@ -719,7 +717,7 @@ function postSale(rec, how) {
     }
   });
   state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} ${how} Inv#${rec.inv} (${fmtMoney(rec.total)})`);
-  addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
+  addMailslot(`EJ received: 001 ${state.activeLane} Inv#${rec.inv}`);
   state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime(), term: '001 ' + state.activeLane });
 }
 
@@ -737,9 +735,9 @@ function finalizeSale(tots, lastMethod) {
     const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
     state.posOutbox.push(silRec);
     state.laneJournal.unshift(clone(silRec)); if (state.laneJournal.length > 200) state.laneJournal.length = 200;
-    addMailslot(`${laneName()} wrote EJ000${inv}.sil -> Outbox`);
+    addMailslot(`001 ${state.activeLane} Outbox: EJ000${inv}.sil waiting for polling`);
     if (demoBlocked) markFlag('demoLimitHit');
-    if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
+    if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT: posting stopped at $100.00 (demo licence).`);
     else if (!state.networkDown && !state.pollingStopped && state.autoPoll) {
       setTimeout(() => runPollingCycle(false), 350);
     }
@@ -1000,8 +998,8 @@ document.addEventListener('keydown', (e) => {
 
 // ================== END OF DAY ON THE LANE ==================
 // PG §16.1: Ctrl-F5 opens Reports; Alt-F2 prints the current cashier's report for today. The manuals do not use
-// "X read / Z read", so neither does the trainer. Lane reports come from the lane's own journal, so they work
-// offline; the floating-cashier report needs L-BOSS (PG "How Polling Works").
+// "X read / Z read", so neither does the trainer. PG p.19: reports run on the lanes are not available while the
+// L-BOSS server is down; the sales stay on the lane and post to the right date when the link is back.
 const DRAWER_FLOAT = 200;
 window.openOptionMenu = function() {
   if (!requireCashier()) return;
@@ -1037,9 +1035,9 @@ function laneDayTotals(cashierName) {
 window.laneReport = function(kind, via) {
   if (!state.lane.posRunning) return;
   if (!requireCashier()) return;
-  if (kind === 'floating' && !laneReachable()) {
+  if (!laneReachable()) {
     emit('lane_report', { kind, via: via || 'menu', ok: false });
-    posAlert('Floating cashier report', 'Not available: ' + laneName() + ' cannot reach L-BOSS. The floating-cashier report collects every lane through the back office, so it needs the network. The cashier and terminal reports still work: they use this lane\'s own journal.');
+    posAlert('Report not available', `Not available: ${laneName()} cannot reach L-BOSS. Lane reports need the back office. The sales are safe on this lane; print the report when the link is back.`);
     return;
   }
   const c = pos.cashier, t = laneDayTotals(kind === 'cashier' ? c.name : null), d = state.drawerTotals, line = (a, b) => `${a.padEnd(24, ' ')}${b.padStart(12, ' ')}`;

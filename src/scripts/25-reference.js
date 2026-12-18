@@ -35,7 +35,7 @@ const GLOSSARY = [
   { term: 'View Log', aka: ['logs', 'status screen', 'U S N Ck Lo'], module: 'M2', def: 'L-BOSS log tabs: U urgent messages, S status (what is waiting where), N normal messages, Ck sales check, Lo file exchanges.' },
   { term: 'Urgent message', aka: ['U tab', 'red message', 'alert'], module: 'M2', def: 'A problem L-BOSS wants someone to act on, such as an import error or a demo limit. The store routine: log it (write it in the ticket), take action, then delete it in View Log → U.' },
   { term: 'Cashier report', aka: ['operator report', 'Alt-F2'], module: 'M4', def: 'The lane report for the cashier signed on: sales, tax, tenders and the drawer.' },
-  { term: 'Terminal report', aka: ['lane report', 'register report'], module: 'M4', def: 'The lane report for everything rung on that lane today. Works offline.' },
+  { term: 'Terminal report', aka: ['lane report', 'register report'], module: 'M4', def: 'The lane report for everything rung on that lane today. Like every lane report, it needs the link to L-BOSS (PG p.19).' },
   { term: 'Floating cashier report', aka: ['all lanes cashier report'], module: 'M4', def: 'A cashier report for a cashier who works on more than one lane. It needs the network to the office.' },
   { term: 'Media declaration', aka: ['drawer count', 'cash count', 'declaration', 'cash up'], module: 'M4', def: 'L-BOSS Entry → Pick-up / Media Declaration: the counted drawer is entered and L-BOSS shows over or short.' },
   { term: 'Over / short', aka: ['shortage', 'overage', 'difference'], module: 'M4', def: 'Counted minus expected. Less cash than expected is short; more is over.' },
@@ -48,7 +48,7 @@ const GLOSSARY = [
   { term: 'FileMaint', aka: ['file maintenance', 'Paradox tool'], tag: 'Paradox only', module: 'M7', def: 'Repairs and maintains the old Paradox data files.' },
   { term: 'FixSIL', aka: ['repair duplicates', 'SIL repair'], tag: 'Paradox only', module: 'M7', def: 'Finds and repairs duplicate records in SIL item files.' },
   { term: '.hdr header file', aka: ['header', 'import header', 'hdr'], tag: 'Legacy', module: 'M7', def: 'The small file that tells the import what a data file holds. Covered in the stretch modules.' },
-  { term: 'Archive bit', aka: ['archive flag'], tag: 'Legacy', module: 'M7', def: 'A Windows file flag the old import used to tell new files from processed ones.' },
+  { term: 'Archive bit', aka: ['archive flag'], tag: 'Legacy', module: 'M7', def: 'A Windows file flag. In the 2007 guide, L-BOSS ignores a file in its Inbox until the archive bit is cleared. Newer versions may differ, and no import screen is documented. File builders handle it; trainees escalate a file stuck in the Inbox.' },
   { term: 'Food Stamp / WIC', aka: ['EBT', 'food stamps'], tag: 'US only', module: 'M7', def: 'US tender keys. They only appear in the US store profile.' },
   { term: 'Staging', aka: ['set up a store', 'install', 'staging lab'], module: '', def: 'Preparing a new store\'s PCs before they go to site: names, shares, network and the first deploy.' }
 ];

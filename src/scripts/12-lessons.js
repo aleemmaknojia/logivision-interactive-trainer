@@ -471,7 +471,7 @@ function renderRail() {
       <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
       ${cap ? `<div class="rail-label">Rubric</div><ul class="rail-list">${cap.rows.map(x => `<li>${x.ok ? '✓' : '○'} ${escHtml(x.label)}</li>`).join('')}${cap.minutes ? `<li>Time: ${cap.minutes} min (recorded for the report, not graded)</li>` : ''}</ul><div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="printCertificate()">Print my certificate</button></div>` : ''}
       ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
-      ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
+      ${d.mistake ? `<div class="rail-label">Common mistake</div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
       ${d.real ? `<div class="rail-label">On a real site</div><p class="rail-why">${escHtml(d.real)}</p>` : ''}
       ${r.help ? `<p class="rail-why u-text-sm">Redo the lesson without Show me (or without wrong answers) to earn the ★.</p>` : ''}
       <div class="rail-actions">

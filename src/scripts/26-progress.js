@@ -2,13 +2,13 @@
 // One page per student: per-module results, "with help" count, tickets, module checks, Daily 5,
 // optional "seen on the job" notes, and "How the real system differs" cards. Print = one page; Save = JSON.
 
-// Drafted from the 2007 manuals the trainer follows; the supervisor replaces these with real site experience.
+// Reviewed 18 Dec 2026 against the PG/DG (expert review).
 const REAL_DIFFERS = {
   M1: ['Key layouts are set per store in PosSetup: keys can sit in other places or have other names, and some lanes are keyboard-only.', 'The trainer\'s items and prices are made up. A real store has thousands of items, often with scanned barcodes only.'],
   M2: ['Which keys need a manager, and whether [Price Modify] also updates the back office, depend on how the store was set up.', 'Refund and pickup limits, and receipt wording, vary by store.'],
   M3: ['A store with several lanes needs every change on every lane: check more than one lane.', 'Many sites send changes on a schedule (Tasks) as well as by hand. Newer versions may have different Maintenance screens.'],
   M4: ['Report layouts, the float and which media are declared differ by store. Some stores count the drawer in the office.', 'End-of-day steps are often run by the store manager; you support them over the phone.'],
-  M5a: ['There is no Trainer button on site: you check cables and switches, ping the lane PC, and see whether L-POS is running.', 'Licence, hardware-key and demo questions always go to your supervisor.']
+  M5a: ['There is no Trainer button on site: you check cables and switches, ping the lane PC, and see whether L-POS is running.', 'Licence, hardware-key and demo questions always go to a senior technician.']
 };
 
 function seenNotes() { return lessonResult('_seen'); }
@@ -72,7 +72,7 @@ function renderProgressPage() {
     <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>
     <div class="pg-mods">${p.mods.filter(m => REAL_DIFFERS[m.id]).map(m => `<details class="card pg-mod"${m.done ? '' : ''}>
       <summary><strong>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</strong>${m.seen ? ' <span class="badge badge-ok">seen on the job</span>' : ''}</summary>
-      <div class="rail-label u-mt8">How the real system differs <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div>
+      <div class="rail-label u-mt8">How the real system differs</div>
       <ul class="rail-list">${REAL_DIFFERS[m.id].map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
       <div class="rail-label">Seen on the job (optional)</div>
       <p class="card-desc" style="margin:2px 0 6px;">If you did this at a customer site with a colleague, write one line. Your supervisor initials it on the printed report. It is never needed to pass.</p>

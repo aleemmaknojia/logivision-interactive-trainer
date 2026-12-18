@@ -5,7 +5,7 @@
 // Step shape:
 //   { text, target: 'key:Label' | CSS selector, on: e => bool (event) | done: () => bool (store state),
 //     allow: [extra key labels that are not mistakes], hint, tick, show: ['key:Label' | selector, ...] }
-// "Common mistake" lines are drafts until the supervisor replaces them with real support experience (plan §3.4).
+// "Common mistake" lines: reviewed 18 Dec 2026 against the PG/DG (expert review).
 
 const M1_KEYS = ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery',
   'Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu'];
@@ -64,7 +64,7 @@ const COURSE = [
             { t: 'Nowhere, it goes straight to the office', why: 'It is written to the Outbox first, so nothing is lost when the network is down.' } ] }
         ],
         debrief: { did: ['Explained why lanes keep selling when the office is down.', 'Explained Inbox (changes in) and Outbox (sales out).'],
-          matters: '"Changed but not sent" and "sold but not collected" are behind many real tickets.', mistake: 'Restarting or unplugging a lane before its sales have reached the office.' }
+          matters: '"Changed but not sent" and "sold but not collected" are behind many real tickets.', mistake: 'Telling the store a change is done because it was saved in L-BOSS, before checking it on the lane.' }
       }
     ]
   },
@@ -223,7 +223,7 @@ const COURSE = [
         ],
         solo: { goal: 'Sell PLU 5 for $1.00 with Price Modify, then pay cash.', setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); lessonResetItems({ plus: ['1', '5'] }); saveState(); },
           steps: [ { text: 'PLU 5 at $1.00', on: e => e.type === 'price_modify' && e.plu === '5' && Math.abs(e.price - 1) < 0.001 }, { text: 'Paid', on: e => e.type === 'sale_complete' } ] },
-        debrief: { did: ['Changed the price of one entry without touching the item file.'], matters: 'Some stores program [Price Modify] to update the back office too, which sends the new price to every lane. Ticket T10 (Module 3) is about that setting.', mistake: 'Forgetting the old price is pre-filled: press [Clear], then type the new price.' }
+        debrief: { did: ['Changed the price of one entry without touching the item file.'], matters: 'Some stores program [Price Modify] to update the back office too, which sends the new price to every lane. The default keyboard has a separate key for that: Price change to back (PG p.139).', mistake: 'Forgetting the old price is pre-filled: press [Clear], then type the new price.' }
       },
       {
         id: '2.4', title: 'Training mode', minutes: 4, kind: 'sim', views: ['lpos', 'lboss'], keys: M2_KEYS,
@@ -274,22 +274,22 @@ const COURSE = [
         id: 'T2', title: 'Sales missing from reports', minutes: 6, kind: 'ticket', views: ['lboss', 'tools', 'lpos'],
         ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Sales ring fine, but nothing new appears in the Journal or the reports.' },
         why: 'Some problems are not yours to fix. Recognise this one and pass it to the right person.',
-        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
         solo: { goal: 'Find out why sales are not reaching the reports.', steps: [
           { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
           { text: 'Check the licence in KeyRdr', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong> shows whether a hardware key is present or the install is in demo mode.' },
-          { text: 'Escalate to your supervisor', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
+          { text: 'Escalate to a senior technician', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'The software is running as a demo install and reached its $100 sales limit.', ok: true, why: 'Right. A demo install stops processing sales after $100 (DG §6.1). The store needs its licence key sorted out.' },
           { t: 'The network was down.', ok: false, why: 'View Log shows the lane reachable; the urgent message names the demo limit.' },
           { t: 'The Journal file is full and needs deleting.', ok: false, why: 'Never delete store files to fix a report. The urgent message names the cause.' } ] } ],
-        debrief: { did: ['Read the urgent message, checked the licence, and escalated.'], matters: 'Knowing when to escalate saves time and avoids making things worse on a live store.', mistake: 'Running the demo reset on a customer site: it is for demo and training installs only (Module 7).', real: 'Your supervisor checks the hardware key or licence with the store. The reset procedure is covered in Module 7.' }
+        debrief: { did: ['Read the urgent message, checked the licence, and escalated.'], matters: 'Knowing when to escalate saves time and avoids making things worse on a live store.', mistake: 'Running the demo reset on a customer site: it is for demo and training installs only (Module 7).', real: 'A senior technician checks the hardware key or licence with the store. The reset in Module 7 is for demo and training installs only.' }
       }
     ]
   },
   {
-    id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items, cashiers and promotions in L-BOSS, send them to the lane, and check the lane got them. Tickets T3–T5.', missions: ['m3', 'm9', 'm10'],
+    id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items, cashiers and promotions in L-BOSS, send them to the lane, and check the lane got them. Tickets T3–T5.', missions: ['m3', 'm9'],
     lessons: [
       {
         id: '3.1', title: 'Change a price and send it', minutes: 6, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
@@ -333,7 +333,7 @@ const COURSE = [
         ],
         solo: { goal: 'Add cashier 9, SAM, level 2, send it, and sign SAM on at the lane.', setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); saveState(); },
           steps: [ { text: 'Cashier 9 posted', on: e => e.type === 'plu_posted' && e.op === '9' }, { text: 'Sent to the lane', on: e => e.type === 'deploy_applied' && (e.ops || []).includes('9') }, { text: 'SAM signed on at L-POS', on: e => e.type === 'signin' && e.id === '9' } ] },
-        debrief: { did: ['Added a cashier in L-BOSS, sent it, and signed on with it at the lane.'], matters: 'A new cashier who gets "Unknown Operator" usually means the record was never sent. Ticket T4 is exactly that.', mistake: 'Giving the cashier a password and forgetting to tell them what it is.' }
+        debrief: { did: ['Added a cashier in L-BOSS, sent it, and signed on with it at the lane.'], matters: 'A new cashier who gets "Unknown Operator" usually means the record was never sent. Ticket T4 is exactly that.', mistake: 'Telling the manager the cashier is ready before signing on with the new number at a lane.' }
       },
       {
         id: '3.4', title: 'Promotions and Deploy all changes', minutes: 7, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
@@ -424,7 +424,7 @@ const COURSE = [
           { t: 'The drawer started with a $200.00 float.', ok: true, why: 'Right. The float is the change the drawer starts with; it stays in the drawer and is not a sale.' },
           { t: 'The report counted the sale twice.', ok: false, why: 'One sale, counted once. The extra $200 was already in the drawer.' },
           { t: 'Tax is added to the drawer separately.', ok: false, why: 'Tax is part of the sale total, not a separate $200.' } ] } ],
-        debrief: { did: ['Printed the cashier report from the Option Menu and with Alt-F2.'], matters: 'The cashier report is what the cashier counts the drawer against before handing it in.', mistake: 'Calling it an "X read" with a LogiVision store: the manuals and the staff say cashier report.', real: 'The cashier and terminal reports read the lane\'s own journal, so they work when the network is down. The floating-cashier report needs L-BOSS.' }
+        debrief: { did: ['Printed the cashier report from the Option Menu and with Alt-F2.'], matters: 'The cashier report is what the cashier counts the drawer against before handing it in.', mistake: 'Calling it an "X read" with a LogiVision store: the LogiVision manuals call it the cashier report.', real: 'Lane reports need the L-BOSS server: with the network down they are not available (PG p.19). The sales are safe on the lane and post to the right date when the link is back.' }
       },
       {
         id: '4.2', title: 'Pick-up and the drawer count', minutes: 9, kind: 'sim', views: ['lpos', 'lboss'], keys: M4_KEYS,
@@ -535,11 +535,11 @@ const COURSE = [
         id: '5a.4', title: 'The reports stopped moving', minutes: 6, kind: 'ticket', fade: 2, views: ['lboss', 'tools', 'lpos'],
         ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Since lunch the sales report hasn\'t changed, but the lane keeps ringing. The network looks fine.' },
         why: 'Find the cause, then decide whether it is yours to fix.',
-        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
         solo: { goal: 'Find why sales stopped reaching the reports, and act.', steps: [
           { text: 'Read the urgent message (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
           { text: 'Check the licence (KeyRdr)', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong>.' },
-          { text: 'Escalate to your supervisor', confirm: 'Escalate to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for your supervisor.' }
+          { text: 'Escalate to a senior technician', confirm: 'Escalate to a senior technician', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for a senior technician.' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'The install is running as a demo and passed its $100 sales limit.', ok: true, why: 'Right, as in T2. Sales stop reaching the reports until the licence is sorted out.' },
@@ -670,7 +670,7 @@ const COURSE = [
           { text: 'Read why the files failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>Urgent message</strong> (U).' },
           { text: 'Find the files (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>Status</strong> (S) → Unprocessed.' },
           { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
-          { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' },
+          { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to whoever sent it', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' },
           { text: 'Log the urgent messages in the ticket, then delete them', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(2), hint: 'The store routine for an urgent message: log it, take action, then delete it. After Reprocess, write the messages in the ticket, then <strong>X Delete</strong> each one in View Log → <strong>Urgent message</strong> (U).' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
@@ -758,7 +758,7 @@ const COURSE = [
           steps: [ { text: 'A0 marked 1-Key', on: e => e.type === 'scanner_rule' && e.mark === 'key' },
             { text: '6489057600 marked 2-PLU', on: e => e.type === 'scanner_rule' && e.mark === 'plu' },
             { text: 'The scanned soup rings on L-POS', on: e => lineOf(e, l => l.plu === '6489057600') } ] },
-        debrief: { did: ['Saw a scanned barcode fail, marked the prefix and the PLU in the Scanner Definition Table, and scanned it again.'], matters: '"It rings when I type it but not when I scan it" is usually the scanner table, not the item.', mistake: 'Adding a second item with the A0 number: it rings, but sales and prices are now split across two items.', real: 'Scanner settings live in Scanner.pal (all lanes) or Scanner.001 (one lane). Check which one a lane uses before you change it.' }
+        debrief: { did: ['Saw a scanned barcode fail, marked the prefix and the PLU in the Scanner Definition Table, and scanned it again.'], matters: '"It rings when I type it but not when I scan it" is usually the scanner table, not the item.', mistake: 'Adding a second item with the A0 number: it rings, but sales and prices are now split across two items.', real: 'Scanner settings can be shared by every lane (group PAL) or set for one group of lanes in PosSetup → Groups (PG p.23–24). Check which group a lane uses before you change it.' }
       },
       {
         id: '6.3', title: 'Security levels', minutes: 7, kind: 'sim', views: ['lboss'],
@@ -807,7 +807,7 @@ const COURSE = [
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(2, false); runPollingCycle(false); saveState(); },
         steps: [
           { text: 'Open <strong>Report &amp; SQL Editor</strong>.', target: '[data-lboss="report"]', on: e => e.type === 'lboss_screen' && e.sub === 'report', show: ['[data-lboss="report"]'], hint: 'It is in the left menu of L-BOSS.' },
-          { text: 'Run the query that lists items and prices: <code>SELECT F01, F02, F30 FROM POS_TAB</code> → <strong>Test Query</strong>.', target: '#sql-test', on: e => e.type === 'sql_test' && e.table === 'POS_TAB', show: ['fill:#sql-box=SELECT F01, F02, F30 FROM POS_TAB', '#sql-test'], hint: 'The query is already in the box. Click Test Query.', tick: 'F01 is the item number, F02 the description, F30 the price.' },
+          { text: 'Run the query that lists the items: <code>SELECT F01, F02 FROM POS_TAB</code> → <strong>Test Query</strong>.', target: '#sql-test', on: e => e.type === 'sql_test' && e.table === 'POS_TAB', show: ['fill:#sql-box=SELECT F01, F02 FROM POS_TAB', '#sql-test'], hint: 'The query is already in the box. Click Test Query.', tick: 'F01 is the item number, F02 the description. Prices are in PRICE_TAB (F30).' },
           { text: 'Now see what sold today: query <code>RPT_ITM_S</code> (pick it in the list) and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'RPT_ITM_S', show: ['fill:#sql-box=SELECT F01, F02, F64, F65 FROM RPT_ITM_S', '#sql-test'], hint: 'Pick RPT_ITM_S in the drop-down above the box, then Test Query.', tick: 'F64 is the quantity sold, F65 the amount.' },
           { text: 'Find the cashiers on file: query <code>CLK_TAB</code> and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'CLK_TAB', show: ['fill:#sql-box=SELECT F1185, F1127, F1126 FROM CLK_TAB', '#sql-test'], hint: 'CLK_TAB is the cashier (operator) table.' }
         ],
@@ -846,7 +846,7 @@ const COURSE = [
           { text: 'Run <strong>Re-Index</strong> again.', target: '#fm-reindex', on: e => e.type === 'filemaint' && e.op === 'Re-Index' && e.ok, show: ['#fm-reindex'], hint: 'It works now that the tables are free.' },
           { text: 'Close the message and launch L-BOSS again, so polling starts.', target: '#fm-lboss', on: e => e.type === 'lboss_open' && e.open, show: ['#fm-lboss'], hint: 'Polling does not run while L-BOSS is closed (5b).' }
         ],
-        solo: { goal: 'The supervisor asked for a Pack tonight. Do it safely and leave L-BOSS running.',
+        solo: { goal: 'The store manager asked for a Pack tonight. Do it safely and leave L-BOSS running.',
           setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'filemaint'; saveState(); },
           steps: [ { text: 'Backup', on: e => e.type === 'filemaint' && e.op === 'Backup' && e.ok },
             { text: 'Pack completed', on: e => e.type === 'filemaint' && e.op === 'Pack' && e.ok },

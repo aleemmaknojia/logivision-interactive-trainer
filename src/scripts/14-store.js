@@ -78,7 +78,7 @@ function sendToAllLanes(pkg) {
 function sendToLane(pkg) {
   if (!laneReachable()) {
     state.localOutbox.push(pkg);
-    addMailslot(`${pkg.file}: ${laneName()} not reachable -> kept in Local Outbox`);
+    addMailslot(`Error: 001 ${state.activeLane} (${laneHost().toUpperCase()}) not reachable. File kept in Local Outbox.`);
     state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime(), term: '001 ' + state.activeLane });
     emit('deploy_queued', { where: 'local_outbox', label: packageLabel(pkg), kind: pkg.kind });
     return 'local_outbox';
@@ -91,14 +91,14 @@ function deliverToLane(pkg) {
   if (state.lane.posRunning && state.lane.failNext) {
     const why = state.lane.failNext; state.lane.failNext = null;
     state.loLog.unshift({ file: pkg.file, status: 'FAILED: ' + why, dir: 'BOSS -> POS', time: nowTime(), term });
-    addMailslot(`${laneHost().toUpperCase()} rejected ${pkg.file}: ${why}`);
+    addMailslot(`Error: 001 ${state.activeLane} (${laneHost().toUpperCase()}) could not load ${pkg.file}`);
     emit('deploy_failed', { label: packageLabel(pkg), kind: pkg.kind, why });
     return 'failed';
   }
   state.loLog.unshift({ file: pkg.file, status: state.lane.posRunning ? 'OK' : 'SENT (no status yet)', dir: 'BOSS -> POS', time: nowTime(), term });
   if (!state.lane.posRunning) {
     state.lane.inbox.push(pkg);
-    addMailslot(`${pkg.file} copied to \\\\${laneHost()}\\C\\Inbox\\ (L-POS not running)`);
+    addMailslot(`Deploy_POS_chg: ${pkg.file} copied to \\\\${laneHost().toUpperCase()}\\C\\Inbox\\`);
     emit('deploy_queued', { where: 'register_inbox', label: packageLabel(pkg), kind: pkg.kind });
     return 'register_inbox';
   }

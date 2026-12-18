@@ -331,7 +331,7 @@ function renderPreviewPage() {
     <div class="tv-card"><h2>Course tools</h2><p class="tv-lead">For demonstrations. They affect only your own screen, never the students.</p>
       <div class="tp-grid">
         <button type="button" class="tp-open" onclick="openTrainerTools()"><b>Fault preview</b><span>Network down, L-POS closed, demo licence, bad import file: affects only your screen</span></button>
-        <button type="button" class="tp-open" onclick="tvOpenPreview('catalog')"><b>Load a store catalog</b><span>Practise with a store's items; make the L-BOSS import file (draft)</span></button>
+        <button type="button" class="tp-open" onclick="tvOpenPreview('catalog')"><b>Load a store catalog</b><span>Practise with a store's items; make a practice L-BOSS import file</span></button>
         <button type="button" class="tp-open" onclick="exitPreview()"><b>Reset the preview store</b><span>Back to the demo store, as students start</span></button>
       </div></div>`;
 }

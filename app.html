@@ -2934,7 +2934,7 @@
 
     document.getElementById('btn-mobile-nav').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
     // ---------- Trainer tools: fault switches that stand in for real causes ----------
-    window.toggleDemoKey = function() { state.demoMode = !state.demoMode; addMailslot(state.demoMode ? 'KeyRdr: Switched to DEMO mode ($100 limit)' : 'KeyRdr: Sentinel Hardware Key ACTIVE'); saveState(); showToast(state.demoMode ? 'Licence: Demo ($100 limit)' : 'Licence: Sentinel hardware key'); if (trainerOpen()) openTrainerTools(); };
+    window.toggleDemoKey = function() { state.demoMode = !state.demoMode; addMailslot('Mailslot received: Key info'); addMailslot(state.demoMode ? 'Demo mode: sales totals limited to $100.00' : 'Hardware key found'); saveState(); showToast(state.demoMode ? 'Licence: Demo ($100 limit)' : 'Licence: Sentinel hardware key'); if (trainerOpen()) openTrainerTools(); };
     let autoPollHoldUntil = 0;
     function trainerOpen() { return !document.getElementById('sim-modal').classList.contains('hidden') && document.getElementById('modal-title').textContent === 'Trainer tools'; }
     window.openTrainerTools = function() {
@@ -2953,7 +2953,7 @@
       const down = withLane(id, () => {
         state.networkDown = !state.networkDown;
         if (!state.networkDown && (state.posOutbox.length || state.localOutbox.length)) autoPollHoldUntil = Date.now() + 20000;
-        addMailslot(state.networkDown ? `Network LINK LOST: ${laneName()} to BackOffice` : `Network LINK RESTORED: ${laneName()} to BackOffice`);
+        addMailslot(state.networkDown ? `Error: 001 ${state.activeLane} (${laneHost().toUpperCase()}) not responding` : `Mailslot received: ${state.activeLane}00111ACT,${laneHost().toUpperCase()}:`);
         emit('network', { up: !state.networkDown });
         return state.networkDown;
       });
@@ -3206,14 +3206,14 @@
       }
       if (pos.mode === 'cshr_pw') {
         const op = pos.modeData.op;
-        if (val === op.pass) { pos.cashier = op; pos.mode = null; pos.buffer = ''; addMailslot(`Mailslot received: 00100111ACT,POS01 (Cashier ${op.id} logon)`); saveState(); renderLposAll(); }
+        if (val === op.pass) { pos.cashier = op; pos.mode = null; pos.buffer = ''; addMailslot(`Mailslot received: ${state.activeLane}00111ACT,${laneHost().toUpperCase()}:`); saveState(); renderLposAll(); }
         else { pos.buffer = ''; posAlert('Invalid Password', `Incorrect password for ${op.name}.`); }
         return;
       }
       const op = state.posDb.ops.find(o => o.id === val);
       if (!op) { pos.buffer = ''; posAlert('Unknown Operator', `Operator "${val}" not found. Try <strong>6</strong>.`); return; }
       if (op.pass) { pos.mode = 'cshr_pw'; pos.modeData = { op }; pos.buffer = ''; renderLposAll(); }
-      else { pos.cashier = op; pos.buffer = ''; addMailslot(`Mailslot received: 00100111ACT,POS01 (Cashier ${op.id} logon)`); saveState(); renderLposAll(); }
+      else { pos.cashier = op; pos.buffer = ''; addMailslot(`Mailslot received: ${state.activeLane}00111ACT,${laneHost().toUpperCase()}:`); saveState(); renderLposAll(); }
     }
     function lockKeyboard() { if (!requireCashier()) return; pos.lockedBy = pos.cashier.id; pos.buffer = ''; renderLposAll(); }
     function pressManagerId() {
@@ -3314,7 +3314,6 @@
         if (item) {
           triggerScannerLaser(true); playScanBeep(true);
           addItemToReceipt(item, 1, priceVal, false); renderLposAll();
-          addMailslot(`Scanner UPC2: ${raw} -> PLU ${plu} @ ${fmtMoney(priceVal)}`);
           return;
         }
       }
@@ -3323,7 +3322,6 @@
       const upcaRule = state.scannerRules.find(r => r.type === 'UPCA');
       if (upcaRule && upcaRule.keyLen > 0 && upcaRule.pluLen > 0 && (raw === upcaRule.raw || /^A0\d{8,}$/i.test(raw))) {
         raw = raw.substr(upcaRule.pluStart, upcaRule.pluLen);
-        addMailslot(`Scanner Table stripped prefix -> PLU ${raw}`);
       }
 
       // 3) Apply 4-EXTEND if enabled for UPC-E (8-digit)
@@ -3526,8 +3524,8 @@
           if (toMaster) {
             const master = state.lbossDb.plus.find(p => p.plu === item.plu);
             if (master) { master.price = +newP.toFixed(2); sendToAllLanes(makePackage('one', { plus: [clone(master)] })); }
-            addMailslot(`Price Modify -> PLU ${item.plu} (${fmtMoney(newP)}) updated in L-BOSS and deployed`);
-          } else if (wantBack) showToast('Server not available: price changed for this entry only.');
+            addMailslot(`Deploy_POS_chg: PLU ${item.plu} sent to all lanes`);
+          } else if (wantBack) showToast('Server not available: price changed for this sale only.');
           emit('price_modify', { plu: item.plu, price: newP, master: toMaster, toBack: !!pos.modeData.toBack });
           pos.mode = null; pos.buffer = ''; saveState(); renderLposAll();
         }
@@ -3718,7 +3716,7 @@
       if (rec && !rec.reversed) { rec.reversed = true; rec.receiptText += '\n*** REVERSED (Can_tab) ***'; state.demoSalesTotal = Math.max(0, +(state.demoSalesTotal - rec.total).toFixed(2)); addMailslot(`Transaction Reversal Inv#${inv}`); }
       closeModal(); saveState(); renderLposAll();
     };
-    // [Prev/Next trans] read the lane's own journal (DG §2.2). Browsing while offline is an assumption (review S4).
+    // [Prev/Next trans] read the lane's own journal (DG §2.2). Browsing while offline: expert decision 18 Dec 2026 (the guides do not say).
     function browseEJ(step) {
       const j = state.laneJournal; if (!j.length) { posAlert('Journal Empty', 'Complete a sale first.'); return; }
       // DG §2.2: type a transaction number, then [Prev trans], to go straight to that transaction.
@@ -3832,7 +3830,7 @@
         }
       });
       state.pollingLog.unshift(`${nowTime()} Polling 001 ${state.activeLane} ${how} Inv#${rec.inv} (${fmtMoney(rec.total)})`);
-      addMailslot(`Mailslot received: 00100111ACT,${laneHost().toUpperCase()} (EJ Inv#${rec.inv} -> L-BOSS)`);
+      addMailslot(`EJ received: 001 ${state.activeLane} Inv#${rec.inv}`);
       state.loLog.unshift({ file: `EJ000${rec.inv}.sil`, status: 'OK', dir: 'POS -> BOSS', time: nowTime(), term: '001 ' + state.activeLane });
     }
 
@@ -3850,9 +3848,9 @@
         const demoBlocked = state.demoMode && (state.demoSalesTotal >= 100.00);
         state.posOutbox.push(silRec);
         state.laneJournal.unshift(clone(silRec)); if (state.laneJournal.length > 200) state.laneJournal.length = 200;
-        addMailslot(`${laneName()} wrote EJ000${inv}.sil -> Outbox`);
+        addMailslot(`001 ${state.activeLane} Outbox: EJ000${inv}.sil waiting for polling`);
         if (demoBlocked) markFlag('demoLimitHit');
-        if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.`);
+        if (demoBlocked) state.urgentMsgs.push(`DEMO LIMIT: posting stopped at $100.00 (demo licence).`);
         else if (!state.networkDown && !state.pollingStopped && state.autoPoll) {
           setTimeout(() => runPollingCycle(false), 350);
         }
@@ -4113,8 +4111,8 @@
 
     // ================== END OF DAY ON THE LANE ==================
     // PG §16.1: Ctrl-F5 opens Reports; Alt-F2 prints the current cashier's report for today. The manuals do not use
-    // "X read / Z read", so neither does the trainer. Lane reports come from the lane's own journal, so they work
-    // offline; the floating-cashier report needs L-BOSS (PG "How Polling Works").
+    // "X read / Z read", so neither does the trainer. PG p.19: reports run on the lanes are not available while the
+    // L-BOSS server is down; the sales stay on the lane and post to the right date when the link is back.
     const DRAWER_FLOAT = 200;
     window.openOptionMenu = function() {
       if (!requireCashier()) return;
@@ -4150,9 +4148,9 @@
     window.laneReport = function(kind, via) {
       if (!state.lane.posRunning) return;
       if (!requireCashier()) return;
-      if (kind === 'floating' && !laneReachable()) {
+      if (!laneReachable()) {
         emit('lane_report', { kind, via: via || 'menu', ok: false });
-        posAlert('Floating cashier report', 'Not available: ' + laneName() + ' cannot reach L-BOSS. The floating-cashier report collects every lane through the back office, so it needs the network. The cashier and terminal reports still work: they use this lane\'s own journal.');
+        posAlert('Report not available', `Not available: ${laneName()} cannot reach L-BOSS. Lane reports need the back office. The sales are safe on this lane; print the report when the link is back.`);
         return;
       }
       const c = pos.cashier, t = laneDayTotals(kind === 'cashier' ? c.name : null), d = state.drawerTotals, line = (a, b) => `${a.padEnd(24, ' ')}${b.padStart(12, ' ')}`;
@@ -4381,7 +4379,7 @@
 
     function renderImpExp(ws) {
       const f = state.importInboxFile;
-      ws.innerHTML = `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><div class="win-frame" style="padding:10px;"><strong>Import Data (\\Office\\Inbox + \\Office\\Import\\MyPLU.hdr)</strong><div style="font-size:11.5px; margin:4px 0 8px;">L-BOSS ignores CSV files in <code>\\Inbox</code> until the Windows <strong>Archive bit</strong> is removed!</div><button class="win-btn" onclick="stageImportCsv()">1. Drop MyPLU.csv into \\Inbox</button>${f ? `<div class="win-inset" style="padding:8px; margin-top:8px;"><div>File: <strong>${f.name}</strong> (Header: <code>MyPLU.hdr</code> ✓)</div><div>Contains: <code>PLU 99 - MAPLE SYRUP ($8.49)</code></div><label style="display:block; margin:6px 0; color:${f.archiveBit ? '#b91c1c' : '#15803d'}; font-weight:700;"><input type="checkbox" ${f.archiveBit ? 'checked' : ''} onchange="toggleImportArchiveBit(this.checked)"/> Windows Archive Bit (${f.archiveBit ? 'ON — CANNOT DETECT!' : 'OFF — Ready!'})</label><button class="win-btn win-btn-sat" onclick="runInboxImport()">2. Run L-BOSS Inbox Check</button></div>` : ''}</div><div class="win-frame" style="padding:10px;"><strong>Export Data (Command .sql + Report .sql + .lrp)</strong><div style="font-size:11px; margin:4px 0;"><code>@EXEC(OUTPUT=@LBOSSOffice\\Export\\ITM.dat,STYLE=CSV,LRP=EXPORTPLU,FIELDS=F01;0;F02;0)</code></div><div style="display:flex; gap:6px; margin:6px 0;"><button class="win-btn" onclick="runExportSim('CSV')">Run CSV Export</button><button class="win-btn" onclick="runExportSim('FIXED')">Run FIXED Export</button></div><pre id="export-out" class="win-inset" style="padding:6px; max-height:150px; overflow:auto; font-size:11px; margin:0;">Click Run CSV or FIXED Export above.</pre></div></div>`;
+      ws.innerHTML = `<div class="trainer-note" style="margin-bottom:8px; color:#1f2937; background:#fffbea; border-color:#b45309;"><span class="trainer-tag">Trainer</span> A demo of what file builders do. The 2007 L-BOSS has no import screen: files are dropped in folders. Trainees do not import files: if one stays in the Inbox or goes to Unprocessed, they Reprocess once, then escalate.</div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"><div class="win-frame" style="padding:10px;"><strong>Import Data (\\Office\\Inbox + \\Office\\Import\\MyPLU.hdr)</strong><div style="font-size:11.5px; margin:4px 0 8px;">L-BOSS ignores CSV files in <code>\\Inbox</code> until the Windows <strong>Archive bit</strong> is removed!</div><button class="win-btn" onclick="stageImportCsv()">1. Drop MyPLU.csv into \\Inbox</button>${f ? `<div class="win-inset" style="padding:8px; margin-top:8px;"><div>File: <strong>${f.name}</strong> (Header: <code>MyPLU.hdr</code> ✓)</div><div>Contains: <code>PLU 99 - MAPLE SYRUP ($8.49)</code></div><label style="display:block; margin:6px 0; color:${f.archiveBit ? '#b91c1c' : '#15803d'}; font-weight:700;"><input type="checkbox" ${f.archiveBit ? 'checked' : ''} onchange="toggleImportArchiveBit(this.checked)"/> Windows Archive Bit (${f.archiveBit ? 'ON — CANNOT DETECT!' : 'OFF — Ready!'})</label><button class="win-btn win-btn-sat" onclick="runInboxImport()">2. Run L-BOSS Inbox Check</button></div>` : ''}</div><div class="win-frame" style="padding:10px;"><strong>Export Data (Command .sql + Report .sql + .lrp)</strong><div style="font-size:11px; margin:4px 0;"><code>@EXEC(OUTPUT=@LBOSSOffice\\Export\\ITM.dat,STYLE=CSV,LRP=EXPORTPLU,FIELDS=F01;0;F02;0)</code></div><div style="display:flex; gap:6px; margin:6px 0;"><button class="win-btn" onclick="runExportSim('CSV')">Run CSV Export</button><button class="win-btn" onclick="runExportSim('FIXED')">Run FIXED Export</button></div><pre id="export-out" class="win-inset" style="padding:6px; max-height:150px; overflow:auto; font-size:11px; margin:0;">Click Run CSV or FIXED Export above.</pre></div></div>`;
     }
     window.stageImportCsv = function() { state.importInboxFile = { name: 'MyPLU.csv', archiveBit: true }; state.localInbox = ['MyPLU.csv (Archive bit ON)']; saveState(); renderLbossSub(); };
     window.toggleImportArchiveBit = function(val) { if (state.importInboxFile) state.importInboxFile.archiveBit = val; saveState(); renderLbossSub(); };
@@ -4445,7 +4443,7 @@
     function drawViewLogBody() {
       const b = document.getElementById('viewlog-body'); if (!b) return;
       if (currentViewLogTab === 'U') b.innerHTML = state.urgentMsgs.length ? state.urgentMsgs.map((m, i) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #e2e8f0;"><span style="color:#b91c1c; font-weight:700;">${m}</span><button class="win-btn" onclick="deleteUrgentMsg(${i})">X Delete</button></div>`).join('') : 'No Urgent Messages.';
-      else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '(Archive bit ON!)' : ''}</div>${(() => { const n = LANE_IDS.reduce((t, id) => t + laneData(id).localOutbox.length, 0), who = LANE_IDS.filter(id => laneData(id).localOutbox.length).map(id => laneName(id)).join(', ');
+      else if (currentViewLogTab === 'S') b.innerHTML = `<div><strong>Folder Status:</strong></div><div style="margin:6px 0; font-family:Consolas,monospace; line-height:1.6;"><div>[-] Local</div><div style="padding-left:16px; ${state.localInbox.length?'color:#b91c1c; font-weight:700;':''}">↳ Inbox (${state.localInbox.length}) ${state.localInbox.length ? '← not imported: escalate' : ''}</div>${(() => { const n = LANE_IDS.reduce((t, id) => t + laneData(id).localOutbox.length, 0), who = LANE_IDS.filter(id => laneData(id).localOutbox.length).map(id => laneName(id)).join(', ');
       return `<div style="padding-left:16px; ${n ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${n}) ${n ? `← waiting for an unreachable lane (${who})` : ''}</div>`; })()}<div style="padding-left:16px; ${state.unprocessed.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Unprocessed (${state.unprocessed.length}) ${state.unprocessed.length ? `<button class="win-btn" id="lb-reprocess" onclick="reprocessUnproc()">Reprocess Files</button>` : ''}</div>${state.unprocessed.map(f => `<div style="padding-left:34px; font-size:11.5px;">${escHtml(f.name)}</div>`).join('')}${LANE_IDS.map(id => { const d = laneData(id); return `<div>[-] 001 ${id} Terminal ${Number(id)} ${d.networkDown ? '<span style="color:#b91c1c;">(not reachable)</span>' : ''}</div><div style="padding-left:16px; ${d.lane.inbox.length ? 'color:#b45309; font-weight:700;' : ''}">↳ Inbox (${d.lane.inbox.length}) ${d.lane.inbox.length ? '← not absorbed: is L-POS running?' : ''}</div><div style="padding-left:16px; ${d.posOutbox.length ? 'color:#b91c1c; font-weight:700;' : ''}">↳ Outbox (${d.posOutbox.length}) ${d.posOutbox.length ? '← UNCOLLECTED SALES!' : ''}</div>`; }).join('')}</div>`;
       else if (currentViewLogTab === 'N') b.innerHTML = state.normalMsgs.map(m => `<div>• ${m}</div>`).join('');
       else if (currentViewLogTab === 'Ck') {
@@ -4467,9 +4465,9 @@
       ok.forEach(f => {
         state.normalMsgs.unshift(`${nowTime().slice(0, 8)} Reprocessed ${f.name}: imported OK.`);
         // A file can carry the price changes it holds (import tickets): they land in L-BOSS and wait for Deploy all changes.
-        (f.apply || []).forEach(a => { const p = state.lbossDb.plus.find(x => x.plu === a.plu); if (!p) return; p.price = a.price; if (!state.pendingDeployItems.includes(a.plu)) state.pendingDeployItems.push(a.plu); addMailslot(`Imported ${f.name} -> PLU ${a.plu} price ${fmtMoney(a.price)} (posted, not sent)`); });
+        (f.apply || []).forEach(a => { const p = state.lbossDb.plus.find(x => x.plu === a.plu); if (!p) return; p.price = a.price; if (!state.pendingDeployItems.includes(a.plu)) state.pendingDeployItems.push(a.plu); addMailslot(`Import ${f.name}: 1 record imported`); });
       });
-      bad.forEach(f => { f.tries = (f.tries || 0) + 1; state.urgentMsgs.push(`Import errors in ${f.name} (${f.reason.charAt(0).toLowerCase() + f.reason.slice(1)}). File moved to Unprocessed again.`); });
+      bad.forEach(f => { f.tries = (f.tries || 0) + 1; state.urgentMsgs.push(`Import errors in ${f.name} (${f.reason.charAt(0).toLowerCase() + f.reason.slice(1)}). File moved to Unprocessed.`); });
       state.unprocessed = bad;
       emit('reprocess', { ok: ok.length, failed: bad.length, names: bad.map(f => f.name) });
       saveState(); renderLbossSub();
@@ -4500,8 +4498,8 @@
     const VIP_CATS = ['MailSlot', 'EJ', 'Mime', 'Import', 'Export', 'Misc', 'Errors', 'Commands'];
     let vipShow = Object.fromEntries(VIP_CATS.map(c => [c, true])), vipMenuOpen = false;
     function vipCat(l) {
-      if (/rejected|LINK LOST|not reachable|error/i.test(l)) return 'Errors';
-      if (/\.sil\b|EJ Inv#/.test(l)) return 'EJ';
+      if (/^\S+ Error:|rejected|not reachable|not responding|could not load/i.test(l)) return 'Errors';
+      if (/EJ received|\.sil\b/.test(l)) return 'EJ';
       if (/Import|\.csv|\.hdr|Reprocess/i.test(l)) return 'Import';
       if (/@EXEC|Deploy_|Polling|Communicate/i.test(l)) return 'Commands';
       if (/Mailslot|Key/.test(l)) return 'MailSlot';
@@ -4774,7 +4772,7 @@
         html: `
           <ul>
             <li><strong>Target Groups (<code>Maintenance &gt; Register</code>):</strong> <code>PAL</code> (Program All + Item/Price/Cost), <code>RAL</code> (Report All incl. 901), <code>XAL</code> (Exchange All — <strong>ONLY ONE allowed!</strong>), <code>001/002</code> (individual lane Report+Program), <code>901</code> (BackOffice Report). Terminal Inbox/Outbox use UNC paths: <code>\\\\Pos01\\C\\Inbox\\</code> &amp; <code>\\\\Pos01\\C\\Outbox\\</code>.</li>
-            <li><strong>Offline Resilience:</strong> If BOH is down, lanes keep selling from local DB (<code>price override</code> works), floating cashier reports stop, account balances prompt <code>"server not available - continue anyway?"</code>, and dates stamp locally to catch up later.</li>
+            <li><strong>Offline Resilience:</strong> If BOH is down, lanes keep selling from local DB (<code>price override</code> works), lane reports (cashier, terminal, floating) wait until the link is back, account balances prompt <code>"server not available - continue anyway?"</code>, and dates stamp locally to catch up later.</li>
             <li><strong>PosSetup Groups:</strong> Split differing lane scanners/printers in <code>C:\\Poswin\\PosSetup.exe &gt; Groups</code>: check <code>Scanner</code> on <code>001</code> (copies <code>Scanner.pal</code> &rarr; <code>Scanner.001</code>), uncheck on <code>PAL</code>, then add <code>002</code>.</li>
             <li><strong>Multi-Store HQ (<code>Host</code> Tab &amp; <code>LRemote.exe</code>):</strong> HQ uses groups <code>S01, S02, S03</code> (<strong>NEVER <code>001</code>!</strong>). Store sets <code>Host path = C:\\OutBoxHost\\</code> &amp; <code>Host active</code> (never check <code>Execute past events</code> on dial-up; stagger call times). HQ checks <code>Merge lane report data together</code> + <code>Host active</code> + <code>Keep listening</code> (Host path blank).</li>
             <li><strong>Other Devices:</strong> <code>L-Register</code> (TEC MA1650), <code>PT600 / PDT600</code> RF (must register PT600 + Batch/Inventory modules in hardware key or <em>"From Portable Device"</em> is hidden).</li>
@@ -4804,7 +4802,7 @@
         html: `
           <ul>
             <li><strong>Inventory in <code>RPT_ITM_D</code>:</strong> Flagged by <code>F113 = '{INV}'</code>, linked by <code>F126 = Ref#</code>. Headers <code>F1034</code>: <code>8620</code>=Vendor, <code>8621</code>=PO#, <code>8622</code>=Invoice#, <code>8623</code>=Remark (required!), <code>8624</code>=Cost target. Types: <code>8603</code>=Recv, <code>8602</code>=Adj, <code>8650</code>=Ord, <code>8601</code>=Count.</li>
-            <li><strong>Import/Export:</strong> Import puts CSV in <code>\\Inbox</code> + <code>.hdr</code> in <code>\\Import</code> — <strong>must remove Windows Archive bit</strong>! Export needs Command <code>.sql</code> + Report <code>.sql</code> + <code>.lrp</code>.</li>
+            <li><strong>Import/Export:</strong> Files arrive in <code>\\Office\\Inbox</code> with a matching <code>.hdr</code> in <code>\\Office\\Import</code>. Trainees do not import files: if one stays in the Inbox or goes to Unprocessed, <strong>Reprocess once, then escalate</strong>. Export needs Command <code>.sql</code> + Report <code>.sql</code> + <code>.lrp</code>.</li>
             <li><strong>Troubleshooting:</strong> <code>Help &gt; About</code> click L-BOSS icon &rarr; <code>Version.txt</code>. Flashing <code>Urgent Message</code>: log it, take action, then delete it with <code>X</code> / <code>Unprocessed</code> (right-click &gt; Reprocess). <code>View Log</code>: <code>U</code>=Urgent, <code>S</code>=Status (Register Outbox = uncollected sales!), <code>N</code>=Normal, <code>Ck</code>=Data check ($ diff must = 0), <code>Lo</code>=Transfer log (3 clicks).</li>
             <li><strong>Utilities:</strong> <code>FixSIL.exe</code> (removes duplicates in <code>\\Sales</code>), <code>Internal Process Viewer</code> (<code>Freeze</code> keeps all lines; <code>Stop</code> skips; <code>Read Key</code> tests dongle), <code>Polling.exe</code> (<code>Quit polling</code> stops ALL comms until L-BOSS restarts), <code>KeyRdr.exe</code> (ONE per network; 14-day grace if key fails).</li>
           </ul>`
@@ -4881,7 +4879,7 @@
       { id: 'm7', title: '7. Offline Recovery & Polling', go: ['lboss', 'polling'], desc: 'In Trainer tools, turn the network DOWN, ring a sale (watch Outbox & Ck), restore the network & click Communicate Now in Polling.', check: () => !!state.flags.offlineSaleRecovered },
       { id: 'm8', title: '8. Pass Staging Lab Verification', go: ['staging', null], desc: 'In Staging Lab, enter BackOffice / POS / Training123 / LANE1 and pass the ping & share check.', check: () => state.stagingVerified === true },
       { id: 'm9', title: '9. Overlapping Batch (Best Price)', go: ['lboss', 'batches'], desc: 'In L-BOSS Price Batches, add a promo batch on PLU 1 (e.g. $1.99), apply Best Price, then send it with Events/Tasks > Deploy all changes.', check: () => state.batchBestPriceApplied === true },
-      { id: 'm10', title: '10. Import CSV & Clear Archive Bit', go: ['lboss', 'impexp'], desc: 'In L-BOSS Import / Export, drop MyPLU.csv into \\Inbox, uncheck Archive Bit, and import PLU 99.', check: () => state.importedOk === true },
+      // m10 "Import CSV & Clear Archive Bit" retired 18 Dec 2026: trainees spot and escalate imports (tickets 5a.6–5a.8).
       { id: 'm11', title: '11. Drawer Pickup / Loan / Swap', go: ['lpos', null], desc: 'On the L-POS Tender Menu, do a [Pickup] or [Loan] with an amount (press the key, type the amount, press [Cash], press the key again), or a [Check Cash] or [Media Swap].', check: () => !!state.flags.drawerOpWithAmount },
       { id: 'm12', title: '12. Security Rules & Login Test', go: ['lboss', 'config'], desc: 'In L-BOSS Security & Host, raise a Security level (e.g. Items Modify to 5), log in as a lower user via Login / User, and confirm you are blocked from changing an item.', check: () => !!(state.flags.securityRuleEdited && state.flags.securityLoginSwitched && state.flags.securityBlockedSeen) }
     ];
@@ -5133,7 +5131,7 @@
     // Step shape:
     //   { text, target: 'key:Label' | CSS selector, on: e => bool (event) | done: () => bool (store state),
     //     allow: [extra key labels that are not mistakes], hint, tick, show: ['key:Label' | selector, ...] }
-    // "Common mistake" lines are drafts until the supervisor replaces them with real support experience (plan §3.4).
+    // "Common mistake" lines: reviewed 18 Dec 2026 against the PG/DG (expert review).
 
     const M1_KEYS = ['0','1','2','3','4','5','6','7','8','9','.','00','Clear','Cshr ID #','PLU','@/for','Error Correc','Sub Total','Tender Menu','Up','Down','Item List','Price Check','Lock Keybd','Produce','Grocery',
       'Cash','$5','$10','$20','$50','MC Visa','Debit','Cancel Sale','Dept Menu'];
@@ -5192,7 +5190,7 @@
                 { t: 'Nowhere, it goes straight to the office', why: 'It is written to the Outbox first, so nothing is lost when the network is down.' } ] }
             ],
             debrief: { did: ['Explained why lanes keep selling when the office is down.', 'Explained Inbox (changes in) and Outbox (sales out).'],
-              matters: '"Changed but not sent" and "sold but not collected" are behind many real tickets.', mistake: 'Restarting or unplugging a lane before its sales have reached the office.' }
+              matters: '"Changed but not sent" and "sold but not collected" are behind many real tickets.', mistake: 'Telling the store a change is done because it was saved in L-BOSS, before checking it on the lane.' }
           }
         ]
       },
@@ -5351,7 +5349,7 @@
             ],
             solo: { goal: 'Sell PLU 5 for $1.00 with Price Modify, then pay cash.', setup: () => { state.priceModifyUpdatesBackOffice = false; presetStore({ signedIn: true }); lessonResetItems({ plus: ['1', '5'] }); saveState(); },
               steps: [ { text: 'PLU 5 at $1.00', on: e => e.type === 'price_modify' && e.plu === '5' && Math.abs(e.price - 1) < 0.001 }, { text: 'Paid', on: e => e.type === 'sale_complete' } ] },
-            debrief: { did: ['Changed the price of one entry without touching the item file.'], matters: 'Some stores program [Price Modify] to update the back office too, which sends the new price to every lane. Ticket T10 (Module 3) is about that setting.', mistake: 'Forgetting the old price is pre-filled: press [Clear], then type the new price.' }
+            debrief: { did: ['Changed the price of one entry without touching the item file.'], matters: 'Some stores program [Price Modify] to update the back office too, which sends the new price to every lane. The default keyboard has a separate key for that: Price change to back (PG p.139).', mistake: 'Forgetting the old price is pre-filled: press [Clear], then type the new price.' }
           },
           {
             id: '2.4', title: 'Training mode', minutes: 4, kind: 'sim', views: ['lpos', 'lboss'], keys: M2_KEYS,
@@ -5402,22 +5400,22 @@
             id: 'T2', title: 'Sales missing from reports', minutes: 6, kind: 'ticket', views: ['lboss', 'tools', 'lpos'],
             ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Sales ring fine, but nothing new appears in the Journal or the reports.' },
             why: 'Some problems are not yours to fix. Recognise this one and pass it to the right person.',
-            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 100.84; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); currentViewLogTab = 'M'; saveState(); renderStoreBar(); },
             solo: { goal: 'Find out why sales are not reaching the reports.', steps: [
               { text: 'Read the urgent message (L-BOSS View Log)', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
               { text: 'Check the licence in KeyRdr', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong> shows whether a hardware key is present or the install is in demo mode.' },
-              { text: 'Escalate to your supervisor', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
+              { text: 'Escalate to a senior technician', confirm: 'Escalate: demo licence limit reached', on: e => e.type === 'lesson_confirm', hint: 'A demo install on a live store is a licensing question, not something a support tech resets.' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'The software is running as a demo install and reached its $100 sales limit.', ok: true, why: 'Right. A demo install stops processing sales after $100 (DG §6.1). The store needs its licence key sorted out.' },
               { t: 'The network was down.', ok: false, why: 'View Log shows the lane reachable; the urgent message names the demo limit.' },
               { t: 'The Journal file is full and needs deleting.', ok: false, why: 'Never delete store files to fix a report. The urgent message names the cause.' } ] } ],
-            debrief: { did: ['Read the urgent message, checked the licence, and escalated.'], matters: 'Knowing when to escalate saves time and avoids making things worse on a live store.', mistake: 'Running the demo reset on a customer site: it is for demo and training installs only (Module 7).', real: 'Your supervisor checks the hardware key or licence with the store. The reset procedure is covered in Module 7.' }
+            debrief: { did: ['Read the urgent message, checked the licence, and escalated.'], matters: 'Knowing when to escalate saves time and avoids making things worse on a live store.', mistake: 'Running the demo reset on a customer site: it is for demo and training installs only (Module 7).', real: 'A senior technician checks the hardware key or licence with the store. The reset in Module 7 is for demo and training installs only.' }
           }
         ]
       },
       {
-        id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items, cashiers and promotions in L-BOSS, send them to the lane, and check the lane got them. Tickets T3–T5.', missions: ['m3', 'm9', 'm10'],
+        id: 'M3', num: 3, title: 'Items and prices', blurb: 'Change items, cashiers and promotions in L-BOSS, send them to the lane, and check the lane got them. Tickets T3–T5.', missions: ['m3', 'm9'],
         lessons: [
           {
             id: '3.1', title: 'Change a price and send it', minutes: 6, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
@@ -5461,7 +5459,7 @@
             ],
             solo: { goal: 'Add cashier 9, SAM, level 2, send it, and sign SAM on at the lane.', setup: () => { presetStore({ signedIn: false }); resetStoreQueues(); lessonResetItems({ removeOps: ['9'] }); saveState(); },
               steps: [ { text: 'Cashier 9 posted', on: e => e.type === 'plu_posted' && e.op === '9' }, { text: 'Sent to the lane', on: e => e.type === 'deploy_applied' && (e.ops || []).includes('9') }, { text: 'SAM signed on at L-POS', on: e => e.type === 'signin' && e.id === '9' } ] },
-            debrief: { did: ['Added a cashier in L-BOSS, sent it, and signed on with it at the lane.'], matters: 'A new cashier who gets "Unknown Operator" usually means the record was never sent. Ticket T4 is exactly that.', mistake: 'Giving the cashier a password and forgetting to tell them what it is.' }
+            debrief: { did: ['Added a cashier in L-BOSS, sent it, and signed on with it at the lane.'], matters: 'A new cashier who gets "Unknown Operator" usually means the record was never sent. Ticket T4 is exactly that.', mistake: 'Telling the manager the cashier is ready before signing on with the new number at a lane.' }
           },
           {
             id: '3.4', title: 'Promotions and Deploy all changes', minutes: 7, kind: 'sim', views: ['lboss', 'lpos'], keys: M2_KEYS,
@@ -5552,7 +5550,7 @@
               { t: 'The drawer started with a $200.00 float.', ok: true, why: 'Right. The float is the change the drawer starts with; it stays in the drawer and is not a sale.' },
               { t: 'The report counted the sale twice.', ok: false, why: 'One sale, counted once. The extra $200 was already in the drawer.' },
               { t: 'Tax is added to the drawer separately.', ok: false, why: 'Tax is part of the sale total, not a separate $200.' } ] } ],
-            debrief: { did: ['Printed the cashier report from the Option Menu and with Alt-F2.'], matters: 'The cashier report is what the cashier counts the drawer against before handing it in.', mistake: 'Calling it an "X read" with a LogiVision store: the manuals and the staff say cashier report.', real: 'The cashier and terminal reports read the lane\'s own journal, so they work when the network is down. The floating-cashier report needs L-BOSS.' }
+            debrief: { did: ['Printed the cashier report from the Option Menu and with Alt-F2.'], matters: 'The cashier report is what the cashier counts the drawer against before handing it in.', mistake: 'Calling it an "X read" with a LogiVision store: the LogiVision manuals call it the cashier report.', real: 'Lane reports need the L-BOSS server: with the network down they are not available (PG p.19). The sales are safe on the lane and post to the right date when the link is back.' }
           },
           {
             id: '4.2', title: 'Pick-up and the drawer count', minutes: 9, kind: 'sim', views: ['lpos', 'lboss'], keys: M4_KEYS,
@@ -5663,11 +5661,11 @@
             id: '5a.4', title: 'The reports stopped moving', minutes: 6, kind: 'ticket', fade: 2, views: ['lboss', 'tools', 'lpos'],
             ticket: { from: 'Store owner, by email', priority: 'Normal', text: 'Since lunch the sales report hasn\'t changed, but the lane keeps ringing. The network looks fine.' },
             why: 'Find the cause, then decide whether it is yours to fix.',
-            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT ($100.00) exceeded! Run Report_Blank.sql + Deploy all changes.'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+            setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.demoMode = true; state.demoSalesTotal = 101.27; markFlag('demoLimitHit'); seedLaneSales(2, false); state.urgentMsgs.push('DEMO LIMIT: posting stopped at $100.00 (demo licence).'); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
             solo: { goal: 'Find why sales stopped reaching the reports, and act.', steps: [
               { text: 'Read the urgent message (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'L-BOSS → View Log → the red <strong>Urgent message</strong> (U) icon.' },
               { text: 'Check the licence (KeyRdr)', on: e => e.type === 'tool_tab' && e.tab === 'keyrdr', hint: 'PosSetup &amp; Tools → <strong>KeyRdr</strong>.' },
-              { text: 'Escalate to your supervisor', confirm: 'Escalate to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for your supervisor.' }
+              { text: 'Escalate to a senior technician', confirm: 'Escalate to a senior technician', on: e => e.type === 'lesson_confirm', hint: 'A demo licence on a live store is a licensing question for a senior technician.' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
               { t: 'The install is running as a demo and passed its $100 sales limit.', ok: true, why: 'Right, as in T2. Sales stop reaching the reports until the licence is sorted out.' },
@@ -5798,7 +5796,7 @@
               { text: 'Read why the files failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>Urgent message</strong> (U).' },
               { text: 'Find the files (View Log → Status (S))', on: e => e.type === 'viewlog_tab' && e.tab === 'S', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → <strong>Status</strong> (S) → Unprocessed.' },
               { text: 'Reprocess the files', on: e => e.type === 'reprocess', hint: 'View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
-              { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to my supervisor', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' },
+              { text: 'Decide about the file that came back', confirm: 'Escalate PRICES.csv to whoever sent it', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' },
               { text: 'Log the urgent messages in the ticket, then delete them', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(2), hint: 'The store routine for an urgent message: log it, take action, then delete it. After Reprocess, write the messages in the ticket, then <strong>X Delete</strong> each one in View Log → <strong>Urgent message</strong> (U).' }
             ] },
             quiz: [ { q: 'What was wrong?', options: [
@@ -5886,7 +5884,7 @@
               steps: [ { text: 'A0 marked 1-Key', on: e => e.type === 'scanner_rule' && e.mark === 'key' },
                 { text: '6489057600 marked 2-PLU', on: e => e.type === 'scanner_rule' && e.mark === 'plu' },
                 { text: 'The scanned soup rings on L-POS', on: e => lineOf(e, l => l.plu === '6489057600') } ] },
-            debrief: { did: ['Saw a scanned barcode fail, marked the prefix and the PLU in the Scanner Definition Table, and scanned it again.'], matters: '"It rings when I type it but not when I scan it" is usually the scanner table, not the item.', mistake: 'Adding a second item with the A0 number: it rings, but sales and prices are now split across two items.', real: 'Scanner settings live in Scanner.pal (all lanes) or Scanner.001 (one lane). Check which one a lane uses before you change it.' }
+            debrief: { did: ['Saw a scanned barcode fail, marked the prefix and the PLU in the Scanner Definition Table, and scanned it again.'], matters: '"It rings when I type it but not when I scan it" is usually the scanner table, not the item.', mistake: 'Adding a second item with the A0 number: it rings, but sales and prices are now split across two items.', real: 'Scanner settings can be shared by every lane (group PAL) or set for one group of lanes in PosSetup → Groups (PG p.23–24). Check which group a lane uses before you change it.' }
           },
           {
             id: '6.3', title: 'Security levels', minutes: 7, kind: 'sim', views: ['lboss'],
@@ -5935,7 +5933,7 @@
             setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); seedLaneSales(2, false); runPollingCycle(false); saveState(); },
             steps: [
               { text: 'Open <strong>Report &amp; SQL Editor</strong>.', target: '[data-lboss="report"]', on: e => e.type === 'lboss_screen' && e.sub === 'report', show: ['[data-lboss="report"]'], hint: 'It is in the left menu of L-BOSS.' },
-              { text: 'Run the query that lists items and prices: <code>SELECT F01, F02, F30 FROM POS_TAB</code> → <strong>Test Query</strong>.', target: '#sql-test', on: e => e.type === 'sql_test' && e.table === 'POS_TAB', show: ['fill:#sql-box=SELECT F01, F02, F30 FROM POS_TAB', '#sql-test'], hint: 'The query is already in the box. Click Test Query.', tick: 'F01 is the item number, F02 the description, F30 the price.' },
+              { text: 'Run the query that lists the items: <code>SELECT F01, F02 FROM POS_TAB</code> → <strong>Test Query</strong>.', target: '#sql-test', on: e => e.type === 'sql_test' && e.table === 'POS_TAB', show: ['fill:#sql-box=SELECT F01, F02 FROM POS_TAB', '#sql-test'], hint: 'The query is already in the box. Click Test Query.', tick: 'F01 is the item number, F02 the description. Prices are in PRICE_TAB (F30).' },
               { text: 'Now see what sold today: query <code>RPT_ITM_S</code> (pick it in the list) and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'RPT_ITM_S', show: ['fill:#sql-box=SELECT F01, F02, F64, F65 FROM RPT_ITM_S', '#sql-test'], hint: 'Pick RPT_ITM_S in the drop-down above the box, then Test Query.', tick: 'F64 is the quantity sold, F65 the amount.' },
               { text: 'Find the cashiers on file: query <code>CLK_TAB</code> and <strong>Test Query</strong>.', target: '#sql-preset', on: e => e.type === 'sql_test' && e.table === 'CLK_TAB', show: ['fill:#sql-box=SELECT F1185, F1127, F1126 FROM CLK_TAB', '#sql-test'], hint: 'CLK_TAB is the cashier (operator) table.' }
             ],
@@ -5974,7 +5972,7 @@
               { text: 'Run <strong>Re-Index</strong> again.', target: '#fm-reindex', on: e => e.type === 'filemaint' && e.op === 'Re-Index' && e.ok, show: ['#fm-reindex'], hint: 'It works now that the tables are free.' },
               { text: 'Close the message and launch L-BOSS again, so polling starts.', target: '#fm-lboss', on: e => e.type === 'lboss_open' && e.open, show: ['#fm-lboss'], hint: 'Polling does not run while L-BOSS is closed (5b).' }
             ],
-            solo: { goal: 'The supervisor asked for a Pack tonight. Do it safely and leave L-BOSS running.',
+            solo: { goal: 'The store manager asked for a Pack tonight. Do it safely and leave L-BOSS running.',
               setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); currentTool = 'filemaint'; saveState(); },
               steps: [ { text: 'Backup', on: e => e.type === 'filemaint' && e.op === 'Backup' && e.ok },
                 { text: 'Pack completed', on: e => e.type === 'filemaint' && e.op === 'Pack' && e.ok },
@@ -6060,7 +6058,7 @@
     const SIDE_QUESTS = [ { id: 'S8', title: 'Staging Lab', blurb: 'Set up a back office and a lane: names, shares, ping, checklist.', view: 'staging', missions: ['m8'] } ];
     // ================== QUESTION BANK + MODULE CHECKS (plan §3.5, P3.4) ==================
     // Question bank format (plan §3.5): { id, module, type, stem, options: [{ text, correct, why }], source }.
-    // Drafted for the trainer from the course content; the supervisor reviews it (marked "draft" in the player).
+    // Reviewed 18 Dec 2026 against the PG/DG (expert review).
     // Every lesson's own quick-check questions join the bank too (see bankQuestions()).
     const QUESTION_BANK = [
       // ---- Module 1: Register basics ----
@@ -6099,11 +6097,11 @@
         { text: 'The item first, then [Refund].', correct: false, why: 'That sells the item. Refund comes first.' },
         { text: 'Pay the customer from the drawer by hand.', correct: false, why: 'Refunds must be rung so the drawer count matches at the end of the day.' } ] },
       { id: 'q2.3', module: 'M2', type: 'mcq', stem: 'With the usual setting, what does [Price Modify] change?', source: 'Lesson 2.3', options: [
-        { text: 'The price of this entry only.', correct: true, why: 'The item file is not touched (DG §2.2).' },
+        { text: 'The price of this entry only.', correct: true, why: 'Most stores set the key to change the current entry only; the item file is not touched (DG p.15).' },
         { text: 'The item price on every lane.', correct: false, why: 'Only if the store programmed the key to update the back office too.' },
         { text: 'The price in the L-BOSS Journal.', correct: false, why: 'The journal records what happened; it is not edited from the lane.' } ] },
       { id: 'q2.4', module: 'M2', type: 'mcq', stem: 'A lane was left in Training mode all morning. What happened to its sales?', source: 'Lesson 2.4', options: [
-        { text: 'They rang and printed but were not saved to the sales files.', correct: true, why: 'That is what Training mode does (PG §16.1). Always check the status line.' },
+        { text: 'They rang and printed but were not saved to the sales files.', correct: true, why: 'Training mode is for practice: its sales are not counted. Always check the status line.' },
         { text: 'They were saved as normal.', correct: false, why: 'Training sales are not counted.' },
         { text: 'They are in the Outbox, waiting.', correct: false, why: 'Training sales never go to the sales files at all.' } ] },
       { id: 'q2.5', module: 'M2', type: 'mcq', stem: 'The drawer has too much cash and the manager takes $200 to the office. Which key?', source: 'Lesson 2.5', options: [
@@ -6164,8 +6162,8 @@
         { text: 'The network gear, and that L-POS was started on each lane.', correct: true, why: 'Either one stops changes and sales moving.' },
         { text: 'Only the printers.', correct: false, why: 'Printers do not stop changes reaching the lane.' },
         { text: 'Nothing: everything restarts by itself.', correct: false, why: 'Switches and programs often do not come back on their own.' } ] },
-      { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → Urgent message (U) says "DEMO LIMIT exceeded". What do you do?', source: 'Tickets T2, 5a.4', options: [
-        { text: 'Escalate to your supervisor: it is a licensing question.', correct: true, why: 'The demo reset is for training installs only.' },
+      { id: 'q5.4', module: 'M5a', type: 'case', stem: 'Reports stopped moving, the network is fine, and View Log → Urgent message (U) says the demo limit ($100.00) was reached. What do you do?', source: 'Tickets T2, 5a.4', options: [
+        { text: 'Escalate it to a senior technician: it is a licensing question.', correct: true, why: 'The demo reset is for training installs only.' },
         { text: 'Run Report_Blank.sql to clear it.', correct: false, why: 'Never on a customer site (Module 7).' },
         { text: 'Restart the lane.', correct: false, why: 'The urgent message names the cause; restarting changes nothing.' } ] },
       { id: 'q5.5', module: 'M5a', type: 'case', stem: 'The store says "our sales are lost". What do you check before agreeing?', source: 'Ticket T1', options: [
@@ -6180,7 +6178,7 @@
         { text: 'Connectivity.', correct: false, why: 'Nothing here says the lane cannot reach the back office.' } ] },
       { id: 'q0.2', module: 'M0', type: 'mcq', stem: 'On every support call, what is the first thing worth asking?', source: 'Lesson 0.1', options: [
         { text: '"Is it on a lane or on the back office PC?"', correct: true, why: 'It tells you whether to look in L-POS or L-BOSS, and saves time on every call.' },
-        { text: '"When was the last time you restarted everything?"', correct: false, why: 'Restarting first can lose sales that have not reached the office yet.' },
+        { text: '"When was the last time you restarted everything?"', correct: false, why: 'Restarting first can hide the cause, and the problem often comes back.' },
         { text: '"Which version of Windows is it?"', correct: false, why: 'Useful later, but it does not tell you where the problem is.' } ] },
 
       // ---- Module 1: Register basics ----
@@ -6231,7 +6229,7 @@
       { id: 'q5b.3', module: 'M5b', type: 'case', stem: 'Unprocessed is flashing. You reprocess, and one file comes back again because it has a bad line. What do you do?', source: 'Ticket 5b.3', options: [
         { text: 'Escalate it to whoever sends that file, so it is fixed at the source.', correct: true, why: 'Reprocess fixes timing problems, not a bad file.' },
         { text: 'Open the file and fix the line yourself.', correct: false, why: 'The file belongs to whoever sends it; the next file would bring the problem back.' },
-        { text: 'Delete the file.', correct: false, why: 'Its good lines would never be imported either.' } ] },
+        { text: 'Delete the file.', correct: false, why: 'Then the data is lost and nobody can see what went wrong.' } ] },
       { id: 'q5b.4', module: 'M5b', type: 'case', stem: 'In View Log, what should the Ck (check) difference be when every sale has posted?', source: 'Ticket 5b.4', options: [
         { text: 'Zero.', correct: true, why: 'Any other number means sales are waiting (S) or were missed (reprocess the day).' },
         { text: 'The day\'s total.', correct: false, why: 'Ck shows the difference between the lanes and the office, not a total.' },
@@ -6272,10 +6270,10 @@
         { text: 'Right-click → New and change the copy.', correct: true, why: 'Never edit a default report: the next update replaces it, or the store loses a report it relied on.' },
         { text: 'Edit the default report.', correct: false, why: 'That is the golden rule this lesson warns against.' },
         { text: 'Write the query again each time.', correct: false, why: 'It works, but the manager cannot run it.' } ] },
-      { id: 'q7.2', module: 'M7', type: 'mcq', stem: 'Which L-BOSS table holds the items and their prices?', source: 'Lesson 7.1', options: [
-        { text: 'POS_TAB.', correct: true, why: 'CLK_TAB holds the cashiers and RPT_ITM_S the item movement.' },
-        { text: 'CLK_TAB.', correct: false, why: 'That is the cashiers.' },
-        { text: 'RPT_ITM_S.', correct: false, why: 'That is item movement: what sold.' } ] },
+      { id: 'q7.2', module: 'M7', type: 'mcq', stem: 'Which L-BOSS table holds the item prices?', source: 'Lesson 7.1 (PG p.11)', options: [
+        { text: 'PRICE_TAB.', correct: true, why: 'One row per price level (PG p.11). POS_TAB holds the register description and flags such as tax.' },
+        { text: 'POS_TAB.', correct: false, why: 'It holds the register description and flags (tax, scale), not prices.' },
+        { text: 'CLK_TAB.', correct: false, why: 'That is the cashiers.' } ] },
       { id: 'q7.3', module: 'M7', type: 'mcq', stem: 'Does Test Query in the Report & SQL editor change the store\'s data?', source: 'Lesson 7.1', options: [
         { text: 'No: it only reads the tables.', correct: true, why: 'A quick query answers "did it sell?" without changing anything.' },
         { text: 'Yes: it saves the query results into the table.', correct: false, why: 'Testing a query only reads.' },
@@ -6300,7 +6298,7 @@
       { id: 'q3.6', module: 'M3', type: 'mcq', stem: 'You changed a price and clicked Post Changes. Is the job done?', source: 'Lesson 3.1', options: [
         { text: 'No: send it (Satellite), then check the price on the lane.', correct: true, why: 'Posting saves the change in the office only.' },
         { text: 'Yes: Post Changes updates every lane.', correct: false, why: 'The lanes keep their own copy until the change is sent.' },
-        { text: 'Yes, after the next polling cycle.', correct: false, why: 'Polling collects sales; it does not send changes out.' } ] },
+        { text: 'Yes, after the next polling cycle.', correct: false, why: 'Polling only delivers changes that were sent. A change that is only posted stays in the office.' } ] },
       { id: 'q3.7', module: 'M3', type: 'mcq', stem: 'You created a promotion (a price batch) and pressed Satellite. What happens on the lane?', source: 'Lesson 3.4 (DG §5.4)', options: [
         { text: 'Nothing yet: price batches reach the lanes only with Deploy all changes.', correct: true, why: 'Satellite sends posted items, cashiers and accounts, not promotions.' },
         { text: 'The promotion goes live straight away.', correct: false, why: 'That is the mistake this lesson warns about.' },
@@ -6313,11 +6311,11 @@
         { text: 'No: it changes one sale at a time. Send the waiting change from L-BOSS.', correct: true, why: 'The office price is right; it just has not reached the lane.' },
         { text: 'Yes, until the end of the week.', correct: false, why: 'Every customer depends on the cashier remembering, and reports show price overrides.' },
         { text: 'Yes, if a manager approves it.', correct: false, why: 'Approval does not change the item on the lane.' } ] },
-      { id: 'q4.5', module: 'M4', type: 'mcq', stem: 'The network is down at close. Can the cashier still print their cashier report on the lane?', source: 'Lesson 4.1', options: [
-        { text: 'Yes: it reads the lane\'s own journal.', correct: true, why: 'Only the floating-cashier report needs L-BOSS.' },
-        { text: 'No: every report needs L-BOSS.', correct: false, why: 'The cashier and terminal reports work offline.' },
-        { text: 'Only after a restart.', correct: false, why: 'Restarting changes nothing; the report is on the lane already.' } ] },
-      { id: 'q4.6', module: 'M4', type: 'mcq', stem: 'At a LogiVision store, what do the staff and the manuals call the cashier\'s end-of-shift report?', source: 'Lesson 4.1 (PG §16.1)', options: [
+      { id: 'q4.5', module: 'M4', type: 'mcq', stem: 'The network is down at close. Can the cashier print their cashier report on the lane?', source: 'Lesson 4.1 (PG p.19)', options: [
+        { text: 'Not until the lane can reach L-BOSS again. The sales are safe on the lane meanwhile.', correct: true, why: 'Lane reports need the L-BOSS server (PG p.19). The sales wait in the lane\'s Outbox and post to the right date.' },
+        { text: 'Yes: it reads the lane\'s own journal.', correct: false, why: 'The guide says lane reports need the L-BOSS server.' },
+        { text: 'Yes, after a restart.', correct: false, why: 'Restarting does not bring the server back. Fix the link first.' } ] },
+      { id: 'q4.6', module: 'M4', type: 'mcq', stem: 'What do the LogiVision manuals call the cashier\'s end-of-shift report?', source: 'Lesson 4.1 (PG §16.1)', options: [
         { text: 'The cashier report.', correct: true, why: 'Using the store\'s own words makes calls faster.' },
         { text: 'The X read.', correct: false, why: 'Other POS systems use that name; the LogiVision manuals do not.' },
         { text: 'The Z tape.', correct: false, why: 'Not a LogiVision term.' } ] },
@@ -6335,7 +6333,7 @@
         { text: 'Ask the cashier to count again.', correct: false, why: 'The count may be right; the office figures may be stale.' } ] },
       { id: 'q5.7', module: 'M5a', type: 'case', stem: 'A price change and a new cashier both fail to reach Lane 1. On site you have no status lights. Where do you look?', source: 'Ticket 5a.5', options: [
         { text: 'View Log → Status in L-BOSS: it shows what is waiting and where.', correct: true, why: 'That is how you diagnose on a real call.' },
-        { text: 'Restart L-BOSS and the lane.', correct: false, why: 'Guessing first loses time and can lose waiting sales.' },
+        { text: 'Restart L-BOSS and the lane.', correct: false, why: 'Guessing first loses time and can hide the cause.' },
         { text: 'Enter both again in L-BOSS.', correct: false, why: 'The first ones are still waiting somewhere; find them.' } ] },
       { id: 'q5.8', module: 'M5a', type: 'case', stem: 'You fixed the network after a power cut, and the lane can reach the office. The price is still old. What else do you check?', source: 'Ticket 5a.3', options: [
         { text: 'That L-POS is running on the lane: a closed program does not read its Inbox.', correct: true, why: 'Two things often fail at once after a power cut.' },
@@ -6346,7 +6344,7 @@
         { text: 'Ask for the file to be sent again.', correct: false, why: 'The import worked. Sending it again only imports the same item again.' },
         { text: 'Add the item again in L-BOSS.', correct: false, why: 'It is already there, waiting to be sent.' } ] },
       { id: 'q5.10', module: 'M5a', type: 'case', stem: 'A price file is in Unprocessed. You reprocessed it once and it came straight back with the same Urgent message. What now?', source: 'Tickets 5a.7, 5a.8', options: [
-        { text: 'Log the message in the ticket, delete it, and send the file back to whoever made it: it has a bad line.', correct: true, why: 'Reprocess fixes timing problems, like a file in use. A file that fails again needs fixing by its owner.' },
+        { text: 'Log the Urgent message in the ticket, escalate the file to whoever made it, then delete the message. Leave the file in Unprocessed.', correct: true, why: 'Reprocess fixes timing problems, like a file in use. A file that fails again needs fixing by its owner.' },
         { text: 'Keep pressing Reprocess until it works.', correct: false, why: 'A bad line never gets better on its own.' },
         { text: 'Open the file and fix the price yourself.', correct: false, why: 'Guessing a price changes what the store charges. The file belongs to head office or the supplier.' } ] }
 
@@ -6413,8 +6411,8 @@
         setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.drawerTotals = { Cash: 512.40, Check: 0, 'MC/Visa': 0, Debit: 0, Pickups: 0, Loans: 0 }; state.bossDrawer = null; state.declarations = []; state.networkDown = true; currentEntryTab = 'inv'; saveState(); renderLposAll(); renderStoreBar(); },
         steps: [
           { text: 'Pick up $400 cash on the lane', on: e => e.type === 'drawer_op' && e.kind === 'pickup' },
-          { text: 'Print the cashier report on the lane', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.ok },
           { text: 'Get the drawer totals to L-BOSS', on: e => e.type === 'drawer_collected' },
+          { text: 'Print the cashier report on the lane (it needs the link to L-BOSS)', on: e => e.type === 'lane_report' && e.kind === 'cashier' && e.ok },
           { text: 'Post the declaration: $112.40 cash, balanced', on: e => e.type === 'declaration_posted' && Math.abs(e.cash - 112.40) < 0.005 && Math.abs(e.overShort) < 0.005 }
         ]
       },
@@ -6914,7 +6912,7 @@
           <div class="rail-label">You just…</div><ul class="rail-list">${(d.did || []).map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
           ${cap ? `<div class="rail-label">Rubric</div><ul class="rail-list">${cap.rows.map(x => `<li>${x.ok ? '✓' : '○'} ${escHtml(x.label)}</li>`).join('')}${cap.minutes ? `<li>Time: ${cap.minutes} min (recorded for the report, not graded)</li>` : ''}</ul><div class="rail-actions"><button class="lv-btn lv-btn-sm" onclick="printCertificate()">Print my certificate</button></div>` : ''}
           ${d.matters ? `<div class="rail-label">On a real site this matters because…</div><p class="rail-why">${escHtml(d.matters)}</p>` : ''}
-          ${d.mistake ? `<div class="rail-label">Common mistake <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
+          ${d.mistake ? `<div class="rail-label">Common mistake</div><p class="rail-why">${escHtml(d.mistake)}</p>` : ''}
           ${d.real ? `<div class="rail-label">On a real site</div><p class="rail-why">${escHtml(d.real)}</p>` : ''}
           ${r.help ? `<p class="rail-why u-text-sm">Redo the lesson without Show me (or without wrong answers) to earn the ★.</p>` : ''}
           <div class="rail-actions">
@@ -7109,7 +7107,7 @@
     function sendToLane(pkg) {
       if (!laneReachable()) {
         state.localOutbox.push(pkg);
-        addMailslot(`${pkg.file}: ${laneName()} not reachable -> kept in Local Outbox`);
+        addMailslot(`Error: 001 ${state.activeLane} (${laneHost().toUpperCase()}) not reachable. File kept in Local Outbox.`);
         state.loLog.unshift({ file: pkg.file, status: 'WAITING (Local Outbox)', dir: 'BOSS -> POS', time: nowTime(), term: '001 ' + state.activeLane });
         emit('deploy_queued', { where: 'local_outbox', label: packageLabel(pkg), kind: pkg.kind });
         return 'local_outbox';
@@ -7122,14 +7120,14 @@
       if (state.lane.posRunning && state.lane.failNext) {
         const why = state.lane.failNext; state.lane.failNext = null;
         state.loLog.unshift({ file: pkg.file, status: 'FAILED: ' + why, dir: 'BOSS -> POS', time: nowTime(), term });
-        addMailslot(`${laneHost().toUpperCase()} rejected ${pkg.file}: ${why}`);
+        addMailslot(`Error: 001 ${state.activeLane} (${laneHost().toUpperCase()}) could not load ${pkg.file}`);
         emit('deploy_failed', { label: packageLabel(pkg), kind: pkg.kind, why });
         return 'failed';
       }
       state.loLog.unshift({ file: pkg.file, status: state.lane.posRunning ? 'OK' : 'SENT (no status yet)', dir: 'BOSS -> POS', time: nowTime(), term });
       if (!state.lane.posRunning) {
         state.lane.inbox.push(pkg);
-        addMailslot(`${pkg.file} copied to \\\\${laneHost()}\\C\\Inbox\\ (L-POS not running)`);
+        addMailslot(`Deploy_POS_chg: ${pkg.file} copied to \\\\${laneHost().toUpperCase()}\\C\\Inbox\\`);
         emit('deploy_queued', { where: 'register_inbox', label: packageLabel(pkg), kind: pkg.kind });
         return 'register_inbox';
       }
@@ -8365,12 +8363,12 @@
           <div class="wz-row"><label for="wz-setall">Set all to</label> <select id="wz-setall" class="lv-select">${presetOpts('full')}</select> <button class="lv-btn lv-btn-sm" onclick="wzSetAll()">Apply</button>
             <span class="wz-tip">Sorted by item count${W.sdps.length > 6 ? ` · the top 6 cover ${Math.round(top6 / total * 100)}% of items` : ''}.</span></div>
           <div class="wz-scroll tall"><table class="wz-table"><thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Items</th><th scope="col">Tax preset</th><th scope="col">Scale</th><th scope="col">Move</th></tr></thead><tbody>
-          ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}</td>
+          ${W.sdps.map((s, i) => `<tr class="${s.set ? '' : 'wz-unset'}"><td>${s.no || '—'}</td><td><input class="lv-input wz-name" aria-label="Name of sub-department ${s.no}" value="${escHtml(s.name)}" maxlength="20" onchange="wzSdp(${i}, 'name', this.value)"/></td><td>${s.n}${total > 100 && s.n <= 3 && s.no ? ' <span class="wz-flag" title="Few items: check with the store before you keep or move them (Move column)">Few items: check with the store</span>' : ''}</td>
             <td><select class="lv-select" aria-label="Tax preset for sub-department ${s.no}" onchange="wzSdp(${i}, 'preset', this.value)">${presetOpts(s.preset)}</select>${s.set ? '' : ' <span class="wz-flag">Tax not confirmed</span>'}</td>
             <td><input type="checkbox" aria-label="Scale items in sub-department ${s.no}" ${s.scale ? 'checked' : ''} onchange="wzSdp(${i}, 'scale', this.checked)"/></td>
             <td><select class="lv-select" aria-label="Move items of sub-department ${s.no}" onchange="wzSdp(${i}, 'move', this.value)">${moveOpts(s)}</select></td></tr>`).join('')}
           </tbody></table></div>
-          <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items.</p>
+          <p class="wz-tip">Not in this file: deposit and scale flags. Tick Scale for produce or meat if you want weighed items. A high code like 9999 is often a catch-all. Ask the store before you move its items.</p>
           ${unset ? `<label class="wz-confirm"><input type="checkbox" ${W.confirmTax ? 'checked' : ''} onchange="W.confirmTax = this.checked; renderCatalogWizard()"/> ${unset} sub-department${unset === 1 ? '' : 's'} still use the default. I have checked the tax presets, or I accept the default for the rest.</label>` : ''}`;
         next = `<button class="lv-btn lv-btn-primary" ${!unset || W.confirmTax ? '' : 'disabled'} onclick="wzGo(3)">Next: Check</button>`;
       } else if (st === 3) {
@@ -8439,22 +8437,18 @@
 
     // ---------- L-BOSS import file export (.csv + .hdr) ----------
     // Writes the loaded catalog as a data file plus a matching header, in the shape PG p.107-110 describes.
-    // Field numbers marked Verified come from the manuals (item-import-plan-expert.md §1.4). The rest are
-    // PLACEHOLDERS until the supervisor sends the ServDic rows; the header says so and must not be loaded yet.
+    // Only fields the Programmer's Guide documents (F01, F02, F04, F30, F31, F126, F1001). Expert decision 18 Dec 2026:
+    // the guide lists no tax, scale, POS-description or vendor-SKU field, so those are left out (new items take L-BOSS defaults).
     const LB_EXPORT_NAME = 'STOREPLU';
     const LB_EXPORT_FIELDS = [   // [column, field in the header, verified?, value]
       ['PLU / UPC',        'F01',  true,  r => r.f01],
       ['Description',      'F02',  true,  r => r.desc],
       ['Sub-department',   'F04',  true,  r => r.sdp || 99],
       ['Price',            'F30',  true,  r => r.price.toFixed(2)],
-      ['Price quantity',   'F31',  true,  r => r.qty],
-      ['POS description',  'TBC_POS_DESC',   false, r => r.posDesc],
-      ['Vendor SKU',       'TBC_VENDOR_SKU', false, r => r.sku],
-      ['Tax 1',            'TBC_TAX1',       false, r => r.tax1 ? 1 : 0],
-      ['Tax 2',            'TBC_TAX2',       false, r => r.tax2 ? 1 : 0],
-      ['Scale item',       'TBC_SCALE',      false, r => r.scale ? 1 : 0]
+      ['Price quantity',   'F31',  true,  r => r.qty]
     ];
-    function csvCell(v) { const t = String(v == null ? '' : v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
+    // No quotes: text loses quote marks, commas and line breaks (expert decision; the guide shows no quoting).
+    function csvCell(v) { return String(v == null ? '' : v).replace(/[",\r\n]+/g, ' ').trim(); }
     // Catalog rows with the trainees' L-BOSS edits (price, description, tax) applied on top.
     function lbossExportRows() {
       const edits = new Map(state.lbossDb.plus.filter(p => p.cat === 1).map(p => [p.plu, p]));
@@ -8469,16 +8463,16 @@
       const rows = lbossExportRows(), today = new Date().toISOString().slice(0, 10);
       const csv = rows.map(r => LB_EXPORT_FIELDS.map(f => csvCell(f[3](r))).join(',')).join('\r\n') + '\r\n';
       const width = { F01: 'CHAR(20)@STRIP(\' \')', F02: 'CHAR(40)', F04: 'NUMBER(4)@DEF(\'99\')', F30: 'NUMBER(8)', F31: 'NUMBER(5)' };
-      const cols = LB_EXPORT_FIELDS.map(f => '  ' + f[1] + ' ' + (width[f[1]] || 'CHAR(40)') + ',' + (f[2] ? '' : '   /* PLACEHOLDER: real field number not confirmed */'));
+      const cols = LB_EXPORT_FIELDS.map(f => '  ' + f[1] + ' ' + (width[f[1]] || 'CHAR(40)') + ',');
       const hdr = [
         `/* ${LB_EXPORT_NAME}.hdr  made by LogiVision Training Studio on ${today}`,
         `   Data file: ${LB_EXPORT_NAME}.csv, ${rows.length} items, price level 1.`,
         '',
-        '   !!! DRAFT: DO NOT LOAD INTO A REAL L-BOSS YET !!!',
-        '   Fields named TBC_... are placeholders. Replace them with the real field numbers',
-        '   from this store\'s \\LBOSS\\ServDic.csv (ask the supervisor), or delete those',
-        '   columns from both files. Also to confirm: whether F30 takes dollars (2.49) or',
-        '   cents (249), whether CSV text in "quotes" is accepted, and the HEADER_DCT line.',
+        '   PRACTICE FILE made for training. Try it on a training L-BOSS first.',
+        '   Only fields shown in the LogiVision Programmer\'s Guide: F01, F02, F04,',
+        '   F30, F31, F126, F1001. Tax, scale and vendor code are not included:',
+        '   new items take L-BOSS defaults. Check them in Maintenance before deploying.',
+        '   F30 is dollars with a decimal point (2.49). Text has no quotes or commas.',
         '',
         '   Rule (PG p.107): put the .csv in \\LBOSS\\Office\\Inbox and this .hdr in',
         '   \\LBOSS\\Office\\Import, then clear the archive bit on the .csv.',
@@ -8497,7 +8491,7 @@
         '@UPDATE_VIEW(ADD,price_tab,ITEM_CHG);',
         'DROP TABLE ITEM_CHG;'
       ].join('\r\n') + '\r\n';
-      return { csv, hdr, count: rows.length, placeholders: LB_EXPORT_FIELDS.filter(f => !f[2]).length };
+      return { csv, hdr, count: rows.length };
     }
     function saveTextFile(name, text) {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
@@ -8505,17 +8499,16 @@
     }
     window.openLbossExport = function() {
       if (!CAT) return showToast('Load a store catalog first.');
-      const ph = LB_EXPORT_FIELDS.filter(f => !f[2]);
       openModal('Make an L-BOSS import file', `<p class="u-mt0">Saves <strong>${LB_EXPORT_NAME}.csv</strong> (${CAT.rows.length.toLocaleString()} items) and <strong>${LB_EXPORT_NAME}.hdr</strong> to your Downloads folder. Edits made in L-BOSS Maintenance are included.</p>
-        <div class="wz-error" role="alert"><strong>Draft: do not load it into a real L-BOSS yet.</strong> ${ph.length} columns use placeholder field names (${ph.map(f => escHtml(f[0])).join(', ')}). They need the real field numbers from the store's ServDic.csv, which we are waiting on from the supervisor.</div>
-        <table class="wz-table u-my10"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>${f[2] ? '✓ From the manual' : '⚠ Placeholder'}</td></tr>`).join('')}</table>
+        <div class="trainer-note" role="note"><strong>Practice file.</strong> It holds only the fields the LogiVision guide documents: PLU, description, sub-department, price and price quantity. Tax, scale and vendor code are not included, so new items take L-BOSS's defaults. Try it on a training L-BOSS first. At a live store, a senior technician loads it and checks tax on new items before Deploy all changes.</div>
+        <table class="wz-table u-my10"><tr><th>Column</th><th>Field</th><th></th></tr>${LB_EXPORT_FIELDS.map(f => `<tr><td>${escHtml(f[0])}</td><td><code>${escHtml(f[1])}</code></td><td>✓ From the guide</td></tr>`).join('')}</table>
         <div class="lv-actions"><button class="lv-btn" onclick="closeModal()">Cancel</button><button class="lv-btn lv-btn-primary" onclick="saveLbossExport()">Save both files</button></div>`);
     };
     window.saveLbossExport = function() {
       const x = lbossExportFiles();
       saveTextFile(LB_EXPORT_NAME + '.csv', x.csv);
       setTimeout(() => saveTextFile(LB_EXPORT_NAME + '.hdr', x.hdr), 300);
-      closeModal(); showToast(`Saved ${LB_EXPORT_NAME}.csv (${x.count.toLocaleString()} items) and ${LB_EXPORT_NAME}.hdr. Draft: placeholder field names.`);
+      closeModal(); showToast(`Saved ${LB_EXPORT_NAME}.csv (${x.count.toLocaleString()} items) and ${LB_EXPORT_NAME}.hdr. Practice file: tax, scale and vendor code not included.`);
     };
 
     // ---------- Settings block + switching + removing (UX2) ----------
@@ -9795,7 +9788,7 @@
         <div class="tv-card"><h2>Course tools</h2><p class="tv-lead">For demonstrations. They affect only your own screen, never the students.</p>
           <div class="tp-grid">
             <button type="button" class="tp-open" onclick="openTrainerTools()"><b>Fault preview</b><span>Network down, L-POS closed, demo licence, bad import file: affects only your screen</span></button>
-            <button type="button" class="tp-open" onclick="tvOpenPreview('catalog')"><b>Load a store catalog</b><span>Practise with a store's items; make the L-BOSS import file (draft)</span></button>
+            <button type="button" class="tp-open" onclick="tvOpenPreview('catalog')"><b>Load a store catalog</b><span>Practise with a store's items; make a practice L-BOSS import file</span></button>
             <button type="button" class="tp-open" onclick="exitPreview()"><b>Reset the preview store</b><span>Back to the demo store, as students start</span></button>
           </div></div>`;
     }
@@ -9979,8 +9972,6 @@
     const requiredOnly = qs => qs.filter(q => { const ls = qSourceLessons(q); return !ls.length || ls.some(l => !l.optional); });
     // Graded sets (module checks) take two clicks: choose, then Check answer, so a slip of the mouse is not an answer.
     const qsGraded = () => QS && QS.kind === 'check';
-    // The draft tag is for trainers; trainees see the questions as they are.
-    const qsShowDraft = () => typeof signedRole === 'function' && (signedRole() === 'trainer' || signedRole() === 'admin');
     function runQuestionSet(opts) {
       if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
       QS = Object.assign({ i: 0, right: 0, answered: null, sel: null, missed: [] }, opts);
@@ -10013,7 +10004,7 @@
       }
       const q = QS.questions[QS.i], a = QS.answered, chosen = a !== null ? q.options[a] : null, graded = qsGraded();
       openModal(QS.title, `<div class="qs" role="group" aria-label="Question ${QS.i + 1} of ${n}">
-        <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}${q.id.includes('#') || !qsShowDraft() ? '' : ' <span class="draft-tag" title="Drafted for the trainer; the supervisor reviews the question bank">draft</span>'}</span></div>
+        <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}</span></div>
         <p class="rail-q">${escHtml(q.stem)}</p>
         <div class="rail-options"${graded && a === null ? ' role="radiogroup" aria-label="Answers"' : ''}>${q.options.map((o, i) => `<button class="quiz-opt ${a === null ? (QS.sel === i ? 'selected' : '') : o.correct ? 'right' : a === i ? 'wrong' : ''}" ${graded && a === null ? `role="radio" aria-checked="${QS.sel === i}" onclick="selectQuestion(${i})"` : `onclick="answerQuestion(${i})"`} ${a !== null ? 'disabled' : ''}>${escHtml(o.text)}</button>`).join('')}</div>
         ${graded && a === null ? `<div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-check" onclick="answerQuestion(QS.sel)" ${QS.sel === null ? 'disabled' : ''}>Check answer</button><span class="u-muted">One try for each question.</span></div>` : ''}
@@ -10163,7 +10154,7 @@
       { term: 'View Log', aka: ['logs', 'status screen', 'U S N Ck Lo'], module: 'M2', def: 'L-BOSS log tabs: U urgent messages, S status (what is waiting where), N normal messages, Ck sales check, Lo file exchanges.' },
       { term: 'Urgent message', aka: ['U tab', 'red message', 'alert'], module: 'M2', def: 'A problem L-BOSS wants someone to act on, such as an import error or a demo limit. The store routine: log it (write it in the ticket), take action, then delete it in View Log → U.' },
       { term: 'Cashier report', aka: ['operator report', 'Alt-F2'], module: 'M4', def: 'The lane report for the cashier signed on: sales, tax, tenders and the drawer.' },
-      { term: 'Terminal report', aka: ['lane report', 'register report'], module: 'M4', def: 'The lane report for everything rung on that lane today. Works offline.' },
+      { term: 'Terminal report', aka: ['lane report', 'register report'], module: 'M4', def: 'The lane report for everything rung on that lane today. Like every lane report, it needs the link to L-BOSS (PG p.19).' },
       { term: 'Floating cashier report', aka: ['all lanes cashier report'], module: 'M4', def: 'A cashier report for a cashier who works on more than one lane. It needs the network to the office.' },
       { term: 'Media declaration', aka: ['drawer count', 'cash count', 'declaration', 'cash up'], module: 'M4', def: 'L-BOSS Entry → Pick-up / Media Declaration: the counted drawer is entered and L-BOSS shows over or short.' },
       { term: 'Over / short', aka: ['shortage', 'overage', 'difference'], module: 'M4', def: 'Counted minus expected. Less cash than expected is short; more is over.' },
@@ -10176,7 +10167,7 @@
       { term: 'FileMaint', aka: ['file maintenance', 'Paradox tool'], tag: 'Paradox only', module: 'M7', def: 'Repairs and maintains the old Paradox data files.' },
       { term: 'FixSIL', aka: ['repair duplicates', 'SIL repair'], tag: 'Paradox only', module: 'M7', def: 'Finds and repairs duplicate records in SIL item files.' },
       { term: '.hdr header file', aka: ['header', 'import header', 'hdr'], tag: 'Legacy', module: 'M7', def: 'The small file that tells the import what a data file holds. Covered in the stretch modules.' },
-      { term: 'Archive bit', aka: ['archive flag'], tag: 'Legacy', module: 'M7', def: 'A Windows file flag the old import used to tell new files from processed ones.' },
+      { term: 'Archive bit', aka: ['archive flag'], tag: 'Legacy', module: 'M7', def: 'A Windows file flag. In the 2007 guide, L-BOSS ignores a file in its Inbox until the archive bit is cleared. Newer versions may differ, and no import screen is documented. File builders handle it; trainees escalate a file stuck in the Inbox.' },
       { term: 'Food Stamp / WIC', aka: ['EBT', 'food stamps'], tag: 'US only', module: 'M7', def: 'US tender keys. They only appear in the US store profile.' },
       { term: 'Staging', aka: ['set up a store', 'install', 'staging lab'], module: '', def: 'Preparing a new store\'s PCs before they go to site: names, shares, network and the first deploy.' }
     ];
@@ -10241,13 +10232,13 @@
     // One page per student: per-module results, "with help" count, tickets, module checks, Daily 5,
     // optional "seen on the job" notes, and "How the real system differs" cards. Print = one page; Save = JSON.
 
-    // Drafted from the 2007 manuals the trainer follows; the supervisor replaces these with real site experience.
+    // Reviewed 18 Dec 2026 against the PG/DG (expert review).
     const REAL_DIFFERS = {
       M1: ['Key layouts are set per store in PosSetup: keys can sit in other places or have other names, and some lanes are keyboard-only.', 'The trainer\'s items and prices are made up. A real store has thousands of items, often with scanned barcodes only.'],
       M2: ['Which keys need a manager, and whether [Price Modify] also updates the back office, depend on how the store was set up.', 'Refund and pickup limits, and receipt wording, vary by store.'],
       M3: ['A store with several lanes needs every change on every lane: check more than one lane.', 'Many sites send changes on a schedule (Tasks) as well as by hand. Newer versions may have different Maintenance screens.'],
       M4: ['Report layouts, the float and which media are declared differ by store. Some stores count the drawer in the office.', 'End-of-day steps are often run by the store manager; you support them over the phone.'],
-      M5a: ['There is no Trainer button on site: you check cables and switches, ping the lane PC, and see whether L-POS is running.', 'Licence, hardware-key and demo questions always go to your supervisor.']
+      M5a: ['There is no Trainer button on site: you check cables and switches, ping the lane PC, and see whether L-POS is running.', 'Licence, hardware-key and demo questions always go to a senior technician.']
     };
 
     function seenNotes() { return lessonResult('_seen'); }
@@ -10311,7 +10302,7 @@
         <h2 class="dash-h" style="margin-top:18px;">Per module: on a real site, and seen on the job</h2>
         <div class="pg-mods">${p.mods.filter(m => REAL_DIFFERS[m.id]).map(m => `<details class="card pg-mod"${m.done ? '' : ''}>
           <summary><strong>Module ${escHtml(String(m.num))}: ${escHtml(m.title)}</strong>${m.seen ? ' <span class="badge badge-ok">seen on the job</span>' : ''}</summary>
-          <div class="rail-label u-mt8">How the real system differs <span class="draft-tag" title="Drafted for the trainer; the supervisor will replace it with real support experience">draft</span></div>
+          <div class="rail-label u-mt8">How the real system differs</div>
           <ul class="rail-list">${REAL_DIFFERS[m.id].map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
           <div class="rail-label">Seen on the job (optional)</div>
           <p class="card-desc" style="margin:2px 0 6px;">If you did this at a customer site with a colleague, write one line. Your supervisor initials it on the printed report. It is never needed to pass.</p>

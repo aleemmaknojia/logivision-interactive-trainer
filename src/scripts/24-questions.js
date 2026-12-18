@@ -34,8 +34,6 @@ function qSourceLessons(q) {
 const requiredOnly = qs => qs.filter(q => { const ls = qSourceLessons(q); return !ls.length || ls.some(l => !l.optional); });
 // Graded sets (module checks) take two clicks: choose, then Check answer, so a slip of the mouse is not an answer.
 const qsGraded = () => QS && QS.kind === 'check';
-// The draft tag is for trainers; trainees see the questions as they are.
-const qsShowDraft = () => typeof signedRole === 'function' && (signedRole() === 'trainer' || signedRole() === 'admin');
 function runQuestionSet(opts) {
   if (!opts.questions.length) { showToast('No questions yet for this part of the course.'); return; }
   QS = Object.assign({ i: 0, right: 0, answered: null, sel: null, missed: [] }, opts);
@@ -68,7 +66,7 @@ function renderQuestionSet() {
   }
   const q = QS.questions[QS.i], a = QS.answered, chosen = a !== null ? q.options[a] : null, graded = qsGraded();
   openModal(QS.title, `<div class="qs" role="group" aria-label="Question ${QS.i + 1} of ${n}">
-    <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}${q.id.includes('#') || !qsShowDraft() ? '' : ' <span class="draft-tag" title="Drafted for the trainer; the supervisor reviews the question bank">draft</span>'}</span></div>
+    <div class="qs-head"><span>Question ${QS.i + 1} of ${n}</span><span class="qs-src">${escHtml(q.source || '')}</span></div>
     <p class="rail-q">${escHtml(q.stem)}</p>
     <div class="rail-options"${graded && a === null ? ' role="radiogroup" aria-label="Answers"' : ''}>${q.options.map((o, i) => `<button class="quiz-opt ${a === null ? (QS.sel === i ? 'selected' : '') : o.correct ? 'right' : a === i ? 'wrong' : ''}" ${graded && a === null ? `role="radio" aria-checked="${QS.sel === i}" onclick="selectQuestion(${i})"` : `onclick="answerQuestion(${i})"`} ${a !== null ? 'disabled' : ''}>${escHtml(o.text)}</button>`).join('')}</div>
     ${graded && a === null ? `<div class="rail-actions"><button class="lv-btn lv-btn-primary" id="qs-check" onclick="answerQuestion(QS.sel)" ${QS.sel === null ? 'disabled' : ''}>Check answer</button><span class="u-muted">One try for each question.</span></div>` : ''}
