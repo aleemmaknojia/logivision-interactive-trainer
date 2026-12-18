@@ -19,10 +19,12 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
-using System.ServiceProcess;
 using System.Text;
 using System.Threading;
+#if !NET
+using System.ServiceProcess;
 using System.Web.Script.Serialization;
+#endif
 
 [assembly: AssemblyTitle("LogiVision Training Studio class server")]
 [assembly: AssemblyDescription("Web server for LogiVision Training Studio: the web app, class accounts and progress")]
@@ -50,6 +52,11 @@ namespace LogiVisionTrainer
                 new ManualResetEvent(false).WaitOne();
                 return 0;
             }
+#if NET
+            // Linux / Docker build: systemd or the container runs "--run"; there is no Windows service here.
+            Console.WriteLine("LogiVision class server (Linux/Docker build). Set it up with --setup, then start it with --run.");
+            return 1;
+#else
             if (Environment.UserInteractive)
             {
                 Console.WriteLine("LogiVision class server. Install it with LogiVisionServerSetup.exe, or test it here with --run.");
@@ -57,6 +64,7 @@ namespace LogiVisionTrainer
             }
             ServiceBase.Run(new ClassService(args));
             return 0;
+#endif
         }
 
         internal static bool Has(string[] args, string name)
@@ -73,7 +81,12 @@ namespace LogiVisionTrainer
 
         internal static string DataDir(string[] args)
         {
-            string dir = ArgValue(args, "--data") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LogiVisionTrainer", "class");
+            // --data, else LV_DATA_DIR, else C:\ProgramData\LogiVisionTrainer\class on Windows and /var/lib/logivision on Linux.
+            string dir = ArgValue(args, "--data") ?? Environment.GetEnvironmentVariable("LV_DATA_DIR");
+            if (string.IsNullOrEmpty(dir))
+                dir = Path.DirectorySeparatorChar == '\\'
+                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LogiVisionTrainer", "class")
+                    : "/var/lib/logivision";
             Directory.CreateDirectory(dir);
             return dir;
         }
@@ -109,7 +122,10 @@ namespace LogiVisionTrainer
                 c["port"] = port; c["connectionString"] = sql;
                 File.WriteAllText(Path.Combine(dir, "class-server.config"), new JavaScriptSerializer().Serialize(c), Encoding.UTF8);
                 say("Settings saved to " + Path.Combine(dir, "class-server.config") + ".");
-                if (!string.IsNullOrEmpty(admin))
+                // --admin-if-missing (Docker and Linux restarts): leave an existing admin and its password alone.
+                if (!string.IsNullOrEmpty(admin) && Has(args, "--admin-if-missing") && new ClassStore(sql).AnyRole("admin"))
+                    say("An admin account already exists; left as it is.");
+                else if (!string.IsNullOrEmpty(admin))
                 {
                     string e = new ClassServer(sql).CreateOrResetAdmin(admin, Environment.GetEnvironmentVariable("LV_ADMIN_PASSWORD"), adminName);
                     if (e != null) { say("SETUP FAILED: admin account: " + e); return 3; }
@@ -291,6 +307,7 @@ namespace LogiVisionTrainer
         }
     }
 
+#if !NET
     internal sealed class ClassService : ServiceBase
     {
         private readonly string[] _args;
@@ -319,4 +336,5 @@ namespace LogiVisionTrainer
         protected override void OnStop() { if (_runner != null && _runner.Server != null) _runner.Server.Dispose(); }
         protected override void OnShutdown() { OnStop(); }
     }
+#endif
 }

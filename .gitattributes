@@ -1,3 +1,7 @@
 * text=auto
 *.exe binary
 *.ico binary
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+.env.example text eol=lf

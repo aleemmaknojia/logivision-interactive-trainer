@@ -1,0 +1,83 @@
+# Checks every push: the Windows build, the Linux build (with the class test and the install script),
+# and the Docker setup (compose up, page and sign-in).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  SA_PASSWORD: Ci-Test-Pass-123!
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (app.html, class server, setup tool) with smoke tests
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\build.ps1
+
+  linux:
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"          # CI test database only
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: ${{ env.SA_PASSWORD }}
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval 10s --health-timeout 5s --health-retries 30 --health-start-period 30s
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build (linux-x64, self-contained)
+        run: dotnet publish LogiVisionClassServer.csproj -c Release -r linux-x64 -o out
+      - name: Smoke test (page + full class test on SQL Server)
+        env:
+          LV_SMOKE_SQL: Server=localhost,1433;User Id=sa;Password=${{ env.SA_PASSWORD }};TrustServerCertificate=True;Connect Timeout=30
+        run: out/LogiVisionClassServer --smoke-test
+      - name: Install script (systemd service) and sign-in
+        env:
+          LV_ADMIN_PASSWORD: ci-admin-pass-1
+        run: |
+          mkdir pkg && cp out/LogiVisionClassServer deploy/install-linux.sh pkg/
+          sudo -E ./pkg/install-linux.sh --admin admin --port 7400 \
+            --sql "Server=localhost,1433;Database=LogiVisionClass;User Id=sa;Password=$SA_PASSWORD;TrustServerCertificate=True"
+          curl -fsS http://127.0.0.1:7400/class/api/info | tee /dev/stderr | grep -q '"hasAdmin":true'
+          curl -fsS -o /dev/null http://127.0.0.1:7400/
+          curl -fsS -X POST -d '{"username":"admin","password":"ci-admin-pass-1"}' http://127.0.0.1:7400/class/api/login | grep -q '"role":"admin"'
+          sudo ./pkg/install-linux.sh              # update run keeps settings
+          systemctl is-active logivision-class
+          sudo ./pkg/install-linux.sh --uninstall
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose up (class server + SQL Server Express)
+        run: |
+          cp deploy/.env.example .env
+          sed -i "s/^MSSQL_ACCEPT_EULA=.*/MSSQL_ACCEPT_EULA=Y/; s/^SA_PASSWORD=.*/SA_PASSWORD=$SA_PASSWORD/; s/^LV_ADMIN_PASSWORD=.*/LV_ADMIN_PASSWORD=ci-admin-pass-1/" .env
+          docker compose up -d --build --wait --wait-timeout 300
+      - name: Page and sign-in through the container
+        run: |
+          curl -fsS http://127.0.0.1:7400/class/api/info | tee /dev/stderr | grep -q '"hasAdmin":true'
+          curl -fsS -o /dev/null http://127.0.0.1:7400/
+          curl -fsS -X POST -d '{"username":"admin","password":"ci-admin-pass-1"}' http://127.0.0.1:7400/class/api/login | grep -q '"role":"admin"'
+      - name: Restart keeps the admin
+        run: |
+          docker compose restart app && sleep 20
+          curl -fsS -X POST -d '{"username":"admin","password":"ci-admin-pass-1"}' http://127.0.0.1:7400/class/api/login | grep -q '"role":"admin"'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

@@ -26,3 +26,10 @@ docs/
 dump/
 DESIGN.md
 PRODUCT.md
+
+# .NET 8 build output, local Docker settings, and the setup tool (published on the Releases page)
+bin/
+obj/
+out/
+.env
+LogiVisionServerSetup.exe

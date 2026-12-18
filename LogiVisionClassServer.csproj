@@ -1,0 +1,32 @@
+<!--
+  Cross-platform build of the class server (.NET 8) for Linux servers and Docker.
+  Same source as the Windows build (build.ps1): ServerMain.cs + ClassServer.cs, with JsonCompat.cs in place of
+  the .NET Framework JSON serializer. app.html is embedded: run build.ps1 -HtmlOnly first if you changed src\.
+
+    dotnet publish LogiVisionClassServer.csproj -c Release -r linux-x64 -o out
+    then run: out/LogiVisionClassServer with the smoke-test switch (see deploy/README-linux-docker.md)
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>LogiVisionClassServer</AssemblyName>
+    <RootNamespace>LogiVisionTrainer</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Old .NET APIs kept on purpose so both builds share one source (WebRequest, Rfc2898DeriveBytes defaults). -->
+    <NoWarn>$(NoWarn);SYSLIB0014;SYSLIB0023;SYSLIB0041;SYSLIB0060;CS0618</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ServerMain.cs;ClassServer.cs;JsonCompat.cs" />
+    <EmbeddedResource Include="app.html" LogicalName="app.html" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Data.SqlClient" Version="4.9.0" />
+  </ItemGroup>
+</Project>

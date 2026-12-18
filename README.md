@@ -13,7 +13,11 @@ Everything is hosted on the company's servers; nothing is installed on the train
 - **Database server:** SQL Server (Express is fine), on the web server itself or on a separate database server. It holds accounts and progress.
 - **Training PCs:** open the address in Edge or Chrome (a desktop shortcut is made for you) and sign in as Student or Trainer.
 
-**Set it up:** copy **`LogiVisionServerSetup.exe`** to the web server and double-click it (it asks for Administrator rights). The wizard installs SQL Server Express or connects to your SQL Server, creates the database and the admin account, installs and starts the service, opens the firewall port and writes the shortcut for the training PCs. Run it again to update the program or reset the admin password, or to remove it.
+**Set it up on Windows:** download **`LogiVisionServerSetup.exe`** from the repository's **Releases** page, copy it to the web server and double-click it (it asks for Administrator rights). The wizard installs SQL Server Express or connects to your SQL Server, creates the database and the admin account, installs and starts the service, opens the firewall port and writes the shortcut for the training PCs. Run it again to update the program or reset the admin password, or to remove it.
+
+**Set it up on Linux or in Docker:** the same class server also runs on a Linux server (a systemd service, from `LogiVisionClassServer-linux-x64.tar.gz` on the Releases page) or in Docker (`docker-compose.yml`, with SQL Server Express in a second container). Step-by-step instructions for IT: [`deploy/README-linux-docker.md`](deploy/README-linux-docker.md).
+
+**Releases:** every release has the Windows setup tool, the Linux package and the source code (zip and tar.gz). To publish one, push a version tag: `git tag v1.1.0` then `git push origin v1.1.0`. GitHub Actions builds and tests everything and creates the release.
 
 ## What's Inside
 
@@ -100,3 +104,5 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -HtmlOnly
 
 The full build prints green "smoke test passed" and "Built LogiVisionServerSetup.exe" lines on success. The smoke test checks the embedded page and runs a full class test (admin → trainer → student, progress saved and loaded) on SQL Server LocalDB when it is installed.
 
+
+The setup tool is not kept in the repository: it is built here (or by GitHub Actions) and published on the Releases page. The Linux/Docker build of the class server (`LogiVisionClassServer.csproj`, .NET 8) uses the same `ServerMain.cs` and `ClassServer.cs`; see `deploy/README-linux-docker.md`.

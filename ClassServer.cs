@@ -11,7 +11,9 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+#if !NET
 using System.Web.Script.Serialization;
+#endif
 
 namespace LogiVisionTrainer
 {

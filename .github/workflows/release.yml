@@ -1,0 +1,80 @@
+# Publishes a GitHub Release when a version tag is pushed (git tag v1.2.0 && git push origin v1.2.0).
+# Assets: LogiVisionServerSetup.exe (Windows) and LogiVisionClassServer-linux-x64.tar.gz (Linux, with the
+# install script and instructions). GitHub adds the source code zip and tar.gz to every release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build the release for, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Build the Windows setup tool
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: LogiVisionServerSetup.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build the Linux package
+        run: |
+          dotnet publish LogiVisionClassServer.csproj -c Release -r linux-x64 -o out
+          out/LogiVisionClassServer --smoke-test
+          P=LogiVisionClassServer-linux-x64
+          mkdir "$P"
+          cp out/LogiVisionClassServer deploy/install-linux.sh deploy/README-linux-docker.md "$P/"
+          chmod 755 "$P/LogiVisionClassServer" "$P/install-linux.sh"
+          tar czf "$P.tar.gz" "$P"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: LogiVisionClassServer-linux-x64.tar.gz
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          NOTES="Windows: download LogiVisionServerSetup.exe and run it on the server.
+          Linux or Docker: see deploy/README-linux-docker.md in the source code (also inside the Linux package)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" LogiVisionServerSetup.exe LogiVisionClassServer-linux-x64.tar.gz --clobber
+          else
+            gh release create "$TAG" LogiVisionServerSetup.exe LogiVisionClassServer-linux-x64.tar.gz \
+              --title "LogiVision Training Studio $TAG" --notes "$NOTES" --generate-notes
+          fi
