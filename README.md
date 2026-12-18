@@ -100,8 +100,3 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -HtmlOnly
 
 The full build prints green "smoke test passed" and "Built LogiVisionServerSetup.exe" lines on success. The smoke test checks the embedded page and runs a full class test (admin → trainer → student, progress saved and loaded) on SQL Server LocalDB when it is installed.
 
-## Working on two PCs
-
-- Clone the repo on each PC: `git clone https://github.com/aleemmaknojia/logivision-interactive-trainer.git`. Pull before you start; commit and push when you finish.
-- `build.ps1 -HtmlOnly` (just `app.html`) works on any Windows PC. The full build also needs the .NET Framework 4 C# compiler (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, part of Windows).
-- After pulling a new version on a PC that runs the class server, run `LogiVisionServerSetup.exe` there to update it.
