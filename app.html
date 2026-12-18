@@ -5044,7 +5044,7 @@
       return e;
     }
     function onEvent(fn) { eventListeners.push(fn); }
-    // Event names reserved for the Phase 3 import lessons (docs/item-import-ux-design.md §6). Not emitted yet:
+    // Event names reserved for the Phase 3 import lessons. Not emitted yet:
     //   folder_opened {path} · import_file_dropped {file, folder} · file_opened {file, folder, ext} · file_saved {file, folder, valid}
     //   file_renamed {from, to, folder} · file_props_opened {file} · import_archive_cleared {file} · import_waiting {file, why}
     //   import_ok {file, added, updated, skipped} · import_unprocessed {file, reason, line} · import_reprocessed {file, ok}
@@ -8001,7 +8001,7 @@
     }
     // ================== STORE CATALOG (TRAINER AID, IM4–IM9, UX2–UX3) ==================
     // A supervisor can load a store's item list so free practice uses familiar products.
-    // Rules (docs/item-import-review-expert.md §3, docs/item-import-ux-design.md §2):
+    // Rules:
     //  - The catalog is NEVER put in `state` (so never in the saved progress). State keeps only a short reference and
     //    the items a student changed (deltas). Descriptions of changed catalog items are stripped when saved.
     //  - Stored in this browser only (IndexedDB), never sent to the class server.
@@ -8823,7 +8823,7 @@
         </div></div>`;
     }
     window.renderClassResults = renderClassResults;
-    // ================== CLASS ACCOUNTS: SIGN-IN, LIVE PROGRESS (docs/class-accounts-plan.md) ==================
+    // ================== CLASS ACCOUNTS: SIGN-IN, LIVE PROGRESS ==================
     // The site is served by the LogiVision class server (a Windows service on the company's web server).
     // It opens on a sign-in screen: Student or Trainer, username + password only. Accounts and progress live in SQL Server.
     // A student's course progress and practice store are saved on the server as they work; the browser only keeps a working copy.
