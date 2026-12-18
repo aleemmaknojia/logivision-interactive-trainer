@@ -478,7 +478,7 @@ const COURSE = [
     ]
   },
   {
-    id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Five new tickets that mix what you met in T1–T6. The help fades: goals are hidden from the second ticket on, and the last one hides the Trainer store chips (only the ⚙ Trainer switches stay).', missions: ['m7'],
+    id: 'M5a', num: '5a', title: 'Basic troubleshooting', blurb: 'Eight new tickets that mix what you met in T1–T6; the last three are item and price files that did not reach the lanes. The help fades: goals are hidden from the second ticket on, and 5a.5 and 5a.8 hide the Trainer store chips (only the ⚙ Trainer switches stay).', missions: ['m7'],
     lessons: [
       {
         id: '5a.1', title: 'The drawer count does not match', minutes: 8, kind: 'ticket', fade: 1, views: ['lboss', 'lpos'],
@@ -563,6 +563,62 @@ const COURSE = [
           { t: 'Cashier 9 was never sent.', ok: false, why: 'It was sent; View Log showed it waiting in the Local Outbox.' },
           { t: 'Riley needs a higher security level.', ok: false, why: '"Unknown Operator" means the lane has no record of the cashier at all.' } ] } ],
         debrief: { did: ['Found the cashier in the Local Outbox using View Log only, restored the link and signed on.'], matters: 'On site there are no status chips: View Log → Status tells you where things are waiting.', mistake: 'Adding the cashier a second time instead of finding the first one.', real: 'This is the Module 5a goal: diagnose with View Log, the way you will on a real call.' }
+      },
+      // ---- Import tickets, "spot and escalate" level (owner decision, 17 Dec 2026): notice a failed or unsent import,
+      // do the simple checks (View Log, Reprocess once, Deploy, prove it on the lane), then log, delete and escalate.
+      // No .hdr, ServDic or archive-bit work: that is for the people who build the files.
+      {
+        id: '5a.6', title: 'The new item says "not found"', minutes: 6, kind: 'ticket', fade: 2, views: ['lpos', 'lboss'],
+        ticket: { from: 'Store manager, by phone', priority: 'Normal', text: 'The supplier\'s new item file came in this morning. L-BOSS shows the maple syrup (PLU 99), but the lane says "not found" when we ring it.' },
+        why: 'An import only brings items into L-BOSS. Follow the item from the lane back to the office.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ removePlus: ['99'] }); state.lbossDb.plus.push({ plu: '99', upc: '000000000099', desc: 'MAPLE SYRUP 500ML', price: 8.49, salePrice: null, cost: 4.90, dept: 'Grocery', tax1: true, tax2: true, fs: true, wic: false, disc: true, notForSale: false, bottle: 0, scalable: false, lqdQty: 0, lqdPrice: null, mixId: '', promo: '', stock: 50, soldQty: 0, soldAmt: 0, aliases: [] }); state.pendingDeployItems = ['99']; state.normalMsgs.unshift(`${nowTime().slice(0, 8)} Imported NEWITEMS.csv: 1 item added (PLU 99).`); currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Make PLU 99 ring on Lane 1.', steps: [
+          { text: 'See the problem on the lane (ring PLU 99)', on: e => e.type === 'plu_not_found' && /^0*99$/.test(String(e.code)), hint: 'On L-POS: type <kbd>99</kbd>, press <kbd>PLU</kbd>.' },
+          { text: 'Check the office has it (open PLU 99 in L-BOSS)', on: e => e.type === 'plu_opened' && e.plu === '99', hint: 'L-BOSS → Maintenance → PLU → 99. View Log → Normal (N) also shows the import.' },
+          { text: 'Send the imported item to the lanes', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('99'), hint: 'Events/Tasks → <strong>Deploy all changes</strong>, or the green <strong>Satellite</strong> button.' },
+          { text: 'Prove it: PLU 99 rings on the lane', on: e => lineOf(e, l => l.plu === '99'), hint: 'On L-POS: <kbd>99</kbd>, <kbd>PLU</kbd>.' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'The import worked: the item was in L-BOSS, but nobody had sent it to the lanes.', ok: true, why: 'Right. An import is like typing the item in L-BOSS: posted, not sent, until Deploy all changes.' },
+          { t: 'The item file failed to import.', ok: false, why: 'L-BOSS had the item and there was no Urgent message: the import was fine.' },
+          { t: 'The cashier should sell it in a department key.', ok: false, why: 'That gets one customer out of the door, but the item still is not on the lane.' } ] } ],
+        debrief: { did: ['Saw "not found" on the lane, found the imported item waiting in L-BOSS, deployed it and rang it.'], matters: 'Imported is not the same as on the lane. Imports wait for Deploy all changes like any other change.', mistake: 'Typing the item into L-BOSS again: it was already there, only not sent.' }
+      },
+      {
+        id: '5a.7', title: 'Half the price file came in', minutes: 8, kind: 'ticket', fade: 2, views: ['lpos', 'lboss'],
+        ticket: { from: 'Assistant manager, by phone', priority: 'Normal', text: 'This morning\'s price files changed the soda biscuits to $1.99 and they ring right. The rice should be $2.49 too, but it still rings $2.79, and something red is flashing in the office.' },
+        why: 'Part of the import worked, so start with what did not. Read what L-BOSS says before you press anything.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); lessonResetItems({ plus: ['2', '3'] }); [state.lbossDb, state.posDb, ...Object.values(state.parkedLanes || {}).map(l => l.posDb)].forEach(db => { const p = db && db.plus.find(x => x.plu === '3'); if (p) p.price = 1.99; }); state.normalMsgs.unshift(`${nowTime().slice(0, 8)} Imported PRICES.csv: 1 price changed (PLU 3).`); state.unprocessed = [{ name: 'SALEPRICE.csv', reason: 'File was in use by another program during the import', retryOk: true, apply: [{ plu: '2', price: 2.49 }] }]; state.urgentMsgs = ['Import errors in SALEPRICE.csv (file was in use by another program during the import). File moved to Unprocessed.']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Get the rice to ring $2.49, and leave the office tidy.', steps: [
+          { text: 'Check the rice on the lane (Price Check PLU 2)', on: e => e.type === 'price_check' && e.plu === '2', hint: 'On L-POS: type <kbd>2</kbd>, press <kbd>Price Check</kbd>.' },
+          { text: 'Read why the file failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'The red <strong>⚠ Urgent Message</strong> button, or View Log → <strong>Urgent message</strong> (U).' },
+          { text: 'Reprocess the file', on: e => e.type === 'reprocess', hint: 'The orange <strong>⚠ Unprocessed</strong> button, or View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
+          { text: 'Send the new price to the lanes', on: e => e.type === 'deploy_applied' && (e.plus || []).includes('2'), hint: 'A reprocessed file lands in L-BOSS like any import: Events/Tasks → <strong>Deploy all changes</strong>.' },
+          { text: 'Prove it: Price Check shows $2.49', on: e => e.type === 'price_check' && e.plu === '2' && Math.abs((findPlu('2') || {}).price - 2.49) < 0.001 },
+          { text: 'Log the Urgent message in the ticket, then delete it', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(2), urgentAfter: 2, hint: 'Log it, take action, then delete it: write the message in the ticket, then <strong>X Delete</strong> in View Log → <strong>Urgent message</strong> (U).' }
+        ] },
+        quiz: [ { q: 'What was wrong?', options: [
+          { t: 'SALEPRICE.csv was locked by another program while it imported. Reprocess brought it in, and then it still had to be sent to the lanes.', ok: true, why: 'Right. A file that was only in use imports on the first Reprocess. After that it is a normal change: deploy it and prove it.' },
+          { t: 'SALEPRICE.csv had a bad line.', ok: false, why: 'It imported as soon as it was reprocessed. A bad line would have sent it straight back to Unprocessed.' },
+          { t: 'The rice price needed changing by hand in L-BOSS.', ok: false, why: 'That fixes one item and leaves the file, and anything else in it, in Unprocessed with the message still flashing.' } ] } ],
+        debrief: { did: ['Read the Urgent message, reprocessed the locked file, deployed the new price, proved it on the lane, then logged and deleted the message.'], matters: 'Reprocess fixes timing problems (a file in use). After it, the change still has to reach the lanes.', mistake: 'Deleting the Urgent message first: then nobody knows a file failed.', real: 'On site you right-click Unprocessed in View Log → Status → Reprocess (PG §13.1.1).' }
+      },
+      {
+        id: '5a.8', title: 'The price file did not take', minutes: 7, kind: 'ticket', fade: 3, views: ['lboss', 'lpos'],
+        ticket: { from: 'Store owner, by email', priority: 'High', text: 'Head office sent new prices last night. Nothing changed on the lanes this morning, and the red Urgent Message keeps flashing in the office.' },
+        why: 'No store status chips this time. Find out what failed, try the one safe fix, and know when to hand it back.',
+        setup: () => { presetStore({ signedIn: true }); resetStoreQueues(); state.unprocessed = [{ name: 'PRICES.csv', reason: 'Line 4: price field is not a number', retryOk: false }]; state.urgentMsgs = ['Import errors in PRICES.csv (line 4: price field is not a number). File moved to Unprocessed.']; currentViewLogTab = 'N'; saveState(); renderStoreBar(); },
+        solo: { goal: 'Deal with the failed price file the right way.', steps: [
+          { text: 'Read why the file failed (View Log → Urgent message (U))', on: e => e.type === 'viewlog_tab' && e.tab === 'U', hint: 'View Log → <strong>Urgent message</strong> (U).' },
+          { text: 'Try Reprocess once', on: e => e.type === 'reprocess', hint: 'View Log → Status (S) → Unprocessed → <strong>Reprocess Files</strong>.' },
+          { text: 'Log the Urgent message in the ticket, then delete it', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(1), urgentAfter: 1, hint: 'After Reprocess: write the message in the ticket, then <strong>X Delete</strong> it. Log it, take action, then delete it.' },
+          { text: 'Hand the file back', confirm: 'Escalate PRICES.csv to head office: line 4 has a bad price', on: e => e.type === 'lesson_confirm', hint: 'A file that fails again has a bad line. Whoever made it has to fix it and send it again.' }
+        ] },
+        quiz: [ { q: 'What was wrong, and why escalate?', options: [
+          { t: 'PRICES.csv has a bad line, so it came back after Reprocess. Only head office can fix their file and send it again.', ok: true, why: 'Right. Reprocess once; if a file comes back, it is bad. Log it, delete the message, escalate.' },
+          { t: 'Open PRICES.csv, fix line 4 yourself and reprocess.', ok: false, why: 'The file belongs to head office. Guessing a price changes what the store charges without anyone knowing.' },
+          { t: 'Delete the file from Unprocessed so the flashing stops.', ok: false, why: 'Then the new prices are lost and nobody knows. Escalate instead.' } ] } ],
+        debrief: { did: ['Read the Urgent message, tried Reprocess once, logged and deleted the message, and escalated the bad file.'], matters: 'Your job with a failed import: spot it, try Reprocess once, then hand a bad file back to whoever made it.', mistake: 'Reprocessing again and again: a bad file never gets better on its own.', real: 'Write the file name, the line and the time in the ticket, so head office can find the problem quickly.' }
       }
     ]
   },
@@ -808,7 +864,7 @@ const COURSE = [
           { text: 'Deploy all changes', on: e => e.type === 'deploy_applied' && e.kind === 'all', hint: 'Events/Tasks → <strong>Deploy all changes</strong>.' },
           { text: 'Both lanes\' sales posted', done: () => LANE_IDS.every(id => !laneData(id).posOutbox.length) && state.demoSalesTotal > 0, hint: 'Polling → <strong>Communicate Now</strong>.' },
           { text: 'Prove it: Ck shows no difference', on: e => e.type === 'viewlog_tab' && e.tab === 'Ck' && ckDiffTotal() < 0.005, hint: 'View Log → <strong>Check</strong> (Ck).' },
-          { text: 'Log the Urgent message in the ticket, then delete it', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(1), hint: 'Once the reset is done: write the message in the ticket, then <strong>X Delete</strong> it in View Log → <strong>Urgent message</strong> (U). Log it, take action, then delete it.' }
+          { text: 'Log the Urgent message in the ticket, then delete it', on: e => e.type === 'urgent_deleted' && !state.urgentMsgs.length && L.done.includes(1), urgentAfter: 1, hint: 'Once the reset is done: write the message in the ticket, then <strong>X Delete</strong> it in View Log → <strong>Urgent message</strong> (U). Log it, take action, then delete it.' }
         ] },
         quiz: [ { q: 'What was wrong?', options: [
           { t: 'The demo licence stopped posting at $100; Report_Blank.sql and Deploy all changes reset it.', ok: true, why: 'Right. The lanes kept the sales in their Outboxes until posting could start again.' },

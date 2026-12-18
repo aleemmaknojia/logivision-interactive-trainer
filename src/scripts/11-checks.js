@@ -280,7 +280,15 @@ const QUESTION_BANK = [
   { id: 'q5.8', module: 'M5a', type: 'case', stem: 'You fixed the network after a power cut, and the lane can reach the office. The price is still old. What else do you check?', source: 'Ticket 5a.3', options: [
     { text: 'That L-POS is running on the lane: a closed program does not read its Inbox.', correct: true, why: 'Two things often fail at once after a power cut.' },
     { text: 'Nothing: wait for the next day.', correct: false, why: 'The change is on the lane, waiting to be read.' },
-    { text: 'Change the price again in L-BOSS.', correct: false, why: 'It would only add another copy behind the first.' } ] }
+    { text: 'Change the price again in L-BOSS.', correct: false, why: 'It would only add another copy behind the first.' } ] },
+  { id: 'q5.9', module: 'M5a', type: 'case', stem: 'A new item file imported cleanly: L-BOSS shows the item and there is no Urgent message. The lane says "not found". What do you do?', source: 'Ticket 5a.6', options: [
+    { text: 'Deploy all changes, then ring the item on the lane to prove it.', correct: true, why: 'An import puts items in L-BOSS only. They wait for Deploy all changes like any change typed by hand.' },
+    { text: 'Ask for the file to be sent again.', correct: false, why: 'The import worked. Sending it again only imports the same item again.' },
+    { text: 'Add the item again in L-BOSS.', correct: false, why: 'It is already there, waiting to be sent.' } ] },
+  { id: 'q5.10', module: 'M5a', type: 'case', stem: 'A price file is in Unprocessed. You reprocessed it once and it came straight back with the same Urgent message. What now?', source: 'Tickets 5a.7, 5a.8', options: [
+    { text: 'Log the message in the ticket, delete it, and send the file back to whoever made it: it has a bad line.', correct: true, why: 'Reprocess fixes timing problems, like a file in use. A file that fails again needs fixing by its owner.' },
+    { text: 'Keep pressing Reprocess until it works.', correct: false, why: 'A bad line never gets better on its own.' },
+    { text: 'Open the file and fix the price yourself.', correct: false, why: 'Guessing a price changes what the store charges. The file belongs to head office or the supplier.' } ] }
 
 
 ];
