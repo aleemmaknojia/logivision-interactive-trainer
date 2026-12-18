@@ -1,8 +1,9 @@
-# LogiVision Training Studio: class server + SQL Server Express, for a Linux server with Docker.
-#   1. cp deploy/.env.example .env   and fill it in
+# LogiVision Training Studio: class server + SQL Server Express in Docker (any host that runs Linux containers).
+#   Run these in this folder (deploy/docker):
+#   1. cp .env.example .env   and fill it in
 #   2. docker compose up -d --build
 #   3. open http://<server-name>:7400 from any PC on the company network
-# Full steps: deploy/README-linux-docker.md
+# Full steps: deploy/docker/README.md
 
 services:
   db:
@@ -22,7 +23,9 @@ services:
       start_period: 30s
 
   app:
-    build: .
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
     image: logivision-class:latest
     restart: unless-stopped
     depends_on:

@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo." >&2; exit 1; }
-command -v systemctl >/dev/null || { echo "This script needs systemd. Use Docker instead (docker-compose.yml)." >&2; exit 1; }
+command -v systemctl >/dev/null || { echo "This script needs systemd. Use Docker instead (deploy/docker)." >&2; exit 1; }
 
 if [ "$UNINSTALL" -eq 1 ]; then
   systemctl disable --now "$SERVICE" 2>/dev/null || true

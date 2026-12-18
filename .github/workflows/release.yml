@@ -1,6 +1,6 @@
 # Publishes a GitHub Release when a version tag is pushed (git tag v1.2.0 && git push origin v1.2.0).
-# Assets: LogiVisionServerSetup.exe (Windows) and LogiVisionClassServer-linux-x64.tar.gz (Linux, with the
-# install script and instructions). GitHub adds the source code zip and tar.gz to every release.
+# Assets: LogiVisionServerSetup.exe (Windows), LogiVisionClassServer-linux-x64.tar.gz (Linux systemd, with the
+# install script) and LogiVisionClassServer-docker.tar.gz (Docker compose). GitHub adds the source code zip and tar.gz to every release.
 name: Release
 
 on:
@@ -50,7 +50,7 @@ jobs:
           out/LogiVisionClassServer --smoke-test
           P=LogiVisionClassServer-linux-x64
           mkdir "$P"
-          cp out/LogiVisionClassServer deploy/install-linux.sh deploy/README-linux-docker.md "$P/"
+          cp out/LogiVisionClassServer deploy/linux/install-linux.sh deploy/linux/README.md "$P/"
           chmod 755 "$P/LogiVisionClassServer" "$P/install-linux.sh"
           tar czf "$P.tar.gz" "$P"
       - uses: actions/upload-artifact@v4
@@ -58,8 +58,30 @@ jobs:
           name: linux
           path: LogiVisionClassServer-linux-x64.tar.gz
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Build the Docker package (and check that the image builds)
+        run: |
+          docker build -t logivision-class -f deploy/docker/Dockerfile .
+          P=LogiVisionClassServer-docker
+          mkdir -p "$P/deploy/docker"
+          cp LogiVisionClassServer.csproj ServerMain.cs ClassServer.cs JsonCompat.cs app.html .dockerignore "$P/"
+          cp deploy/docker/Dockerfile deploy/docker/docker-compose.yml deploy/docker/.env.example \
+             deploy/docker/docker-entrypoint.sh deploy/docker/README.md "$P/deploy/docker/"
+          chmod 755 "$P/deploy/docker/docker-entrypoint.sh"
+          printf "Docker: see deploy/docker/README.md (run the commands in deploy/docker).\n" > "$P/README.txt"
+          tar czf "$P.tar.gz" "$P"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker
+          path: LogiVisionClassServer-docker.tar.gz
+
   release:
-    needs: [windows, linux]
+    needs: [windows, linux, docker]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -71,10 +93,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           NOTES="Windows: download LogiVisionServerSetup.exe and run it on the server.
-          Linux or Docker: see deploy/README-linux-docker.md in the source code (also inside the Linux package)."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" LogiVisionServerSetup.exe LogiVisionClassServer-linux-x64.tar.gz --clobber
-          else
-            gh release create "$TAG" LogiVisionServerSetup.exe LogiVisionClassServer-linux-x64.tar.gz \
-              --title "LogiVision Training Studio $TAG" --notes "$NOTES" --generate-notes
-          fi
+          Linux server (systemd service): download LogiVisionClassServer-linux-x64.tar.gz; steps in its README.md.
+          Docker: download LogiVisionClassServer-docker.tar.gz; steps in deploy/docker/README.md inside it."
+          ASSETS="LogiVisionServerSetup.exe LogiVisionClassServer-linux-x64.tar.gz LogiVisionClassServer-docker.tar.gz"
+          # A rebuilt tag replaces its old release completely.
+          if gh release view "$TAG" >/dev/null 2>&1; then gh release delete "$TAG" --yes; fi
+          gh release create "$TAG" $ASSETS --verify-tag \
+            --title "LogiVision Training Studio $TAG" --notes "$NOTES" --generate-notes

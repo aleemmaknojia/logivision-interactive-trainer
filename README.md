@@ -30,8 +30,8 @@ Download the files from the repository's **Releases** page.
 | Server | How | Details |
 |---|---|---|
 | **Windows** | Run `LogiVisionServerSetup.exe` (Administrator). The wizard installs SQL Server Express or connects to an existing SQL Server, creates the database and the admin, installs the Windows service, opens the firewall port and writes a desktop shortcut for the training PCs. Run it again to update, reset the admin password, or remove it. | `--quiet` for scripted installs |
-| **Linux** | Unpack `LogiVisionClassServer-linux-x64.tar.gz` and run `sudo ./install-linux.sh --sql "…" --admin admin`. Installs a systemd service; no .NET install needed. | [deploy/README-linux-docker.md](deploy/README-linux-docker.md) |
-| **Docker** | `cp deploy/.env.example .env`, fill it in, then `docker compose up -d --build`. Runs the class server and SQL Server 2022 Express as two containers. | [deploy/README-linux-docker.md](deploy/README-linux-docker.md) |
+| **Linux** (no Docker) | Unpack `LogiVisionClassServer-linux-x64.tar.gz` and run `sudo ./install-linux.sh --sql "…" --admin admin`. Installs a systemd service that uses your SQL Server; no .NET install needed. | [deploy/linux/README.md](deploy/linux/README.md) |
+| **Docker** (any host with Docker) | Unpack `LogiVisionClassServer-docker.tar.gz`, then in `deploy/docker`: copy `.env.example` to `.env`, fill it in, and run `docker compose up -d --build`. Runs the class server and SQL Server 2022 Express as two containers. | [deploy/docker/README.md](deploy/docker/README.md) |
 
 After setup, open the address in a browser, sign in as the admin, and add the trainers.
 
@@ -101,7 +101,7 @@ installed, or on the server in `LV_SMOKE_SQL`.
 
 The Linux/Docker server is the same `ServerMain.cs` and `ClassServer.cs` built with .NET 8
 (`LogiVisionClassServer.csproj`; `JsonCompat.cs` replaces the .NET Framework JSON serializer). See
-[deploy/README-linux-docker.md](deploy/README-linux-docker.md).
+[deploy/linux/README.md](deploy/linux/README.md) and [deploy/docker/README.md](deploy/docker/README.md).
 
 ### Layout
 
@@ -117,7 +117,8 @@ The Linux/Docker server is the same `ServerMain.cs` and `ClassServer.cs` built w
 | `ClassServer.cs` | Web server and class API: accounts, sign-in, progress in SQL Server. |
 | `ServerSetup.cs` | The Windows setup wizard (`LogiVisionServerSetup.exe`, carries the server inside). |
 | `LogiVisionClassServer.csproj`, `JsonCompat.cs` | .NET 8 build for Linux and Docker. |
-| `Dockerfile`, `docker-compose.yml`, `deploy/` | Docker and Linux hosting, with the IT instructions. |
+| `deploy/linux/` | Linux (systemd) install script and IT guide. |
+| `deploy/docker/` | Dockerfile, compose file, settings template and IT guide. |
 | `.github/workflows/` | CI on every push; Release on version tags. |
 
 Main scripts: `03-lpos-register.js` (register), `04-lboss.js` (back office), `14-store.js` (store model: lanes,
@@ -142,6 +143,7 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
-GitHub Actions builds and tests the Windows setup tool and the Linux package and creates the release; GitHub
+GitHub Actions builds and tests the Windows setup tool, the Linux package and the Docker package and creates the
+release; GitHub
 adds the source code zip and tar.gz. Every push to `main` also runs CI: the Windows build, the Linux build with
 the install script, and Docker.
