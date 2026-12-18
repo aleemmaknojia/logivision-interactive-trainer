@@ -31,7 +31,7 @@ put it behind your usual reverse proxy (nginx, Apache, Traefik).
    ```
    It asks for the admin password, creates the tables, and starts the `logivision-class` service.
    Options: `--port 7400` (default), `--admin-name "Administrator"`. For scripted installs, set the
-   `LV_ADMIN_PASSWORD` environment variable instead of typing the password.
+   password with `sudo env LV_ADMIN_PASSWORD='...' ./install-linux.sh ...` instead of typing it.
 3. Allow the port in the firewall if one is on, for example `sudo ufw allow 7400/tcp` or
    `sudo firewall-cmd --add-port=7400/tcp --permanent && sudo firewall-cmd --reload`.
 4. Open `http://<server-name>:7400` from a PC, sign in as the admin, and add the trainers.

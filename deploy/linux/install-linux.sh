@@ -5,7 +5,8 @@
 #   sudo ./install-linux.sh --sql "Server=sqlhost;Database=LogiVisionClass;User Id=logivision;Password=...;TrustServerCertificate=True" \
 #                           [--port 7400] [--admin admin] [--admin-name "Administrator"]
 #
-# The admin password is asked for (or taken from LV_ADMIN_PASSWORD). An existing admin is never changed.
+# The admin password is asked for, or passed as:  sudo env LV_ADMIN_PASSWORD=... ./install-linux.sh ...
+# An existing admin is never changed.
 # Run again with a new release to update: settings and accounts are kept.
 #   sudo ./install-linux.sh --uninstall      removes the program and service (the database and settings stay)
 set -euo pipefail
@@ -24,7 +25,7 @@ while [ $# -gt 0 ]; do
     --admin) ADMIN="$2"; shift 2 ;;
     --admin-name) ADMIN_NAME="$2"; shift 2 ;;
     --uninstall) UNINSTALL=1; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -58,6 +59,7 @@ if [ -n "$SQL" ]; then
   ARGS=(--setup --sql "$SQL" --port "$PORT")
   if [ -n "$ADMIN" ]; then
     if [ -z "${LV_ADMIN_PASSWORD:-}" ]; then
+      [ -t 0 ] || { echo "No terminal to ask for the admin password. Run:  sudo env LV_ADMIN_PASSWORD='...' $0 ..." >&2; exit 2; }
       read -r -s -p "Password for admin '$ADMIN' (8+ characters): " LV_ADMIN_PASSWORD; echo
     fi
     export LV_ADMIN_PASSWORD

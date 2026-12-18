@@ -47,11 +47,9 @@ jobs:
           LV_SMOKE_SQL: Server=localhost,1433;User Id=sa;Password=${{ env.SA_PASSWORD }};TrustServerCertificate=True;Connect Timeout=30
         run: out/LogiVisionClassServer --smoke-test
       - name: Install script (systemd service) and sign-in
-        env:
-          LV_ADMIN_PASSWORD: ci-admin-pass-1
         run: |
           mkdir pkg && cp out/LogiVisionClassServer deploy/linux/install-linux.sh pkg/
-          sudo -E ./pkg/install-linux.sh --admin admin --port 7400 \
+          sudo env LV_ADMIN_PASSWORD=ci-admin-pass-1 ./pkg/install-linux.sh --admin admin --port 7400 \
             --sql "Server=localhost,1433;Database=LogiVisionClass;User Id=sa;Password=$SA_PASSWORD;TrustServerCertificate=True"
           curl -fsS http://127.0.0.1:7400/class/api/info | tee /dev/stderr | grep -q '"hasAdmin":true'
           curl -fsS -o /dev/null http://127.0.0.1:7400/
