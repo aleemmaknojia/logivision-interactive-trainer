@@ -13,7 +13,7 @@ Everything is hosted on the company's servers; nothing is installed on the train
 - **Database server:** SQL Server (Express is fine), on the web server itself or on a separate database server. It holds accounts and progress.
 - **Training PCs:** open the address in Edge or Chrome (a desktop shortcut is made for you) and sign in as Student or Trainer.
 
-**Set it up:** copy **`LogiVisionServerSetup.exe`** to the web server and double-click it (it asks for Administrator rights). The wizard installs SQL Server Express or connects to your SQL Server, creates the database and the admin account, installs and starts the service, opens the firewall port and writes the shortcut for the training PCs. Run it again to update the program or reset the admin password, or to remove it. Details: `docs/class-accounts-plan.md`.
+**Set it up:** copy **`LogiVisionServerSetup.exe`** to the web server and double-click it (it asks for Administrator rights). The wizard installs SQL Server Express or connects to your SQL Server, creates the database and the admin account, installs and starts the service, opens the firewall port and writes the shortcut for the training PCs. Run it again to update the program or reset the admin password, or to remove it.
 
 ## What's Inside
 
@@ -30,11 +30,11 @@ Everything is hosted on the company's servers; nothing is installed on the train
 - **Load a store catalog (Trainer tools):** a 5-step wizard reads an `.xlsx` report export or CSV of a store's items in the browser (nothing is uploaded) so free practice uses that store's items. It finds a shifted price column, sets tax by sub-department, and runs checks named after the real L-BOSS Tests. The catalog is kept in that browser (IndexedDB), never inside progress and never on the server. Lessons always use the demo items. Try it with **Use the sample catalog** (made-up items). Remove it in Settings.
 - **Make L-BOSS import file (draft):** from a loaded catalog, saves `STOREPLU.csv` + `STOREPLU.hdr` in the shape L-BOSS imports (PG p.107–110), including edits made in Maintenance. Fields F01, F02, F04, F30, F31 come from the manuals; POS description, vendor SKU, Tax 1, Tax 2 and scale are `TBC_…` placeholders until the supervisor confirms the ServDic field numbers, so **do not load it into a real L-BOSS yet**.
 - **Results (no server needed):** on the Course page, **Save my results** writes a small results file (lessons, stars, hints, tickets; no store data) for the trainee to send in, and **Print certificate / report** shows a progress report, or a certificate once every module is done, to print or save as PDF. **Instructor: class results** opens many results files at once and shows the class side by side (per-module progress, who needs a look, a CSV summary). Files opened there stay in memory on that PC. With class accounts, the same page also shows signed-in students live.
-- **Class accounts (live progress):** every start opens on a sign-in screen: **Student** (left) or **Trainer** (right), username + password only. Trainers add and remove accounts, reset passwords and send each student a login slip (Copy / Email…); new accounts must change the temporary password at first sign-in. Students' course progress and practice store are saved to the class server's SQL Server database as they work, follow them to any PC, and progress shows live on **Instructor: class results**. **Web only:** the class opens the trainer in Edge or Chrome from the web server (`LogiVisionServerSetup.exe` sets it up and writes a desktop shortcut). See `docs/class-accounts-plan.md`.
+- **Class accounts (live progress):** every start opens on a sign-in screen: **Student** (left) or **Trainer** (right), username + password only. Trainers add and remove accounts, reset passwords and send each student a login slip (Copy / Email…); new accounts must change the temporary password at first sign-in. Students' course progress and practice store are saved to the class server's SQL Server database as they work, follow them to any PC, and progress shows live on **Instructor: class results**. **Web only:** the class opens the trainer in Edge or Chrome from the web server (`LogiVisionServerSetup.exe` sets it up and writes a desktop shortcut).
 - **Trainer tools** (sidebar, dashed): network up/down, the L-POS program closed/started, demo licence, close L-BOSS, inject an import error, load a store catalog. They are not part of LogiVision; each names the real cause it stands for.
 - **Settings:** your name, province, theme, **Reset store** (keeps progress) and **Reset everything**.
 
-Not simulated yet: the side-by-side Store view, cashier X/Z reports (end of day is planned for Phase 3, see `docs/app-flow-and-ux-plan.md`).
+Not simulated yet: the side-by-side Store view.
 
 ## Project Layout (for the next student maintaining this)
 
@@ -81,11 +81,8 @@ Notes:
 - All scripts end up in **one** `<script>` block in that order, so they share variables and functions just like before the split. Keep plain scripts (no `import`/`export`).
 - Include markers must be alone on their line; the marker's indentation is added to every line of the included file.
 - **Writing a lesson:** add it to `11-lesson-data.js`. Each step has `text`, a `target` (`key:Label` or a CSS selector) and `on: e => …`, which checks an event from `emit()` (`key`, `line_added`, `tender`, `sale_complete`, `signin`, `lboss_screen`, …). Run `eventLog` in the browser console to see the events a real attempt produces.
-- **Store data:** the old item dump in `dump/` is kept in this private repo (approved by the owner). It is never built into the app or the server programs. `build.ps1` refuses any include from `dump/` or any included file over 300 KB, and warns if `app.html` grows by more than 200 KB.
+- **Store data:** real store item files never go in this repo or the app. `build.ps1` refuses any include from `dump/` or any included file over 300 KB, and warns if `app.html` grows by more than 200 KB.
 
-## Source manuals
-
-`docs/manuals/` holds the LogiVision manuals the trainer is checked against: the Programming manual (cited as PG §…), the Demo Guide (DG §…) and the staging checklist. They are reference only and are not built into the app.
 
 ## Building
 
@@ -105,42 +102,6 @@ The full build prints green "smoke test passed" and "Built LogiVisionServerSetup
 
 ## Working on two PCs
 
-`claude-chat/` holds a copy of the Claude Code chats and memory for this project, so you can carry on with the same chat on another PC. The repo can be in any folder on either PC.
-
-**First time on a new PC**
-
-1. Install Git and Claude Code, and sign in to both.
-2. Clone the repo into any folder, for example:
-   ```powershell
-   git clone https://github.com/aleemmaknojia/logivision-interactive-trainer.git C:\Work\logivision-interactive-trainer
-   cd C:\Work\logivision-interactive-trainer
-   ```
-3. Put the chats where Claude looks for them:
-   ```powershell
-   .\claude-chat\sync-chat.ps1 -Restore
-   ```
-   If PowerShell refuses to run the script, run it as
-   `powershell -ExecutionPolicy Bypass -File .\claude-chat\sync-chat.ps1 -Restore`.
-4. Open that folder in the Claude app and pick the chat, or run the `claude --resume <id>` line the restore printed.
-
-**Every time you switch PCs**
-
-- Before you leave a PC (saves the chats and memory, commits everything, pushes):
-  ```powershell
-  .\claude-chat\sync-chat.ps1 -Leave
-  ```
-- On the other PC (pulls, then puts the chats where Claude looks for them):
-  ```powershell
-  .\claude-chat\sync-chat.ps1 -Arrive
-  ```
-  Then open the chat again. A chat that is already open does not pick up the restored messages: close it and open it again.
-- `-Arrive` stops if this PC has changes that are not committed, so nothing is overwritten by accident.
-- To do the git steps yourself instead: `-Save`, then `git add -A`, `git commit`, `git push`; on the other PC `git pull`, then `-Restore`.
-
-**Good to know**
-
-- Use one PC at a time. The chat files don't merge: if you chat on both PCs between syncs, the last save wins.
-- If the repo is in a different folder on each PC, `-Restore` changes the old folder path inside the chats to this PC's, so the chat's file links still work. `claude-chat/saved-from.txt` records which folder the last save came from.
-- Building: `build.ps1 -HtmlOnly` (just `app.html`) works on any Windows PC. The full build also needs the .NET Framework 4 C# compiler (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, part of Windows). Updating the class server only works on the PC that runs it (aleem-pc).
-- Claude plugins (such as Impeccable) are installed per PC: add them on the work PC too if you want them there.
-- `-Save` copies the chats as they are. To blank passwords or other secrets first, create `claude-chat/redact.txt` (never committed) with one secret per line.
+- Clone the repo on each PC: `git clone https://github.com/aleemmaknojia/logivision-interactive-trainer.git`. Pull before you start; commit and push when you finish.
+- `build.ps1 -HtmlOnly` (just `app.html`) works on any Windows PC. The full build also needs the .NET Framework 4 C# compiler (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, part of Windows).
+- After pulling a new version on a PC that runs the class server, run `LogiVisionServerSetup.exe` there to update it.

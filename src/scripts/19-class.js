@@ -1,4 +1,4 @@
-// ================== CLASS ACCOUNTS: SIGN-IN, LIVE PROGRESS (docs/class-accounts-plan.md) ==================
+// ================== CLASS ACCOUNTS: SIGN-IN, LIVE PROGRESS ==================
 // The site is served by the LogiVision class server (a Windows service on the company's web server).
 // It opens on a sign-in screen: Student or Trainer, username + password only. Accounts and progress live in SQL Server.
 // A student's course progress and practice store are saved on the server as they work; the browser only keeps a working copy.

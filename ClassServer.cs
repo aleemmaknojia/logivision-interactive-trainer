@@ -1,5 +1,5 @@
 // Class server: the LogiVision web app, accounts and live course progress, stored in SQL Server.
-// Runs as the Windows service in LogiVisionClassServer.exe (ServerMain.cs). Plain HTTP on the company network (see docs/class-accounts-plan.md).
+// Runs as the Windows service in LogiVisionClassServer.exe (ServerMain.cs). Plain HTTP on the company network.
 // C# 5 (csc v4.0.30319): no newer syntax.
 using System;
 using System.Collections.Generic;

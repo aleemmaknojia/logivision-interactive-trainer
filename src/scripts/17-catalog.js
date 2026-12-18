@@ -1,6 +1,6 @@
 // ================== STORE CATALOG (TRAINER AID, IM4–IM9, UX2–UX3) ==================
 // A supervisor can load a store's item list so free practice uses familiar products.
-// Rules (docs/item-import-review-expert.md §3, docs/item-import-ux-design.md §2):
+// Rules:
 //  - The catalog is NEVER put in `state` (so never in the saved progress). State keeps only a short reference and
 //    the items a student changed (deltas). Descriptions of changed catalog items are stripped when saved.
 //  - Stored in this browser only (IndexedDB), never sent to the class server.

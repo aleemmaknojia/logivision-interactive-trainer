@@ -10,7 +10,7 @@ function emit(type, data) {
   return e;
 }
 function onEvent(fn) { eventListeners.push(fn); }
-// Event names reserved for the Phase 3 import lessons (docs/item-import-ux-design.md §6). Not emitted yet:
+// Event names reserved for the Phase 3 import lessons. Not emitted yet:
 //   folder_opened {path} · import_file_dropped {file, folder} · file_opened {file, folder, ext} · file_saved {file, folder, valid}
 //   file_renamed {from, to, folder} · file_props_opened {file} · import_archive_cleared {file} · import_waiting {file, why}
 //   import_ok {file, added, updated, skipped} · import_unprocessed {file, reason, line} · import_reprocessed {file, ok}

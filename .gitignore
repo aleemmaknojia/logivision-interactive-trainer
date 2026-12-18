@@ -11,10 +11,18 @@ desktop.ini
 catalog*.json
 *.dump.csv
 /samples-private/
-claude-chat/redact.txt
 
 classserver.txt
 LogiVision Training.url
 
 # Built by build.ps1 and embedded in LogiVisionServerSetup.exe (commit only the setup tool)
 LogiVisionClassServer.exe
+
+# Kept off this repo: AI assistant files, planning docs, manuals and real store data
+claude-chat/
+.claude/
+.impeccable/
+docs/
+dump/
+DESIGN.md
+PRODUCT.md
