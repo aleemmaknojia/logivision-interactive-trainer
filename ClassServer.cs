@@ -500,7 +500,7 @@ DELETE dbo.LvLessonResults WHERE Username = @u;", "@u", username, "@d", dataJson
             return false;
         }
 
-        // Password resets are narrower: only the admin resets trainers; a trainer resets students only, never another trainer.
+        // Resets and removals are narrower: only the admin resets or removes trainers; a trainer does that for students only, never another trainer.
         private static bool CanReset(ClassAccount me, string targetRole)
         {
             if (me.role == "admin") return targetRole == "trainer";
@@ -686,7 +686,7 @@ DELETE dbo.LvLessonResults WHERE Username = @u;", "@u", username, "@d", dataJson
                 ClassAccount a = _store.Find(NormUser(Get(req, "username")));
                 if (a == null) { status = 404; json = Err("No such account."); return; }
                 if (a.username == me.username) { status = 400; json = Err("You cannot remove your own account."); return; }
-                if (!CanManage(me, a.role)) { status = 403; json = Err("You cannot remove that account."); return; }
+                if (!CanReset(me, a.role)) { status = 403; json = Err(a.role == "trainer" ? "Only the admin account can remove a trainer." : "You cannot remove that account."); return; }
                 _store.Delete(a.username);   // progress, lesson rows and sign-ins go with it (ON DELETE CASCADE)
                 json = Ok(null); return;
             }

@@ -171,6 +171,8 @@ namespace LogiVisionTrainer
                 r = Call(b + "accounts", "POST", "{\"username\":\"teacher2\",\"name\":\"Teacher Two\"}", ta, out st); if (st != 200) return "admin add second trainer " + r;
                 Call(b + "accounts/reset", "POST", "{\"username\":\"teacher2\"}", tt, out st); if (st != 403) return "trainer reset another trainer " + st;
                 Call(b + "accounts/reset", "POST", "{\"username\":\"teacher2\"}", ta, out st); if (st != 200) return "admin reset a trainer " + st;
+                Call(b + "accounts/remove", "POST", "{\"username\":\"teacher2\"}", tt, out st); if (st != 403) return "trainer removed another trainer " + st;
+                Call(b + "accounts/remove", "POST", "{\"username\":\"teacher2\"}", ta, out st); if (st != 200) return "admin remove a trainer " + st;
                 r = Call(b + "accounts", "POST", "{\"username\":\"sam\",\"name\":\"Sam Student\"}", tt, out st);
                 string temp = Pick(r, "tempPassword"); if (st != 200 || temp == null) return "add student " + r;
                 r = Call(b + "accounts/reset", "POST", "{\"username\":\"sam\"}", tt, out st); temp = Pick(r, "tempPassword"); if (st != 200 || temp == null) return "trainer reset a student " + r;

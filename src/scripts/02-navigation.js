@@ -5,7 +5,7 @@ const VIEW_META = {
   home: ['What will you learn today?', ''],
   lpos: ['L-POS Front-End Register', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
   lboss: ['L-BOSS Back Office', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
-  tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
+  tools: ['PosSetup & Store Utilities', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
   staging: ['Staging Lab', 'Set up a back-office PC and a lane, and check them'],
   guide: ['Guide & Reference', 'Glossary, how-to cards, every key and the manual notes'],
   learn: ['Course', 'Modules, lessons and practice challenges'],

@@ -88,7 +88,8 @@ body.lesson-active:not(.lesson-scan) #view-lpos > .scanner-bar { display: none; 
 /* Settings (F21): grouped actions, Save and Cancel last. */
 .set-group { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .set-h { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
-.set-save { border-top: 1px solid var(--border); padding-top: 12px; }
+/* Settings: Save and Cancel stay in view while the dialog scrolls (it is taller than an 800 px screen). */
+.set-save { border-top: 1px solid var(--border); padding: 12px 0 16px; position: sticky; bottom: -16px; margin-bottom: -16px; background: var(--surface); z-index: 1; }
 .field-label > .u-muted-sm { font-weight: 400; }
 /* Guide (F19): the switch for legacy and Module 7 words. */
 .ref-adv { margin: 0 0 10px; color: var(--text-2); }

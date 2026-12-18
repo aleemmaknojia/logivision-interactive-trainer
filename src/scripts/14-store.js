@@ -203,19 +203,21 @@ function renderStoreBar() {
   const toLane = c.localOutbox + c.laneInbox;
   const posted = c.posted + c.deployOnly;
   const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
+  // In lessons the bar shares the width with the lesson rail, so Timeline and Trainer shrink to icons to keep one row.
+  const tight = !inTop;
   const tools = `${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
-    <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
-    <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+    <button class="sb-chip" onclick="openStoreTimeline()" title="Timeline: what happened in the store, in plain words" aria-label="Timeline">${tight ? '🕒' : 'Timeline'}</button>
+    <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence" aria-label="Trainer switches">${tight ? '⚙' : '⚙ Trainer'}</button>`;
   bar.innerHTML = `<span class="trainer-tag sb-keep">Training aid</span>
     ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), catalogWarnShown() ? 'sb-warn' : '', catalogWarnShown() ? 'The store items are in L-BOSS but not on this lane yet. Send them with Events/Tasks → Deploy all changes.' : L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
-    <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
+    <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · ${tight ? 'Cshr' : 'Cashier'} ${escHtml(pos.cashier.id)}` : ''}</span>
     ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
     ${chip(`⇢ ${c.salesWaiting} sale${c.salesWaiting === 1 ? '' : 's'} waiting`, c.salesWaiting ? 'warn' : '', 'Sales still in the register Outbox, not yet collected by polling. Real: View Log → Status → Terminal 001 Outbox.', "openStoreStatus()")}
     ${LANE_IDS.filter(id => id !== state.activeLane).map(id => { const d = laneData(id), st = d.networkDown ? '<span class="sb-bad">⛔ Not reachable</span>' : !d.lane.posRunning ? '<span class="sb-warn">⚠ L-POS not running</span>' : '<span class="sb-ok">✓</span>';
       const w = d.localOutbox.length + d.lane.inbox.length + d.posOutbox.length;
       return `<button class="sb-chip" title="The other register. Click to walk to it." onclick="walkToLane('${id}')">▣ ${laneName(id)} ${st}${w ? ` · ${w} waiting` : ''}</button>`; }).join('')}
     <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
-    ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
+    ${chip(tight ? `${posted} not sent` : `${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
     ${inTop ? '' : '<span class="sb-spacer"></span>' + tools}`;
   if (inTop) top.innerHTML = tools;
 }

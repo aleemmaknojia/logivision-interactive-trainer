@@ -2001,7 +2001,8 @@
     /* Settings (F21): grouped actions, Save and Cancel last. */
     .set-group { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
     .set-h { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
-    .set-save { border-top: 1px solid var(--border); padding-top: 12px; }
+    /* Settings: Save and Cancel stay in view while the dialog scrolls (it is taller than an 800 px screen). */
+    .set-save { border-top: 1px solid var(--border); padding: 12px 0 16px; position: sticky; bottom: -16px; margin-bottom: -16px; background: var(--surface); z-index: 1; }
     .field-label > .u-muted-sm { font-weight: 400; }
     /* Guide (F19): the switch for legacy and Module 7 words. */
     .ref-adv { margin: 0 0 10px; color: var(--text-2); }
@@ -2395,7 +2396,6 @@
 
           <!-- VIEW 3: POSSETUP & UTILITIES (CLASSIC WIN32 FRAMES) -->
           <section id="view-tools" class="view-section hidden">
-            <div class="device-caption">Simulated PosSetup and utilities, based on the 2007 manuals. Current screens may look different.</div>
             <div class="win-frame" style="padding:6px 8px; display:flex; flex-wrap:wrap; gap:6px;" id="tool-tabs">
               <button class="win-btn win-btn-active" data-tool="possetup" onclick="toolTab('possetup')">Pos-Setup (Buttons, Keys &amp; Groups)</button>
               <button class="win-btn" data-tool="scanner" onclick="toolTab('scanner')">Scanner Definition Table</button>
@@ -2411,7 +2411,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <p class="card-desc u-mt0">Set up a store's back-office PC and a lane before they go to site, one step at a time, using the standard values from the <strong>General Staging Procedure</strong>.</p>
+                  <p class="card-desc u-mt0">Before a store goes live: one step at a time, with the standard values from the <strong>General Staging Procedure</strong>.</p>
                 </div>
               </div>
               <ol class="stg-stepper" id="stg-stepper" aria-label="Staging steps">
@@ -2479,7 +2479,7 @@
             <div class="card">
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
                 <div>
-                  <p class="card-desc u-mt0">Glossary, how-to cards and the manual notes. Search with the words you would use: "void" finds the <strong>[Error Correc]</strong> key.</p>
+                  <p class="card-desc u-mt0">Search with the words you would use: "void" finds the <strong>[Error Correc]</strong> key.</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
                   <input id="guide-search" class="lv-input" placeholder="Search, e.g. void" style="width:100%;" oninput="filterGuide()"/>
@@ -2844,7 +2844,7 @@
       home: ['What will you learn today?', ''],
       lpos: ['L-POS Front-End Register', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
       lboss: ['L-BOSS Back Office', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
-      tools: ['PosSetup & Store Utilities', 'Buttons, scanner rules, Paradox FileMaint, FixSIL & KeyRdr'],
+      tools: ['PosSetup & Store Utilities', 'ⓘ Simulated from the 2007 manuals; real screens may differ.'],
       staging: ['Staging Lab', 'Set up a back-office PC and a lane, and check them'],
       guide: ['Guide & Reference', 'Glossary, how-to cards, every key and the manual notes'],
       learn: ['Course', 'Modules, lessons and practice challenges'],
@@ -7159,19 +7159,21 @@
       const toLane = c.localOutbox + c.laneInbox;
       const posted = c.posted + c.deployOnly;
       const chip = (txt, cls, title, act) => `<button class="sb-chip ${cls}" title="${escHtml(title)}" onclick="${act}">${txt}</button>`;
+      // In lessons the bar shares the width with the lesson rail, so Timeline and Trainer shrink to icons to keep one row.
+      const tight = !inTop;
       const tools = `${typeof registerModeToggle === 'function' ? registerModeToggle() : ''}
-        <button class="sb-chip" onclick="openStoreTimeline()" title="What happened in the store, in plain words">Timeline</button>
-        <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence">⚙ Trainer</button>`;
+        <button class="sb-chip" onclick="openStoreTimeline()" title="Timeline: what happened in the store, in plain words" aria-label="Timeline">${tight ? '🕒' : 'Timeline'}</button>
+        <button class="sb-chip sb-keep" onclick="openTrainerTools()" title="Trainer switches: network, L-POS program, licence" aria-label="Trainer switches">${tight ? '⚙' : '⚙ Trainer'}</button>`;
       bar.innerHTML = `<span class="trainer-tag sb-keep">Training aid</span>
         ${typeof catalogLoaded === 'function' && catalogLoaded() ? chip(escHtml(catalogChipText(true)), catalogWarnShown() ? 'sb-warn' : '', catalogWarnShown() ? 'The store items are in L-BOSS but not on this lane yet. Send them with Events/Tasks → Deploy all changes.' : L ? 'Lessons always use the demo items so the steps work the same for everyone.' : 'Which items free practice uses. Change it in Settings.', 'openSettings()') : ''}
-        <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · Cashier ${escHtml(pos.cashier.id)}` : ''}</span>
+        <span class="sb-node" title="${laneName()} (register you are at)">▣ ${laneName()} ${laneState}${pos.cashier ? ` · ${tight ? 'Cshr' : 'Cashier'} ${escHtml(pos.cashier.id)}` : ''}</span>
         ${chip(`⇠ ${toLane} change${toLane === 1 ? '' : 's'} waiting`, toLane ? 'warn' : '', 'Changes on their way to the lane. Real: View Log → Status shows the L-BOSS Local Outbox and the register Inbox.', "openStoreStatus()")}
         ${chip(`⇢ ${c.salesWaiting} sale${c.salesWaiting === 1 ? '' : 's'} waiting`, c.salesWaiting ? 'warn' : '', 'Sales still in the register Outbox, not yet collected by polling. Real: View Log → Status → Terminal 001 Outbox.', "openStoreStatus()")}
         ${LANE_IDS.filter(id => id !== state.activeLane).map(id => { const d = laneData(id), st = d.networkDown ? '<span class="sb-bad">⛔ Not reachable</span>' : !d.lane.posRunning ? '<span class="sb-warn">⚠ L-POS not running</span>' : '<span class="sb-ok">✓</span>';
           const w = d.localOutbox.length + d.lane.inbox.length + d.posOutbox.length;
           return `<button class="sb-chip" title="The other register. Click to walk to it." onclick="walkToLane('${id}')">▣ ${laneName(id)} ${st}${w ? ` · ${w} waiting` : ''}</button>`; }).join('')}
         <span class="sb-node" title="L-BOSS back office (901)">▤ L-BOSS ${state.lbossOpen ? '' : '<span class="sb-bad">closed</span>'}</span>
-        ${chip(`${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
+        ${chip(tight ? `${posted} not sent` : `${posted} posted, not sent`, posted ? 'warn' : '', 'Changes saved in L-BOSS but not sent yet. Real: the green Send to register icon, and Events/Tasks → Deploy all changes.', "openStorePending()")}
         ${inTop ? '' : '<span class="sb-spacer"></span>' + tools}`;
       if (inTop) top.innerHTML = tools;
     }
@@ -9594,10 +9596,10 @@
       const roleTxt = { student: 'Student', trainer: '🎓 Trainer', admin: '🛡 Admin' };
       const rows = list.map(a => {
         const me = a.username === CLS.username, st = a.mustChange ? (a.lastSeen ? 'Must change password' : 'Not signed in yet') : a.lastSeen ? (ago(a.lastSeen, clsLive.now) === 'online' ? 'Online' : 'Seen ' + ago(a.lastSeen, clsLive.now)) : 'Never signed in';
-        // Resets: the admin resets trainers; a trainer resets students only (the server enforces the same rule).
+        // Resets and removals: the admin does them for trainers; a trainer for students only (the server enforces the same rule).
         const canReset = (CLS.role === 'admin' && a.role === 'trainer') || (CLS.role === 'trainer' && a.role === 'student');
-        const resetBtn = canReset ? `<button class="lv-btn lv-btn-sm" onclick="tvResetAsk('${escHtml(a.username)}')">Reset password</button> ` : a.role === 'trainer' ? `<span class="tv-user" title="Only the admin account can reset a trainer\'s password">Admin resets</span> ` : '';
-        const act = me ? '<span class="tv-user">You</span>' : a.role === 'admin' ? '' : `${resetBtn}<button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>`;
+        const resetBtn = canReset ? `<button class="lv-btn lv-btn-sm" onclick="tvResetAsk('${escHtml(a.username)}')">Reset password</button> ` : a.role === 'trainer' ? `<span class="tv-user" title="Only the admin account can reset or remove a trainer">Admin only</span>` : '';
+        const act = me ? '<span class="tv-user">You</span>' : a.role === 'admin' ? '' : `${resetBtn}${canReset ? `<button class="lv-btn lv-btn-sm lv-btn-danger" onclick="classRemoveAsk('${escHtml(a.username)}')">Remove</button>` : ''}`;
         return `<tr><td><div class="tv-name">${escHtml(a.name)}</div><div class="tv-user">${escHtml(a.username)}</div></td><td>${roleTxt[a.role] || escHtml(a.role)}</td><td><span class="tv-st ${st === 'Online' ? 'on' : ''}">${escHtml(st)}</span></td><td class="hide-sm">${escHtml((a.createdAt || '').slice(0, 10))}</td><td style="white-space:nowrap; text-align:right;">${act}</td></tr>`;
       }).join('');
       return `<div class="u-scroll-x"><table class="tv-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="hide-sm">Created</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
